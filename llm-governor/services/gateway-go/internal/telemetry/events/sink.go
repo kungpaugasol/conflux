@@ -36,8 +36,9 @@ type SinkOptions struct {
 }
 
 type queueItem struct {
-	event *Event
-	sync  chan error
+	event    Event
+	hasEvent bool
+	sync     chan error
 }
 
 // Sink buffers events in a bounded channel and appends them to the WAL.
@@ -181,10 +182,10 @@ func (s *Sink) enqueueNormalized(ev Event) error {
 			return ErrAuditUnavailable
 		}
 	}
-	item := queueItem{event: &ev}
+	item := queueItem{event: ev, hasEvent: true}
 	select {
 	case s.queue <- item:
-		s.pendingBytes.Add(approximateEventBytes(&ev))
+		s.pendingBytes.Add(approximateEventBytes(ev))
 		s.mu.Lock()
 		s.enqueued++
 		s.mu.Unlock()
@@ -198,10 +199,7 @@ func (s *Sink) enqueueNormalized(ev Event) error {
 	}
 }
 
-func approximateEventBytes(ev *Event) int64 {
-	if ev == nil {
-		return 0
-	}
+func approximateEventBytes(ev Event) int64 {
 	return int64(len(ev.EventID) + len(ev.EventType) + len(ev.TenantID) + len(ev.RequestID) + 256)
 }
 
@@ -213,9 +211,9 @@ func (s *Sink) writer() {
 	for {
 		select {
 		case item := <-s.queue:
-			if item.event != nil {
+			if item.hasEvent {
 				s.pendingBytes.Add(-approximateEventBytes(item.event))
-				if err := s.appendEvent(*item.event); err != nil {
+				if err := s.appendEvent(item.event); err != nil {
 					reason := "wal_error"
 					if errors.Is(err, ErrWALFull) {
 						reason = "wal_full"
@@ -244,9 +242,9 @@ func (s *Sink) writer() {
 			for {
 				select {
 				case item := <-s.queue:
-					if item.event != nil {
+					if item.hasEvent {
 						s.pendingBytes.Add(-approximateEventBytes(item.event))
-						_ = s.appendEvent(*item.event)
+						_ = s.appendEvent(item.event)
 					}
 					if item.sync != nil {
 						item.sync <- s.syncNow(true)
