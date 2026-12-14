@@ -20,6 +20,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+real = [
+    "sentence-transformers>=2.7",
+    "torch>=2.2",
+]
+onnx = [
+    "onnxruntime>=1.17",
+    "transformers>=4.40",
+    "huggingface-hub>=0.20",
+]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
@@ -31,7 +40,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["app*", "embeddings*", "routing*", "optimization*", "training*", "evaluation*"]
+include = ["app*", "embeddings*", "routing*", "optimization*", "training*", "evaluation*", "common*", "intelligence*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -15,9 +15,6 @@ def test_healthz() -> None:
     assert resp.json() == {"status": "ok"}
 
 
-def test_readyz() -> None:
+def test_readyz_not_exposed() -> None:
     resp = client.get("/readyz")
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["status"] == "ready"
-    assert "env" in body
+    assert resp.status_code == 404
