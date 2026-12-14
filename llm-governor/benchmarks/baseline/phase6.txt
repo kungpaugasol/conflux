@@ -1,0 +1,18 @@
+Phase 6 cache benchmark
+host_cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+workload: POST /v1/chat/completions model=fast max_tokens=16 temperature=0.2 messages=[user:hi] (mock provider, full governance pipeline; same request as phase5.txt)
+stores: exact=in-memory, semantic=in-memory cosine scan, embed=in-process deterministic fake
+iterations: no_cache=5000 exact_hit=5000 miss_caching_on=5000 semantic_hit=500 stream_hit=1000; warmup=100-200; allocs via testing.AllocsPerRun(50-100)
+phase5_reference: config=INTEL_ENABLED=false p50_ns=89031 p99_ns=368835 p50_us=89.03 p99_us=368.83 ns_per_op=105068.4 allocs_per_op=84.0
+a=no_cache p50_ns=60077 p99_ns=228767 p50_us=60.08 p99_us=228.77 ns_per_op=68703.5 allocs_per_op=92.0
+b=exact_hit p50_ns=130222 p99_ns=555051 p50_us=130.22 p99_us=555.05 ns_per_op=138911.2 allocs_per_op=290.0 provider_calls=1
+c=semantic_hit_http p50_ns=230789 p99_ns=1010742 p50_us=230.79 p99_us=1010.74 ns_per_op=267865.1 allocs_per_op=455.0 provider_calls=1
+c_breakdown_embed p50_us=0.75 p99_us=9.72 samples=500
+c_breakdown_search p50_us=1.41 p99_us=8.03 samples=500
+c_breakdown_total p50_us=4.55 p99_us=21.23 samples=500
+d=miss_caching_on p50_ns=366611 p99_ns=1438955 p50_us=366.61 p99_us=1438.95 ns_per_op=440003.3 allocs_per_op=304.0
+d_overhead_vs_a: delta_ns_per_op=371299.8 delta_pct=540.44 allocs_delta=212.0
+e=stream_hit_ttfc p50_ns=104233 p99_ns=533196 p50_us=104.23 p99_us=533.20 ns_per_op=128557.6 allocs_per_op=291.0 provider_calls=1
+hit_rate_replay_fixture: requests=60 passes=2 cache_hits=84 cache_misses=120 overall_hit_rate=0.7000 second_pass_hit_rate=1.0000 saved_cost_estimate_micros=2247
+hit_rate_paraphrase_set: queries=120 cache_hits=31 cache_misses=209 hit_rate=0.2583 saved_cost_estimate_micros=806
+targets: none claimed; report-only data

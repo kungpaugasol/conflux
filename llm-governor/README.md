@@ -51,6 +51,15 @@ llm-governor/
 └── scripts/
 ```
 
+## Caching (Phase 6)
+
+- Exact cache (Redis): canonical key includes tenant, effective epoch, requested model, policy version, params/messages; async bounded populate; `X-Governor-Cache: bypass|refresh`.
+- Semantic cache (Postgres/pgvector, opt-in per tenant): hard partitions on tenant, epoch, requested model, params, system prompt, history; default threshold `0.95`.
+- Invalidation: per-tenant Redis `cache_epoch`; scoped `all|model|policy_version` bumps; model deprecation/policy-version changes bump scoped epochs on config load.
+- Background GC deletes expired and stale-epoch semantic rows in bounded batches; cache failures degrade to misses.
+- Admin API uses a separate admin key scope (never tenant keys): `POST /admin/cache/invalidate`, `GET /admin/cache/stats?tenant=`.
+- Config: `CACHE_*`, `SEMANTIC_*`, `GATEWAY_ADMIN_KEY_SHA256` (see `docs/deployment/configuration.md` and `benchmarks/baseline/phase6.txt`).
+
 ## Prerequisites
 
 - Go — version from `services/gateway-go/go.mod` (currently `1.27`)

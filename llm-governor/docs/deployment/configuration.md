@@ -45,6 +45,28 @@ An empty (`""`) value is treated as unset, so the default applies.
 | `RATELIMIT_OP_TIMEOUT` | Go duration | `50ms` | no | Per-operation Redis deadline; must be positive. |
 | `RATELIMIT_POOL_SIZE` | int | `16` | no | Rate-limit Redis connection pool size bound. |
 
+## Gateway exact cache (`CACHE_*`)
+
+| Key | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `CACHE_ENABLED` | bool | `true` | no | Enables exact caching and the Redis epoch tracker. Cache errors degrade to misses. |
+| `CACHE_REDIS_ADDR` | string | `localhost:6379` | no | Redis address for exact entries and per-tenant epochs. |
+| `CACHE_KEY_PREFIX` | string | `conflux:cache:exact:` | no | Exact entry key prefix. |
+| `CACHE_EPOCH_PREFIX` | string | `conflux:cache:epoch:` | no | Per-tenant epoch key prefix. |
+| `CACHE_EPOCH` | string | `1` | no | Base epoch used when a tenant has no Redis epoch value yet. |
+| `CACHE_TTL` | Go duration | `5m` | no | Default entry TTL; per-tenant override `cache_ttl_seconds`. |
+| `CACHE_GC_INTERVAL` | Go duration | `1m` | no | Background semantic GC tick interval. |
+| `CACHE_GC_BATCH` | int | `500` | no | Max rows deleted per tenant per bounded GC batch. |
+
+## Gateway admin scope
+
+| Key | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `GATEWAY_ADMIN_KEY_SHA256` | csv hex | none | no | Comma-separated 64-hex SHA-256 admin key hashes. Admin endpoints reject tenant keys; empty disables them (403). |
+| `GATEWAY_ADMIN_API_KEY` | string | none | no | Optional plaintext admin key hashed at load; prefer `GATEWAY_ADMIN_KEY_SHA256`. |
+
+Admin endpoints: `POST /admin/cache/invalidate` (`{"tenant","scope":"all|model|policy_version","target"|"model"|"policy_version"}`) and `GET /admin/cache/stats?tenant=` (hits, misses, bypass, skip_reasons, saved_cost_estimate in micro-USD).
+
 ## Gateway semantic cache (`SEMANTIC_*`)
 
 Semantic cache is opt-in per tenant (`cache_semantic_enabled` or nested
