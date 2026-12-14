@@ -16,7 +16,11 @@
         "daily_microdollars": 1000000000,
         "monthly_microdollars": 5000000000,
         "per_request_microdollars": 1000000000
-      }
+      },
+      "cache_enabled": true,
+      "cache_nondeterministic": false,
+      "cache_tools": false,
+      "cache_ttl_seconds": 0
     }
   ]
 }

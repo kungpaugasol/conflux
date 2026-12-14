@@ -76,13 +76,17 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &http.Server{
+	srv := &http.Server{
 		Addr:         cfg.Addr,
 		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov}),
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,
-	}, nil
+	}
+	if gov != nil {
+		srv.RegisterOnShutdown(func() { _ = gov.Close() })
+	}
+	return srv, nil
 }
 
 func buildGovernance(logger *slog.Logger) (*pipeline.Pipeline, error) {

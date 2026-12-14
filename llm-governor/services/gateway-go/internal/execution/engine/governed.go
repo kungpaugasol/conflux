@@ -49,6 +49,16 @@ func (e *Engine) runGoverned(ctx context.Context, req *interfaces.Request, clien
 			current.Release()
 		}
 	}()
+	if resp, ok := cachedResponseOf(current); ok {
+		if resp.Model != "" {
+			outcome.Model = resp.Model
+		}
+		outcome.Usage = resp.Usage
+		current.Settle(resp.Usage, nil, false)
+		completeCache(current, resp)
+		finish(nil, http.StatusOK, false)
+		return resp, nil
+	}
 	for {
 		if current == nil {
 			err := &interfaces.ProviderError{Kind: interfaces.ErrorNetwork, Message: "governance returned nil attempt"}
@@ -93,6 +103,7 @@ func (e *Engine) runGoverned(ctx context.Context, req *interfaces.Request, clien
 		}
 		outcome.Usage = resp.Usage
 		current.Settle(resp.Usage, nil, false)
+		completeCache(current, resp)
 		finish(nil, http.StatusOK, false)
 		return resp, nil
 	}
@@ -165,6 +176,67 @@ func (e *Engine) runStreamGoverned(ctx context.Context, req *interfaces.Request,
 		committed = true
 	}
 
+	if resp, ok := cachedResponseOf(current); ok {
+		commit()
+		model := resp.Model
+		if model == "" {
+			model = current.Model()
+		}
+		role := resp.Role
+		if role == "" {
+			role = "assistant"
+		}
+		finishReason := resp.FinishReason
+		if finishReason == "" {
+			finishReason = "stop"
+		}
+		contentChunk := interfaces.Chunk{
+			ID:           resp.ID,
+			Object:       "chat.completion.chunk",
+			Created:      resp.Created,
+			Model:        model,
+			Role:         role,
+			Content:      resp.Content,
+			FinishReason: finishReason,
+		}
+		if writeErr := e.writeChunkEvent(w, buf, contentChunk, model); writeErr != nil {
+			outcome.ClientClosed = true
+			current.Settle(resp.Usage, writeErr, true)
+			finish(writeErr, 499, true)
+			return &StreamError{Err: writeErr, Committed: true}
+		}
+		if firstChunkAt.IsZero() {
+			firstChunkAt = time.Now()
+		}
+		outcome.ChunkCount++
+		usage := resp.Usage
+		usageChunk := interfaces.Chunk{
+			ID:      resp.ID,
+			Object:  "chat.completion.chunk",
+			Created: resp.Created,
+			Model:   model,
+			Usage:   &usage,
+		}
+		if writeErr := e.writeChunkEvent(w, buf, usageChunk, model); writeErr != nil {
+			outcome.ClientClosed = true
+			current.Settle(resp.Usage, writeErr, true)
+			finish(writeErr, 499, true)
+			return &StreamError{Err: writeErr, Committed: true}
+		}
+		outcome.ChunkCount++
+		if writeErr := e.writeDone(w, buf); writeErr != nil {
+			outcome.ClientClosed = true
+			current.Settle(resp.Usage, writeErr, true)
+			finish(writeErr, 499, true)
+			return &StreamError{Err: writeErr, Committed: true}
+		}
+		outcome.Usage = resp.Usage
+		outcome.Model = model
+		current.Settle(resp.Usage, nil, false)
+		finish(nil, http.StatusOK, false)
+		return nil
+	}
+
 	var stream interfaces.StreamReader
 	defer func() {
 		if stream != nil {
@@ -215,6 +287,11 @@ attemptLoop:
 			return &StreamError{Err: err}
 		}
 
+		var capture *streamCacheCapture
+		if limit := cacheLimitOf(current); limit > 0 {
+			capture = &streamCacheCapture{limit: limit}
+		}
+
 		for {
 			chunk, nextErr := stream.Next()
 			if nextErr != nil {
@@ -251,6 +328,22 @@ attemptLoop:
 						return &StreamError{Err: writeErr, Committed: true}
 					}
 					current.Settle(outcome.Usage, nil, false)
+					if capture != nil && !capture.overflow {
+						cached := &interfaces.Response{
+							ID:           lastID,
+							Object:       "chat.completion",
+							Created:      lastCreated,
+							Model:        lastModel,
+							Role:         capture.role,
+							Content:      capture.content.String(),
+							FinishReason: capture.finishReason,
+							Usage:        outcome.Usage,
+						}
+						if cached.Model == "" {
+							cached.Model = model
+						}
+						completeCache(current, cached)
+					}
 					finish(nil, http.StatusOK, false)
 					return nil
 				}
@@ -309,6 +402,22 @@ attemptLoop:
 			if chunk.Created != 0 {
 				lastCreated = chunk.Created
 			}
+			if capture != nil && !capture.overflow {
+				if chunk.Content != "" {
+					if capture.content.Len()+len(chunk.Content) > capture.limit {
+						capture.overflow = true
+						capture.content.Reset()
+					} else {
+						capture.content.WriteString(chunk.Content)
+					}
+				}
+				if chunk.Role != "" {
+					capture.role = chunk.Role
+				}
+				if chunk.FinishReason != "" {
+					capture.finishReason = chunk.FinishReason
+				}
+			}
 			commit()
 			if err := e.writeChunkEvent(w, buf, chunk, model); err != nil {
 				if e.logger != nil {
@@ -324,4 +433,55 @@ attemptLoop:
 			outcome.ChunkCount++
 		}
 	}
+}
+
+type streamCacheCapture struct {
+	content      bytes.Buffer
+	limit        int
+	overflow     bool
+	role         string
+	finishReason string
+}
+
+func cachedResponseOf(attempt Attempt) (*interfaces.Response, bool) {
+	if attempt == nil {
+		return nil, false
+	}
+	hook, ok := attempt.(interface {
+		CachedResponse() (*interfaces.Response, bool)
+	})
+	if !ok {
+		return nil, false
+	}
+	resp, ok := hook.CachedResponse()
+	if !ok || resp == nil {
+		return nil, false
+	}
+	return resp, true
+}
+
+func cacheLimitOf(attempt Attempt) int {
+	if attempt == nil {
+		return 0
+	}
+	hook, ok := attempt.(interface{ CacheLimitBytes() int })
+	if !ok {
+		return 0
+	}
+	limit := hook.CacheLimitBytes()
+	if limit <= 0 {
+		return 0
+	}
+	return limit
+}
+
+func completeCache(attempt Attempt, resp *interfaces.Response) {
+	if attempt == nil || resp == nil {
+		return
+	}
+	hook, ok := attempt.(interface{ CompleteCache(*interfaces.Response) })
+	if !ok {
+		return
+	}
+	hook.CompleteCache(resp)
 }

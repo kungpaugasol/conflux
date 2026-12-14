@@ -34,12 +34,22 @@ type BudgetLimits struct {
 	PerRequestMicros int64 `json:"per_request_microdollars"`
 }
 
+// CacheSettings is the per-tenant cacheability configuration.
+type CacheSettings struct {
+	Configured       bool
+	Enabled          bool
+	NonDeterministic bool
+	AllowTools       bool
+	TTLSeconds       int
+}
+
 // Tenant is the immutable policy record for a tenant.
 type Tenant struct {
 	ID            string
 	AllowedModels []string
 	RateLimit     RateLimits
 	Budget        BudgetLimits
+	Cache         CacheSettings
 }
 
 // Identity is the authenticated caller context.
@@ -160,12 +170,26 @@ type fileConfig struct {
 }
 
 type fileTenant struct {
-	ID            string       `json:"id"`
-	KeySHA256     string       `json:"key_sha256"`
-	Keys          []fileKey    `json:"keys"`
-	AllowedModels []string     `json:"allowed_models"`
-	RateLimit     RateLimits   `json:"rate_limit"`
-	Budget        BudgetLimits `json:"budget"`
+	ID                    string       `json:"id"`
+	KeySHA256             string       `json:"key_sha256"`
+	Keys                  []fileKey    `json:"keys"`
+	AllowedModels         []string     `json:"allowed_models"`
+	RateLimit             RateLimits   `json:"rate_limit"`
+	Budget                BudgetLimits `json:"budget"`
+	Cache                 *fileCache   `json:"cache"`
+	CacheEnabled          *bool        `json:"cache_enabled"`
+	CacheNonDeterministic *bool        `json:"cache_nondeterministic"`
+	CacheTools            *bool        `json:"cache_tools"`
+	CacheAllowTools       *bool        `json:"cache_allow_tools"`
+	CacheTTLSeconds       *int         `json:"cache_ttl_seconds"`
+}
+
+type fileCache struct {
+	Enabled          *bool `json:"enabled"`
+	NonDeterministic *bool `json:"nondeterministic"`
+	AllowTools       *bool `json:"allow_tools"`
+	Tools            *bool `json:"tools"`
+	TTLSeconds       *int  `json:"ttl_seconds"`
 }
 
 type fileKey struct {
@@ -387,11 +411,16 @@ func validateTenant(index int, ft fileTenant) (Tenant, error) {
 	if ft.Budget.DailyMicros < 0 || ft.Budget.MonthlyMicros < 0 || ft.Budget.PerRequestMicros < 0 {
 		return Tenant{}, fmt.Errorf("authorization: tenant %q budget limits must be non-negative", id)
 	}
+	cacheCfg, err := resolveCacheSettings(ft)
+	if err != nil {
+		return Tenant{}, fmt.Errorf("authorization: tenant %q: %w", id, err)
+	}
 	return Tenant{
 		ID:            id,
 		AllowedModels: allowed,
 		RateLimit:     ft.RateLimit,
 		Budget:        ft.Budget,
+		Cache:         cacheCfg,
 	}, nil
 }
 
@@ -407,4 +436,47 @@ func parseKeyHash(raw string) ([32]byte, string, error) {
 	}
 	copy(digest[:], decoded)
 	return digest, hexHash, nil
+}
+
+func resolveCacheSettings(ft fileTenant) (CacheSettings, error) {
+	settings := CacheSettings{Configured: true, Enabled: true}
+	nested := ft.Cache
+	if nested == nil {
+		nested = &fileCache{}
+	}
+	if value := firstBoolPtr(ft.CacheEnabled, nested.Enabled); value != nil {
+		settings.Enabled = *value
+	}
+	if value := firstBoolPtr(ft.CacheNonDeterministic, nested.NonDeterministic); value != nil {
+		settings.NonDeterministic = *value
+	}
+	if value := firstBoolPtr(ft.CacheTools, ft.CacheAllowTools, nested.AllowTools, nested.Tools); value != nil {
+		settings.AllowTools = *value
+	}
+	ttl := firstIntPtr(ft.CacheTTLSeconds, nested.TTLSeconds)
+	if ttl != nil {
+		if *ttl < 0 {
+			return CacheSettings{}, fmt.Errorf("cache_ttl_seconds must be non-negative")
+		}
+		settings.TTLSeconds = *ttl
+	}
+	return settings, nil
+}
+
+func firstBoolPtr(values ...*bool) *bool {
+	for _, value := range values {
+		if value != nil {
+			return value
+		}
+	}
+	return nil
+}
+
+func firstIntPtr(values ...*int) *int {
+	for _, value := range values {
+		if value != nil {
+			return value
+		}
+	}
+	return nil
 }

@@ -17,11 +17,22 @@ services:
       CONFIG_PRICING_PATH: "/config/pricing.json"
       CONFIG_POLICY_PATH: "/config/policy.json"
       GATEWAY_MODEL_MAP: '{"fast":"mock","cheap":"mock","big":"mock"}'
+      CACHE_ENABLED: "true"
+      CACHE_REDIS_ADDR: "redis:6379"
+      CACHE_OP_TIMEOUT: "3ms"
+      CACHE_TTL: "5m"
+      CACHE_MAX_ENTRY_BYTES: "1048576"
+      CACHE_POPULATE_QUEUE: "256"
+      CACHE_POPULATE_WORKERS: "2"
+      CACHE_POOL_SIZE: "16"
+      CACHE_EPOCH: "1"
     volumes:
       - ./services/gateway-go/config:/config:ro
       - intel-socket:/run/intel
     depends_on:
       intelligence-python:
+        condition: service_started
+      redis:
         condition: service_started
     networks:
       - conflux
@@ -31,6 +42,19 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.2-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks:
+      - conflux
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 2s
     restart: unless-stopped
 
   intelligence-python:

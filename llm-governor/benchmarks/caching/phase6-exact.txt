@@ -1,0 +1,8 @@
+Phase 6 exact cache benchmark
+host_cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+request: POST /v1/chat/completions model=standard temperature=0 max_tokens=16 (mock provider, full governance pipeline)
+iterations: hit=10000 warmup=200; miss=5000 warmup=200; allocs via testing.AllocsPerRun(200)
+phase5_reference: ns_per_op=105068.4 allocs_per_op=84.0 (benchmarks/baseline/phase5.txt INTEL_ENABLED=false)
+config=exact_hit p50_ns=45870 p99_ns=277006 p50_us=45.87 p99_us=277.01 ns_per_op=76972.0 allocs_per_op=271.0 provider_calls=0
+config=cache_miss p50_ns=140476 p99_ns=748191 p50_us=140.48 p99_us=748.19 ns_per_op=196794.3 allocs_per_op=293.0
+miss_overhead_vs_phase5: delta_ns_per_op=91725.9 delta_pct=87.30 allocs_delta=209.0

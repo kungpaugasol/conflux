@@ -55,6 +55,7 @@ type Config struct {
 	QueueWaitTimeout     time.Duration
 	Providers            map[string]ProviderConfig
 	ModelMap             map[string]string
+	Cache                CacheConfig
 }
 
 // Load reads configuration from the environment, applying defaults and
@@ -137,6 +138,10 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.ModelMap, err = loadModelMap(cfg.Providers)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Cache, err = LoadCache()
 	if err != nil {
 		return Config{}, err
 	}

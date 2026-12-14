@@ -16,6 +16,9 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/accounting/pricing"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/accounting/tokens"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/cache/exact"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/cache/invalidation"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/config"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/authorization"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/budgets"
@@ -43,6 +46,8 @@ type PolicyDecision struct {
 	EstimatedCostMicros       int64     `json:"estimated_cost_micros,omitempty"`
 	ReservedMicros            int64     `json:"reserved_micros,omitempty"`
 	ActualCostMicros          int64     `json:"actual_cost_micros,omitempty"`
+	CostMicros                int64     `json:"cost_micros,omitempty"`
+	SavedCostEstimateMicros   int64     `json:"saved_cost_estimate_micros,omitempty"`
 	ErrorCode                 string    `json:"error_code,omitempty"`
 	AdvisorUsed               bool      `json:"advisor_used,omitempty"`
 	ModelVersion              string    `json:"model_version,omitempty"`
@@ -196,6 +201,8 @@ type Options struct {
 	Candidates  routing.Candidates
 	Sink        DecisionSink
 	Logger      *slog.Logger
+	Cache       *exact.Runtime
+	Epoch       invalidation.EpochTracker
 }
 
 // Pipeline implements engine.GovernanceHook and the policy dry-run evaluator.
@@ -210,7 +217,9 @@ type Pipeline struct {
 	candidates  routing.Candidates
 	sink        DecisionSink
 	logger      *slog.Logger
-	closer      io.Closer
+	closers     []io.Closer
+	cache       *exact.Runtime
+	epoch       invalidation.EpochTracker
 }
 
 // New validates and builds a governance pipeline.
@@ -251,9 +260,12 @@ func New(opts Options) (*Pipeline, error) {
 			dr.SetAdvisor(opts.Advisor)
 		}
 	}
-	var closer io.Closer
+	var closers []io.Closer
 	if c, ok := opts.Advisor.(io.Closer); ok {
-		closer = c
+		closers = append(closers, c)
+	}
+	if opts.Cache != nil {
+		closers = append(closers, opts.Cache)
 	}
 	return &Pipeline{
 		tenants:     opts.Tenants,
@@ -266,16 +278,27 @@ func New(opts Options) (*Pipeline, error) {
 		candidates:  candidates,
 		sink:        opts.Sink,
 		logger:      opts.Logger,
-		closer:      closer,
+		closers:     closers,
+		cache:       opts.Cache,
+		epoch:       opts.Epoch,
 	}, nil
 }
 
-// Close releases optional advisory client resources.
+// Close releases optional advisory client and cache resources.
 func (p *Pipeline) Close() error {
-	if p == nil || p.closer == nil {
+	if p == nil {
 		return nil
 	}
-	return p.closer.Close()
+	var firstErr error
+	for _, closer := range p.closers {
+		if closer == nil {
+			continue
+		}
+		if err := closer.Close(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
 }
 
 // BuildFromEnv loads tenant, pricing, and policy config files from their
@@ -328,6 +351,29 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 	if advisorClient != nil {
 		advisor = advisorClient
 	}
+	cacheCfg, err := config.LoadCache()
+	if err != nil {
+		return nil, err
+	}
+	var cacheRuntime *exact.Runtime
+	if cacheCfg.Enabled {
+		store := exact.NewRedisStore(exact.RedisOptions{
+			Addr:      cacheCfg.RedisAddr,
+			Prefix:    cacheCfg.KeyPrefix,
+			OpTimeout: cacheCfg.OpTimeout,
+			PoolSize:  cacheCfg.PoolSize,
+		})
+		cacheRuntime, err = exact.NewRuntime(store, exact.RuntimeOptions{
+			MaxEntryBytes: cacheCfg.MaxEntryBytes,
+			DefaultTTL:    cacheCfg.TTL,
+			Workers:       cacheCfg.PopulateWorkers,
+			QueueCapacity: cacheCfg.PopulateQueueCapacity,
+			Logger:        logger,
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
 	return New(Options{
 		Tenants:     tenantStore,
 		RateLimiter: limiter,
@@ -339,6 +385,8 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 		Breaker:     breaker,
 		Sink:        noopSink{},
 		Logger:      logger,
+		Cache:       cacheRuntime,
+		Epoch:       invalidation.NewMemoryEpoch(cacheCfg.Epoch),
 	})
 }
 
@@ -385,6 +433,13 @@ type prepared struct {
 	routedEst     tokens.Estimate
 	cost          int64
 	reservationID budgets.ReservationID
+
+	cacheHit          bool
+	cachedEntry       *exact.Entry
+	cacheKey          string
+	cacheWrite        bool
+	cacheTTL          time.Duration
+	savedCostEstimate int64
 }
 
 func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun bool) (*prepared, error) {
@@ -546,6 +601,80 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		return nil, wrapped
 	}
 
+	var (
+		cacheHit          bool
+		cachedEntry       *exact.Entry
+		cacheKey          string
+		cacheWrite        bool
+		cacheTTL          time.Duration
+		savedCostEstimate int64
+	)
+	if !dryRun && p.cache != nil {
+		header := ""
+		if env.HTTPRequest != nil {
+			header = env.HTTPRequest.Header.Get(exact.CacheHeader)
+		}
+		cacheDecision := exact.Evaluate(req, tenantCachePolicy(identity.Tenant), header, p.cache.DefaultTTL, p.cache.MaxEntryBytes)
+		if cacheDecision.Cacheable {
+			cacheTTL = cacheDecision.TTL
+			epoch := ""
+			if p.epoch != nil {
+				epoch = p.epoch.Epoch(identity.TenantID)
+			}
+			key, keyErr := exact.BuildKeyFromRequest(identity.TenantID, epoch, requestedModel, decision.PolicyVersion, req)
+			if keyErr != nil {
+				if p.logger != nil {
+					p.logger.Debug("cache key build failed", "err", keyErr)
+				}
+			} else {
+				cacheKey = key
+				cacheWrite = cacheDecision.Populate
+				if cacheDecision.Lookup {
+					if entry, ok := p.cache.Get(ctx, key); ok {
+						served := servedModelOf(entry)
+						if served != "" {
+							if recheckErr := authorization.AuthorizeModel(identity, served); recheckErr != nil {
+								code := "model_not_allowed"
+								var apiErr *authorization.APIError
+								if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
+									code = apiErr.Code()
+								}
+								p.emit(PolicyDecision{
+									Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
+									TenantID: identity.TenantID, KeyID: identity.KeyID,
+									Model: served, ErrorCode: code, Reason: "stale_model_not_allowed",
+								})
+							} else {
+								cacheHit = true
+								cachedEntry = entry
+								savedCostEstimate = p.savedCostEstimate(served, entry.Usage, cost)
+								p.emit(PolicyDecision{
+									Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
+									TenantID: identity.TenantID, KeyID: identity.KeyID,
+									Provider: decision.Provider, Model: served,
+									PolicyVersion: decision.PolicyVersion, PricingVersion: p.pricing.Version(),
+									CostMicros: 0, ActualCostMicros: 0,
+									SavedCostEstimateMicros: savedCostEstimate, Reason: "exact_hit",
+								})
+							}
+						}
+					}
+				}
+			}
+		} else if p.logger != nil {
+			p.logger.Debug("cache skipped", "reason", cacheDecision.Reason)
+		}
+	}
+	if cacheHit {
+		return &prepared{
+			meta: meta, identity: identity, decision: decision,
+			routedEst: routedEst, cost: 0,
+			cacheHit: cacheHit, cachedEntry: cachedEntry,
+			cacheKey: cacheKey, cacheWrite: false, cacheTTL: cacheTTL,
+			savedCostEstimate: savedCostEstimate,
+		}, nil
+	}
+
 	if dryRun {
 		p.emit(PolicyDecision{
 			Stage: "reserve_budget", Allowed: true, RequestID: meta.RequestID,
@@ -592,6 +721,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 	return &prepared{
 		meta: meta, identity: identity, decision: decision,
 		routedEst: routedEst, cost: cost, reservationID: reservationID,
+		cacheKey: cacheKey, cacheWrite: cacheWrite, cacheTTL: cacheTTL,
 	}, nil
 }
 
@@ -692,18 +822,30 @@ func (p *Pipeline) Begin(ctx context.Context, req *interfaces.Request) (engine.A
 	if reqForAttempt == nil {
 		reqForAttempt = &interfaces.Request{}
 	}
+	model := prep.decision.Model
+	if prep.cacheHit && prep.cachedEntry != nil {
+		if served := servedModelOf(prep.cachedEntry); served != "" {
+			model = served
+		}
+	}
 	a := &attempt{
-		p:              p,
-		meta:           prep.meta,
-		identity:       prep.identity,
-		requestedModel: reqForAttempt.Model,
-		decision:       prep.decision,
-		provider:       prep.decision.Provider,
-		model:          prep.decision.Model,
-		reservationID:  prep.reservationID,
-		reservedAmount: prep.cost,
-		promptTokens:   prep.routedEst.PromptTokens,
-		fallbacks:      append([]routing.Fallback(nil), prep.decision.Fallbacks...),
+		p:                 p,
+		meta:              prep.meta,
+		identity:          prep.identity,
+		requestedModel:    reqForAttempt.Model,
+		decision:          prep.decision,
+		provider:          prep.decision.Provider,
+		model:             model,
+		reservationID:     prep.reservationID,
+		reservedAmount:    prep.cost,
+		promptTokens:      prep.routedEst.PromptTokens,
+		fallbacks:         append([]routing.Fallback(nil), prep.decision.Fallbacks...),
+		cacheHit:          prep.cacheHit,
+		cachedEntry:       prep.cachedEntry,
+		cacheKey:          prep.cacheKey,
+		cacheWrite:        prep.cacheWrite,
+		cacheTTL:          prep.cacheTTL,
+		savedCostEstimate: prep.savedCostEstimate,
 	}
 	if reqForAttempt.Params.MaxTokens != nil {
 		a.maxTokens = *reqForAttempt.Params.MaxTokens
@@ -744,25 +886,33 @@ func (p *Pipeline) Evaluate(ctx context.Context, req *interfaces.Request) (Evalu
 }
 
 type attempt struct {
-	p              *Pipeline
-	meta           metadata.RequestMeta
-	identity       authorization.Identity
-	requestedModel string
-	decision       routing.Decision
-	provider       string
-	model          string
-	reservationID  budgets.ReservationID
-	reservedAmount int64
-	promptTokens   int
-	maxTokens      int
-	hasMaxTokens   bool
-	fallbackIdx    int
-	fallbacks      []routing.Fallback
-	retried        bool
-	closed         bool
-	recorded       bool
-	executed       bool
-	mu             sync.Mutex
+	p                 *Pipeline
+	meta              metadata.RequestMeta
+	identity          authorization.Identity
+	requestedModel    string
+	decision          routing.Decision
+	provider          string
+	model             string
+	reservationID     budgets.ReservationID
+	reservedAmount    int64
+	promptTokens      int
+	maxTokens         int
+	hasMaxTokens      bool
+	fallbackIdx       int
+	fallbacks         []routing.Fallback
+	retried           bool
+	closed            bool
+	recorded          bool
+	executed          bool
+	settled           bool
+	settleFailed      bool
+	cacheHit          bool
+	cachedEntry       *exact.Entry
+	cacheKey          string
+	cacheWrite        bool
+	cacheTTL          time.Duration
+	savedCostEstimate int64
+	mu                sync.Mutex
 }
 
 func (a *attempt) maxTokensPtr() *int {
@@ -779,6 +929,42 @@ func (a *attempt) Model() string {
 		return ""
 	}
 	return a.model
+}
+
+// CachedResponse returns the stored response when this attempt is a cache hit.
+func (a *attempt) CachedResponse() (*interfaces.Response, bool) {
+	if a == nil || !a.cacheHit || a.cachedEntry == nil {
+		return nil, false
+	}
+	return a.cachedEntry.ToResponse(), true
+}
+
+// CacheLimitBytes returns the bounded side-buffer limit for stream capture.
+func (a *attempt) CacheLimitBytes() int {
+	if a == nil || a.cacheHit || !a.cacheWrite || a.p == nil || a.p.cache == nil {
+		return 0
+	}
+	return a.p.cache.MaxEntryBytes
+}
+
+// CompleteCache populates the cache after a complete, successful completion.
+func (a *attempt) CompleteCache(resp *interfaces.Response) {
+	if a == nil || resp == nil || a.cacheHit || !a.cacheWrite || a.p == nil || a.p.cache == nil {
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !a.settled || a.settleFailed || a.cacheKey == "" {
+		return
+	}
+	entry := exact.NewEntry(resp, a.model, a.p.cache.Now())
+	if !exact.CacheableFinish(entry.Response.FinishReason) {
+		return
+	}
+	if a.p.cache.MaxEntryBytes > 0 && len(entry.Response.Content) > a.p.cache.MaxEntryBytes {
+		return
+	}
+	a.p.cache.Enqueue(a.cacheKey, entry, a.cacheTTL)
 }
 
 func (a *attempt) emitExecute(err error, clientClosed bool) {
@@ -885,7 +1071,9 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 			reservationID: reservationID, reservedAmount: cost,
 			promptTokens: a.promptTokens, maxTokens: a.maxTokens, hasMaxTokens: a.hasMaxTokens,
 			fallbackIdx: a.fallbackIdx, fallbacks: a.fallbacks,
-			retried: true,
+			retried:  true,
+			cacheKey: a.cacheKey, cacheWrite: a.cacheWrite,
+			cacheTTL: a.cacheTTL, savedCostEstimate: a.savedCostEstimate,
 		}
 		return next, true, nil
 	}
@@ -903,6 +1091,21 @@ func (a *attempt) Settle(usage interfaces.Usage, err error, clientClosed bool) {
 		return
 	}
 	a.closed = true
+	a.settled = true
+	if err != nil || clientClosed {
+		a.settleFailed = true
+	}
+	if a.cacheHit {
+		a.p.emit(PolicyDecision{
+			Stage: "settle", Allowed: true, RequestID: a.meta.RequestID,
+			TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
+			Provider: a.provider, Model: a.model, PolicyVersion: a.decision.PolicyVersion,
+			PricingVersion: a.p.pricing.Version(),
+			CostMicros:     0, ActualCostMicros: 0,
+			SavedCostEstimateMicros: a.savedCostEstimate, Reason: "cache_hit_settled",
+		})
+		return
+	}
 	if !a.recorded {
 		a.p.recordBreaker(a.provider, a.model, enforcement.BreakerOutcome{Err: err, ClientClosed: clientClosed})
 		a.recorded = true
@@ -920,6 +1123,7 @@ func (a *attempt) Settle(usage interfaces.Usage, err error, clientClosed bool) {
 		if settleErr := a.p.budgets.Settle(a.reservationID, actualCost); settleErr != nil {
 			settleOK = false
 			settleCode = "settle_failed"
+			a.settleFailed = true
 		}
 	}
 	reason := "settled"
@@ -967,4 +1171,39 @@ func (p *Pipeline) recordBreaker(provider, model string, outcome enforcement.Bre
 		return
 	}
 	p.breaker.Record(provider, model, outcome)
+}
+
+func tenantCachePolicy(tenant authorization.Tenant) exact.TenantPolicy {
+	enabled := true
+	if tenant.Cache.Configured {
+		enabled = tenant.Cache.Enabled
+	}
+	return exact.TenantPolicy{
+		Enabled:          enabled,
+		NonDeterministic: tenant.Cache.NonDeterministic,
+		AllowTools:       tenant.Cache.AllowTools,
+		TTL:              time.Duration(tenant.Cache.TTLSeconds) * time.Second,
+	}
+}
+
+func servedModelOf(entry *exact.Entry) string {
+	if entry == nil {
+		return ""
+	}
+	if entry.ServedModel != "" {
+		return entry.ServedModel
+	}
+	return entry.Response.Model
+}
+
+func (p *Pipeline) savedCostEstimate(model string, usage interfaces.Usage, fallback int64) int64 {
+	if usage.PromptTokens > 0 || usage.CompletionTokens > 0 {
+		if cost, err := p.pricing.CostTokens(model, usage.PromptTokens, usage.CompletionTokens); err == nil {
+			return cost
+		}
+	}
+	if fallback > 0 {
+		return fallback
+	}
+	return 0
 }
