@@ -69,9 +69,40 @@ type breakerEvent struct {
 type breakerEntry struct {
 	state               BreakerState
 	events              []breakerEvent
+	head                int
+	failureCount        int
 	openedAt            time.Time
 	probesInFlight      int
 	consecutiveFailures int
+}
+
+func (e *breakerEntry) resetEvents() {
+	e.events = nil
+	e.head = 0
+	e.failureCount = 0
+}
+
+func (e *breakerEntry) pruneEvents(cutoff time.Time) {
+	n := len(e.events)
+	for e.head < n && e.events[e.head].at.Before(cutoff) {
+		if e.events[e.head].failure {
+			e.failureCount--
+		}
+		e.head++
+	}
+	if e.head > 0 && (e.head == n || (e.head >= 1024 && e.head*2 >= n)) {
+		remaining := n - e.head
+		copy(e.events[:remaining], e.events[e.head:])
+		e.events = e.events[:remaining]
+		e.head = 0
+	}
+}
+
+func (e *breakerEntry) appendEvent(event breakerEvent) {
+	e.events = append(e.events, event)
+	if event.failure {
+		e.failureCount++
+	}
 }
 
 // MemoryBreaker is an in-memory CircuitBreaker with rolling failure rate,
@@ -248,13 +279,13 @@ func (b *MemoryBreaker) Record(provider, model string, outcome BreakerOutcome) {
 		if !success {
 			entry.state = BreakerOpen
 			entry.openedAt = now
-			entry.events = nil
+			entry.resetEvents()
 			entry.consecutiveFailures = 0
 			entry.probesInFlight = 0
 			return
 		}
 		entry.state = BreakerClosed
-		entry.events = nil
+		entry.resetEvents()
 		entry.consecutiveFailures = 0
 		entry.probesInFlight = 0
 	case BreakerClosed:
@@ -264,27 +295,17 @@ func (b *MemoryBreaker) Record(provider, model string, outcome BreakerOutcome) {
 			entry.consecutiveFailures++
 		}
 		cutoff := now.Add(-b.cfg.RollingWindow)
-		kept := entry.events[:0]
-		for _, event := range entry.events {
-			if !event.at.Before(cutoff) {
-				kept = append(kept, event)
-			}
-		}
-		entry.events = append(kept, breakerEvent{at: now, failure: !success})
-		total := len(entry.events)
-		failures := 0
-		for _, event := range entry.events {
-			if event.failure {
-				failures++
-			}
-		}
+		entry.pruneEvents(cutoff)
+		entry.appendEvent(breakerEvent{at: now, failure: !success})
+		total := len(entry.events) - entry.head
+		failures := entry.failureCount
 		rateTripped := b.cfg.MinRequests > 0 && total >= b.cfg.MinRequests &&
 			float64(failures)/float64(total) >= b.cfg.FailureRateThreshold
 		consecutiveTripped := b.cfg.ConsecutiveFailures > 0 && entry.consecutiveFailures >= b.cfg.ConsecutiveFailures
 		if rateTripped || consecutiveTripped {
 			entry.state = BreakerOpen
 			entry.openedAt = now
-			entry.events = nil
+			entry.resetEvents()
 			entry.consecutiveFailures = 0
 			entry.probesInFlight = 0
 		}
