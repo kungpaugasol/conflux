@@ -8,6 +8,7 @@ fail=0
 while IFS= read -r -d '' file; do
   path="$ROOT/$file"
   [[ -f "$path" ]] || continue
+  [[ "$file" == "llm-governor/scripts/docs-check.sh" || "$file" == "scripts/docs-check.sh" ]] && continue
   if [[ "$file" == *"docs/decisions/audit-ledger.md" ]]; then
     hits="$(
       awk '
