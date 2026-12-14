@@ -18,7 +18,7 @@ from app.config import settings
 class IntelligenceServicer:
     """Placeholder implementation wired to the routing/optimization packages."""
 
-    def Route(self, request, context):  # noqa: N802 - gRPC naming
+    def Route(self, request, context):
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details("routing inference not yet wired")
         raise NotImplementedError("routing inference not yet wired")

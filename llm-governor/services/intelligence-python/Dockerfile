@@ -1,9 +1,10 @@
-FROM python:3.11-slim
-
-WORKDIR /app
+FROM python:3.11-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY app ./app
@@ -13,7 +14,11 @@ COPY optimization ./optimization
 COPY training ./training
 COPY evaluation ./evaluation
 
-RUN pip install --no-cache-dir -e .
+RUN pip install -e . \
+    && useradd --create-home --uid 10001 appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 8081 50051
 
