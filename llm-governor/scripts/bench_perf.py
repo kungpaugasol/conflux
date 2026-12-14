@@ -1071,6 +1071,7 @@ def wait_semantic_rows(min_rows: int, timeout_s: float = 20.0):
 def seed_w4(loadgen_bin: Path, cfg: str):
     if cfg not in ("C3", "C4", "C5"):
         return
+    flush_exact_cache(cfg)
     before_rows = semantic_row_count()
     url = GATEWAY_URL + "/v1/chat/completions"
     cmd = [
@@ -1979,6 +1980,8 @@ def main():
                 seeded_w4 = False
                 for wl_key in workloads:
                     if wl_key == "W4" and not seeded_w4:
+                        if cfg in ("C3", "C4", "C5", "C6b"):
+                            restart_gateway(cfg, cmap)
                         seed_w4(loadgen_bin, cfg)
                         seeded_w4 = True
                     cell_list = sweep_workload(
