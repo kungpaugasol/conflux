@@ -1,0 +1,20 @@
+{
+  "version": "pricing-bench-v1",
+  "models": {
+    "fast": {
+      "provider": "mfast",
+      "input_microdollars_per_million_tokens": 1000000,
+      "output_microdollars_per_million_tokens": 2000000
+    },
+    "cheap": {
+      "provider": "mcheap",
+      "input_microdollars_per_million_tokens": 100000,
+      "output_microdollars_per_million_tokens": 200000
+    },
+    "big": {
+      "provider": "mbig",
+      "input_microdollars_per_million_tokens": 2000000,
+      "output_microdollars_per_million_tokens": 4000000
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "version": "bench-policy-det3-v1",
+  "strategy": "static",
+  "static_map": {
+    "standard": "fast",
+    "cheap": "cheap",
+    "big": "big"
+  },
+  "fallback_chain": [
+    "fast",
+    "cheap",
+    "big"
+  ],
+  "tenant_allow_lists": {
+    "tenant-bench": [
+      "fast",
+      "cheap",
+      "big"
+    ]
+  },
+  "context_windows": {
+    "fast": 100000,
+    "cheap": 100000,
+    "big": 100000,
+    "standard": 100000
+  },
+  "default_context_window": 100000
+}

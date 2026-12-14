@@ -1,0 +1,290 @@
+x-gateway-env: &gateway_env
+  GATEWAY_ADDR: ":8080"
+  GATEWAY_LOG_LEVEL: "error"
+  GATEWAY_SHUTDOWN_TIMEOUT: "5s"
+  GATEWAY_MODEL_MAP: '{"fast":"mfast","cheap":"mcheap","big":"mbig"}'
+  GATEWAY_PROVIDER_MFAST_BASE_URL: "http://mock:8090/v1"
+  GATEWAY_PROVIDER_MCHEAP_BASE_URL: "http://mock:8090/v1"
+  GATEWAY_PROVIDER_MBIG_BASE_URL: "http://mock:8090/v1"
+  CONFIG_TENANTS_PATH: "/config/tenants.json"
+  CONFIG_PRICING_PATH: "/config/pricing.json"
+  GATEWAY_ADMIN_API_KEY: "bench-admin-key"
+  GATEWAY_MAX_INFLIGHT: "256"
+  GATEWAY_QUEUE_WAIT_TIMEOUT: "250ms"
+  BENCH_PPROF_ADDR: ":6060"
+  INTEL_ADDR: "unix:///run/intel/intel.sock"
+  INTEL_ROUTE_TIMEOUT: "20ms"
+  INTEL_EMBED_TIMEOUT: "100ms"
+  INTEL_MAX_INFLIGHT: "64"
+  AUDIT_WAL_DIR: "/var/lib/conflux/audit-wal"
+  AUDIT_FAILURE_MODE: "degrade"
+
+x-gateway-common: &gateway_common
+  image: conflux-bench-gateway:local
+  ports:
+    - "127.0.0.1:18080:8080"
+    - "127.0.0.1:16060:6060"
+  volumes:
+    - ../config:/config:ro
+    - intel-socket:/run/intel
+    - audit-wal:/var/lib/conflux/audit-wal
+  networks:
+    - conflux-bench
+  cpuset: "1,2"
+  restart: "no"
+
+x-mock-profiles: &mock_profiles ["c0", "c1", "c2", "c3", "c4", "c5", "c6a", "c6b"]
+
+services:
+  mock:
+    image: conflux-bench-mock:local
+    profiles: *mock_profiles
+    ports:
+      - "127.0.0.1:18090:8090"
+    environment:
+      MOCK_ADDR: ":8090"
+      MOCK_LATENCY_MODE: "fixed"
+      MOCK_LATENCY_FIXED: "10ms"
+      MOCK_CHUNK_DELAY: "1ms"
+      MOCK_DEFAULT_COMPLETION_TOKENS: "16"
+      MOCK_SEED: "42"
+    cpuset: "3"
+    networks:
+      - conflux-bench
+    restart: "no"
+
+  redis:
+    image: redis:7.4.2-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    profiles: ["c2", "c3", "c4", "c5", "c6a", "c6b"]
+    cpuset: "4"
+    networks:
+      - conflux-bench
+    restart: "no"
+
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_USER: conflux
+      POSTGRES_PASSWORD: conflux
+      POSTGRES_DB: conflux
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../../database/migrations:/docker-entrypoint-initdb.d:ro
+    profiles: ["c3", "c4", "c5", "c6a", "c6b"]
+    cpuset: "5"
+    networks:
+      - conflux-bench
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conflux -d conflux"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 2s
+    restart: "no"
+
+  intelligence-python:
+    image: conflux-bench-intelligence:local
+    profiles: ["c3", "c4", "c5", "c6a"]
+    environment:
+      INTEL_ENVIRONMENT: "benchmark"
+      INTEL_HOST: "0.0.0.0"
+      INTEL_HTTP_PORT: "8081"
+      INTEL_GRPC_ADDR: "unix:///run/intel/intel.sock"
+      INTEL_GRPC_WORKERS: "8"
+      INTEL_GATEWAY_URL: "http://gateway-go:8080"
+      INTEL_LOG_LEVEL: "WARNING"
+      EMBED_BACKEND: "real"
+      EMBED_DIM: "384"
+      HF_HOME: "/models/cache"
+      SENTENCE_TRANSFORMERS_HOME: "/models/cache"
+      HF_HUB_OFFLINE: "1"
+    command: ["sh", "-c", "umask 000; exec python -m app.entrypoint"]
+    volumes:
+      - intel-socket:/run/intel
+      - bench-models:/models/cache
+    cpuset: "6,7"
+    networks:
+      - conflux-bench
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:8081/healthz').status == 200 and os.path.exists('/run/intel/intel.sock') else 1)"
+      interval: 2s
+      timeout: 2s
+      retries: 60
+      start_period: 5s
+    restart: "no"
+
+  gateway-c1:
+    <<: *gateway_common
+    profiles: ["c1"]
+    environment:
+      <<: *gateway_env
+      CONFIG_POLICY_PATH: "/config/policy-single.json"
+      CACHE_ENABLED: "false"
+      SEMANTIC_ENABLED: "false"
+      INTEL_ENABLED: "false"
+    depends_on:
+      mock:
+        condition: service_started
+
+  gateway-c2:
+    <<: *gateway_common
+    profiles: ["c2"]
+    environment:
+      <<: *gateway_env
+      CONFIG_POLICY_PATH: "/config/policy-single.json"
+      CACHE_ENABLED: "true"
+      CACHE_REDIS_ADDR: "redis:6379"
+      CACHE_TTL: "5m"
+      CACHE_EPOCH: "1"
+      SEMANTIC_ENABLED: "false"
+      INTEL_ENABLED: "false"
+    depends_on:
+      mock:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  gateway-c3:
+    <<: *gateway_common
+    profiles: ["c3"]
+    environment:
+      <<: *gateway_env
+      CONFIG_POLICY_PATH: "/config/policy-single.json"
+      CACHE_ENABLED: "true"
+      CACHE_REDIS_ADDR: "redis:6379"
+      CACHE_TTL: "5m"
+      CACHE_EPOCH: "1"
+      SEMANTIC_ENABLED: "true"
+      SEMANTIC_POSTGRES_DSN: "postgres://conflux:conflux@postgres:5432/conflux?sslmode=disable"
+      SEMANTIC_THRESHOLD: "0.95"
+      SEMANTIC_EMBED_TIMEOUT: "50ms"
+      SEMANTIC_SEARCH_TIMEOUT: "50ms"
+      INTEL_ENABLED: "true"
+    depends_on:
+      mock:
+        condition: service_started
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      intelligence-python:
+        condition: service_healthy
+
+  gateway-c4:
+    <<: *gateway_common
+    profiles: ["c4"]
+    environment:
+      <<: *gateway_env
+      CONFIG_POLICY_PATH: "/config/policy-det3.json"
+      CACHE_ENABLED: "true"
+      CACHE_REDIS_ADDR: "redis:6379"
+      CACHE_TTL: "5m"
+      CACHE_EPOCH: "1"
+      SEMANTIC_ENABLED: "true"
+      SEMANTIC_POSTGRES_DSN: "postgres://conflux:conflux@postgres:5432/conflux?sslmode=disable"
+      SEMANTIC_THRESHOLD: "0.95"
+      SEMANTIC_EMBED_TIMEOUT: "50ms"
+      SEMANTIC_SEARCH_TIMEOUT: "50ms"
+      INTEL_ENABLED: "true"
+    depends_on:
+      mock:
+        condition: service_started
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      intelligence-python:
+        condition: service_healthy
+
+  gateway-c5:
+    <<: *gateway_common
+    profiles: ["c5"]
+    environment:
+      <<: *gateway_env
+      CONFIG_POLICY_PATH: "/config/policy-ml.json"
+      CACHE_ENABLED: "true"
+      CACHE_REDIS_ADDR: "redis:6379"
+      CACHE_TTL: "5m"
+      CACHE_EPOCH: "1"
+      SEMANTIC_ENABLED: "true"
+      SEMANTIC_POSTGRES_DSN: "postgres://conflux:conflux@postgres:5432/conflux?sslmode=disable"
+      SEMANTIC_THRESHOLD: "0.95"
+      SEMANTIC_EMBED_TIMEOUT: "50ms"
+      SEMANTIC_SEARCH_TIMEOUT: "50ms"
+      INTEL_ENABLED: "true"
+    depends_on:
+      mock:
+        condition: service_started
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      intelligence-python:
+        condition: service_healthy
+
+  gateway-c6a:
+    <<: *gateway_common
+    profiles: ["c6a"]
+    environment:
+      <<: *gateway_env
+      CONFIG_POLICY_PATH: "/config/policy-ml.json"
+      CACHE_ENABLED: "true"
+      CACHE_REDIS_ADDR: "redis:6379"
+      CACHE_TTL: "5m"
+      CACHE_EPOCH: "1"
+      SEMANTIC_ENABLED: "true"
+      SEMANTIC_POSTGRES_DSN: "postgres://conflux:conflux@postgres:5432/conflux?sslmode=disable"
+      SEMANTIC_THRESHOLD: "0.95"
+      SEMANTIC_EMBED_TIMEOUT: "50ms"
+      SEMANTIC_SEARCH_TIMEOUT: "50ms"
+      INTEL_ENABLED: "false"
+    depends_on:
+      mock:
+        condition: service_started
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      intelligence-python:
+        condition: service_healthy
+
+  gateway-c6b:
+    <<: *gateway_common
+    profiles: ["c6b"]
+    environment:
+      <<: *gateway_env
+      CONFIG_POLICY_PATH: "/config/policy-ml.json"
+      CACHE_ENABLED: "true"
+      CACHE_REDIS_ADDR: "redis:6379"
+      CACHE_TTL: "5m"
+      CACHE_EPOCH: "1"
+      SEMANTIC_ENABLED: "true"
+      SEMANTIC_POSTGRES_DSN: "postgres://conflux:conflux@postgres:5432/conflux?sslmode=disable"
+      SEMANTIC_THRESHOLD: "0.95"
+      SEMANTIC_EMBED_TIMEOUT: "50ms"
+      SEMANTIC_SEARCH_TIMEOUT: "50ms"
+      INTEL_ENABLED: "true"
+    depends_on:
+      mock:
+        condition: service_started
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+volumes:
+  intel-socket:
+  audit-wal:
+  postgres-data:
+  bench-models:
+    external: true
+    name: conflux-bench-models
+
+networks:
+  conflux-bench:
+    driver: bridge

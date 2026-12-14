@@ -19,7 +19,7 @@ PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
 PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
 GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
 
-.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger metrics-lint fmt up down
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config
 
 help:
 	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
@@ -114,3 +114,23 @@ up:
 
 down:
 	docker compose down
+
+BENCH_DATE ?= $(shell date +%F)
+BENCH_RESULTS := benchmarks/results/$(BENCH_DATE)-perf
+BENCH_COMPOSE := docker compose -p conflux-bench -f benchmarks/compose/docker-compose.bench.yml
+
+bench-perf:
+	python3 scripts/bench_perf.py --mode perf --date $(BENCH_DATE)
+	python3 tests/performance/verify_results.py $(BENCH_RESULTS)
+
+bench-quick:
+	@python3 -c "import shutil; shutil.rmtree('.bench-quick', ignore_errors=True)" && mkdir -p .bench-quick
+	python3 scripts/bench_perf.py --mode quick --date $(BENCH_DATE) --results-dir .bench-quick --no-report
+	@python3 -c "import shutil; shutil.rmtree('.bench-quick', ignore_errors=True)"
+
+bench-results-check:
+	python3 tests/performance/verify_results.py $(BENCH_RESULTS)
+
+bench-config:
+	@test -n "$(CONFIG)" || { echo "usage: make bench-config CONFIG=c1"; exit 2; }
+	$(BENCH_COMPOSE) --profile $(CONFIG) up -d

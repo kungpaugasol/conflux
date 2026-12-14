@@ -1,0 +1,15 @@
+{
+  "version": "replay-mix-v1",
+  "prompts": [
+    "Replay mix request {n}: explain the routing status for tenant cohort alpha.",
+    "Replay mix request {n}: summarize recent gateway policy decisions for service beta.",
+    "Replay mix request {n}: describe cache invalidation scope for model gamma.",
+    "Replay mix request {n}: report budget settlement totals for tenant delta.",
+    "Replay mix request {n}: list audit retention checkpoints from this week.",
+    "Replay mix request {n}: explain semantic threshold behavior for cluster epsilon.",
+    "Replay mix request {n}: compare provider fallback behavior for request zeta.",
+    "Replay mix request {n}: outline breaker states for upstream pool eta.",
+    "Replay mix request {n}: describe exact cache epoch semantics for workspace theta.",
+    "Replay mix request {n}: summarize intelligence fallback reasons for route iota."
+  ]
+}
