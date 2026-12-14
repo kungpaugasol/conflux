@@ -11,6 +11,7 @@ __pycache__/
 *.egg-info/
 .venv/
 .venv*/
+.uv/
 build/
 dist/
 .pytest_cache/
@@ -21,10 +22,11 @@ dist/
 services/intelligence-python/*/v1/*_pb2.py
 services/intelligence-python/*/v1/*_pb2_grpc.py
 
-# Env & local
+# Env, local, and working artifacts
 .env
 .env.local
 *.log
+plan.md
 
 # Editor / OS
 .DS_Store

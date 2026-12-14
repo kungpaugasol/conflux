@@ -2,16 +2,45 @@
 
 Metadata-driven LLM interceptor and governor. The Go `gateway-go` service is the
 silent interceptor in front of upstream providers; `intelligence-python` supplies
-ML-backed routing and context optimization over gRPC. See the repository-level
-[README](../README.md) for the full architecture pipeline.
+ML-backed routing and context optimization over gRPC.
+
+## Architecture Pipeline
+
+```
+[ Intake Compiler ]
+       │
+       ▼
+ [ Context Optimizer ]
+       │
+       ▼
+ [ Semantic Cache ] ◄───► [ Dynamic Router ]
+       │                         │
+       ▼                         ▼
+[ Execution Guardrails ] ──► [ Model Enclave ]
+                                 │
+                                 ▼
+ [ Telemetry & ML Layer ] ◄──┼── Audit Trail
+                                 │
+                                 ▼
+                    [ Human-in-the-Loop Governor ]
+```
+
+| Stage | Responsibility | Go package |
+|---|---|---|
+| Intake Compiler | Validate structure, strip injections, estimate cost | `internal/intake` |
+| Context Optimizer | Prune redundancy, maximize token density | `intelligence-python` (`optimization`) |
+| Dynamic Router | Heuristic-ML hybrid model selection | `internal/routing` + `intelligence-python` (`routing`) |
+| Execution Guardrails | Circuit breakers on tokens, loops, recursion | `internal/execution` |
+| Semantic Cache | Vector-similarity short-circuit | `internal/cache` |
+| Telemetry & ML Governance | Audit ledger, adaptive policy loop | `internal/telemetry`, `internal/audit` |
 
 ## Layout
 
 ```
 llm-governor/
 ├── services/
-│   ├── gateway-go/         # Go interceptor: intake, governance, routing, cache,
-│   │                       # execution, providers, accounting, telemetry, audit
+│   ├── gateway-go/         # Go interceptor (intake, governance, routing, cache,
+│   │                       # execution, providers, accounting, telemetry, audit)
 │   └── intelligence-python/# Embeddings, routing inference, optimization, training
 ├── contracts/protobuf/     # gRPC contracts (intelligence, common)
 ├── infrastructure/         # docker, kubernetes, helm, monitoring
@@ -22,11 +51,39 @@ llm-governor/
 └── scripts/
 ```
 
-## Quick start
+## Prerequisites
+
+- Go — version from `services/gateway-go/go.mod` (currently `1.27`)
+- Python 3.11 (pinned in `services/intelligence-python/.python-version`)
+- [uv](https://docs.astral.sh/uv/) for Python dependency management
+- Docker + Docker Compose (optional, for the full stack)
+
+## Dependencies
+
+Python dependencies are declared in `services/intelligence-python/pyproject.toml`
+and pinned in the committed `services/intelligence-python/uv.lock`.
 
 ```bash
-cp .env.example .env
-make up            # docker compose: gateway-go + intelligence-python
+cd services/intelligence-python
+uv sync --extra dev        # create .venv from the lockfile
+uv run pytest -q           # tests
+uv run ruff check .        # lint
+```
+
+After changing `pyproject.toml`, refresh and commit the lockfile:
+
+```bash
+make uv-lock               # runs `uv lock` in the Python service
+```
+
+Go dependencies use the standard module toolchain; run `go mod tidy` in
+`services/gateway-go` after adding imports.
+
+## Quick start (full stack)
+
+```bash
+cp .env.example .env      # all keys documented in docs/deployment/configuration.md
+make up                   # docker compose: gateway-go + intelligence-python
 ```
 
 Gateway health: `GET http://localhost:8080/healthz` · `GET /readyz`
@@ -35,9 +92,14 @@ Intelligence health: `GET http://localhost:8081/healthz` · gRPC on `:50051`
 ## Development
 
 ```bash
-make proto         # generate Python gRPC stubs
-make build         # build Go + byte-compile Python
-make test          # go test + pytest
-make lint          # go vet + ruff
-make check         # acceptance gate (go + python)
+make proto                 # regenerate Python gRPC stubs
+make build                 # go build + python byte-compile
+make test                  # go test + pytest
+make lint                  # go vet + ruff
+make check                 # acceptance gate (go + python)
+make up / make down        # start/stop the compose stack
 ```
+
+Configuration is environment-variable driven with per-service prefixes
+(`GATEWAY_*`, `INTEL_*`). See [`docs/deployment/configuration.md`](docs/deployment/configuration.md).
+CI runs `go vet/build/test` and `ruff`/`pytest` on every push and pull request.

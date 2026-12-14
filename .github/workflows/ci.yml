@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: gateway-go (vet / build / test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: llm-governor/services/gateway-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: llm-governor/services/gateway-go/go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go build ./...
+      - run: go test ./...
+
+  python:
+    name: intelligence-python (ruff / pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: llm-governor/services/intelligence-python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.5.9"
+          enable-cache: true
+      - run: uv python install 3.11
+      - run: uv sync --extra dev
+      - run: uv run --extra dev ruff check .
+      - run: uv run --extra dev pytest -q

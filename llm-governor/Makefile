@@ -1,41 +1,51 @@
 SHELL := /usr/bin/env bash
 
-GO_DIR      := services/gateway-go
-PY_DIR      := services/intelligence-python
-PROTO_DIR   := contracts/protobuf
+GO_DIR    := services/gateway-go
+PY_DIR    := services/intelligence-python
+PROTO_DIR := contracts/protobuf
 
-.PHONY: help proto build test lint check go-check py-check up down
+.PHONY: help proto uv-lock build test lint check go-check py-check fmt up down
 
 help:
-	@echo "targets: proto build test lint check go-check py-check up down"
+	@echo "targets: proto uv-lock build test lint check fmt up down"
 
+# Regenerate Python gRPC stubs from contracts/protobuf.
 proto:
-	cd $(PY_DIR) && python -m grpc_tools.protoc \
+	cd $(PY_DIR) && uv run --extra dev python -m grpc_tools.protoc \
 		-I ../../$(PROTO_DIR) \
 		--python_out=. --grpc_python_out=. \
-		$(PROTO_DIR)/intelligence/v1/intelligence.proto \
-		$(PROTO_DIR)/common/v1/common.proto
+		intelligence/v1/intelligence.proto \
+		common/v1/common.proto
+
+# Refresh the committed lockfile after editing pyproject.toml.
+uv-lock:
+	cd $(PY_DIR) && uv lock
 
 build:
 	cd $(GO_DIR) && go build ./...
-	cd $(PY_DIR) && python -m compileall -q .
+	cd $(PY_DIR) && uv run python -m compileall -q \
+		app embeddings routing optimization training evaluation
 
 test:
 	cd $(GO_DIR) && go test ./...
-	cd $(PY_DIR) && pytest -q
+	cd $(PY_DIR) && uv run --extra dev pytest -q
 
 lint:
 	cd $(GO_DIR) && go vet ./...
-	cd $(PY_DIR) && ruff check .
+	cd $(PY_DIR) && uv run --extra dev ruff check .
 
 go-check:
-	cd $(GO_DIR) && go vet ./... && go test ./...
+	cd $(GO_DIR) && go vet ./... && go build ./... && go test ./...
 
 py-check:
-	cd $(PY_DIR) && ruff check . && pytest -q
+	cd $(PY_DIR) && uv run --extra dev ruff check . && uv run --extra dev pytest -q
 
 # Acceptance gate: must pass before any change is dispatched.
 check: go-check py-check
+
+fmt:
+	cd $(GO_DIR) && gofmt -w .
+	cd $(PY_DIR) && uv run --extra dev ruff format .
 
 up:
 	docker compose up --build -d
