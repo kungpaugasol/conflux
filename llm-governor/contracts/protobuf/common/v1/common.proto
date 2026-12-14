@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package conflux.common.v1;
+
+option go_package = "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/pkg/contracts/common/commonv1;commonv1";
+
+// Metadata carries governance and attribution context for every request.
+message Metadata {
+  string tenant_id = 1;
+  string user_id = 2;
+  string workspace_id = 3;
+  string policy_id = 4;
+  map<string, string> labels = 5;
+}

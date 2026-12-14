@@ -1,0 +1,32 @@
+# Go
+/gateway
+*.exe
+*.test
+*.out
+vendor/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv*/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Generated protobuf stubs
+services/intelligence-python/*/v1/*_pb2.py
+services/intelligence-python/*/v1/*_pb2_grpc.py
+
+# Env & local
+.env
+.env.local
+*.log
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

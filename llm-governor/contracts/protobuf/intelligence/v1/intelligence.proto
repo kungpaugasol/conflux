@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package conflux.intelligence.v1;
+
+import "common/v1/common.proto";
+
+option go_package = "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/contracts;intelligencev1";
+
+// IntelligenceService provides ML-backed routing and optimization decisions
+// consumed by the Go gateway over gRPC.
+service IntelligenceService {
+  // Route scores candidate models for a prompt and returns a ranked decision.
+  rpc Route(RouteRequest) returns (RouteResponse);
+
+  // Optimize compresses/normalizes a context payload before execution.
+  rpc Optimize(OptimizeRequest) returns (OptimizeResponse);
+}
+
+message RouteRequest {
+  string request_id = 1;
+  conflux.common.v1.Metadata metadata = 2;
+  string prompt = 3;
+  repeated string candidate_models = 4;
+  int32 token_budget = 5;
+}
+
+message RouteResponse {
+  string request_id = 1;
+  string selected_model = 2;
+  double confidence = 3;
+  repeated CandidateScore candidates = 4;
+}
+
+message CandidateScore {
+  string model = 1;
+  double score = 2;
+  int64 estimated_cost_micros = 3;
+}
+
+message OptimizeRequest {
+  string request_id = 1;
+  string payload = 2;
+  int32 target_tokens = 3;
+}
+
+message OptimizeResponse {
+  string request_id = 1;
+  string payload = 2;
+  int32 original_tokens = 3;
+  int32 optimized_tokens = 4;
+}
