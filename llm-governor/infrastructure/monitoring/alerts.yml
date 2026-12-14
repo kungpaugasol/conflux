@@ -1,0 +1,29 @@
+groups:
+  - name: conflux-gateway-observability
+    rules:
+      - alert: GatewayOverheadP99Breach
+        expr: histogram_quantile(0.99, sum by (le) (rate(gateway_overhead_seconds_bucket[5m]))) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Gateway overhead p99 exceeds 100ms"
+          description: "gateway_overhead_seconds p99 is above threshold for 5m."
+
+      - alert: AuditEventsDropped
+        expr: increase(audit_events_dropped_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Audit events dropped"
+          description: "audit_events_dropped_total increased within the last 5m."
+
+      - alert: AuditShipperLagOrAnchorAge
+        expr: max(shipper_lag_seconds) > 60 or max(anchor_age_seconds) > 300
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Audit shipper lag or anchor age beyond threshold"
+          description: "shipper_lag_seconds > 60 or anchor_age_seconds > 300 for 5m."

@@ -39,7 +39,7 @@ type ModelPrice struct {
 	OutputMicrosPerMillionTokens int64  `json:"output_microdollars_per_million_tokens"`
 }
 
-// Table is an immutable model price table with a version string.
+// Table is a validated model price table with a version string.
 type Table struct {
 	version string
 	models  map[string]ModelPrice

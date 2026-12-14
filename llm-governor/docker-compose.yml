@@ -34,9 +34,23 @@ services:
       SEMANTIC_POPULATE_QUEUE: "256"
       SEMANTIC_POPULATE_WORKERS: "2"
       SEMANTIC_POOL_SIZE: "8"
+      EVENT_QUEUE_SIZE: "4096"
+      EVENT_WAL_MAX_BYTES: "268435456"
+      EVENT_FSYNC_INTERVAL: "50ms"
+      AUDIT_WAL_DIR: "/var/lib/conflux/audit-wal"
+      AUDIT_FAILURE_MODE: "degrade"
+      AUDIT_POSTGRES_DSN: "postgres://conflux:conflux@postgres:5432/conflux?sslmode=disable"
+      EXECUTION_EVENT_RETENTION_DAYS: "90"
+      AUDIT_RETENTION_DAYS: "365"
+      METRICS_TENANT_LABEL: "false"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT:-jaeger:4317}"
+      OTEL_TRACES_SAMPLER_ARG: "${OTEL_TRACES_SAMPLER_ARG:-0.01}"
+      OTEL_SERVICE_NAME: "gateway-go"
+      OTEL_EXPORTER_OTLP_INSECURE: "true"
     volumes:
       - ./services/gateway-go/config:/config:ro
       - intel-socket:/run/intel
+      - audit-wal:/var/lib/conflux/audit-wal
     depends_on:
       intelligence-python:
         condition: service_started
@@ -122,9 +136,58 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["observability"]
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - conflux
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    profiles: ["observability"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      - conflux
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    profiles: ["observability"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+    networks:
+      - conflux
+    restart: unless-stopped
+
 volumes:
   intel-socket:
   postgres-data:
+  audit-wal:
+  prometheus-data:
 
 networks:
   conflux:

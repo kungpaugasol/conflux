@@ -131,7 +131,7 @@ func parseMLEligible(raw json.RawMessage) (bool, []string, error) {
 	return false, nil, fmt.Errorf("routing: invalid ml_eligible value")
 }
 
-// Policy is an immutable validated routing policy.
+// Policy is a validated routing policy.
 type Policy struct {
 	cfg PolicyConfig
 }

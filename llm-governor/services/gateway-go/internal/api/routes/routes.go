@@ -11,6 +11,8 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/pipeline"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/traces"
 )
 
 // Options configures the gateway router.
@@ -22,7 +24,10 @@ type Options struct {
 	Engine        *engine.Engine
 	Governance    *pipeline.Pipeline
 	CacheAdmin    handlers.CacheAdmin
+	AuditAdmin    handlers.AuditAdmin
 	AdminAuth     *middleware.AdminAuthenticator
+	Telemetry     *metrics.Telemetry
+	Tracer        *traces.Tracer
 }
 
 // New builds the gateway HTTP handler with all routes and middleware.
@@ -37,6 +42,9 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("/healthz", methodNotAllowed(http.MethodGet))
 	mux.HandleFunc("GET /readyz", handlers.Readyz(opts.ReadyCheckers))
 	mux.HandleFunc("/readyz", methodNotAllowed(http.MethodGet))
+	metricsHandler := opts.Telemetry.Handler()
+	mux.Handle("GET /metrics", metricsHandler)
+	mux.HandleFunc("/metrics", methodNotAllowed(http.MethodGet))
 	modelsHandler := handlers.Models
 	if opts.Registry != nil {
 		modelsHandler = handlers.ModelsWithRegistry(opts.Registry)
@@ -62,16 +70,22 @@ func New(opts Options) http.Handler {
 	if cacheAdmin == nil && opts.Governance != nil {
 		cacheAdmin = opts.Governance
 	}
-	if cacheAdmin != nil {
+	if cacheAdmin != nil || opts.AuditAdmin != nil {
 		adminAuth := opts.AdminAuth
 		if adminAuth == nil {
 			adminAuth = middleware.NewAdminAuthenticator(nil)
 		}
 		guard := adminAuth.Middleware
-		mux.Handle("POST /admin/cache/invalidate", guard(handlers.CacheInvalidate(cacheAdmin)))
-		mux.Handle("/admin/cache/invalidate", guard(methodNotAllowed(http.MethodPost)))
-		mux.Handle("GET /admin/cache/stats", guard(handlers.CacheStats(cacheAdmin)))
-		mux.Handle("/admin/cache/stats", guard(methodNotAllowed(http.MethodGet)))
+		if cacheAdmin != nil {
+			mux.Handle("POST /admin/cache/invalidate", guard(handlers.CacheInvalidate(cacheAdmin)))
+			mux.Handle("/admin/cache/invalidate", guard(methodNotAllowed(http.MethodPost)))
+			mux.Handle("GET /admin/cache/stats", guard(handlers.CacheStats(cacheAdmin)))
+			mux.Handle("/admin/cache/stats", guard(methodNotAllowed(http.MethodGet)))
+		}
+		if opts.AuditAdmin != nil {
+			mux.Handle("GET /admin/audit/status", guard(handlers.AuditStatus(opts.AuditAdmin)))
+			mux.Handle("/admin/audit/status", guard(methodNotAllowed(http.MethodGet)))
+		}
 	}
 	mux.HandleFunc("/", notFound)
 
@@ -79,6 +93,7 @@ func New(opts Options) http.Handler {
 	handler = middleware.BodyLimit(opts.MaxBodyBytes)(handler)
 	handler = middleware.Recovery(logger)(handler)
 	handler = middleware.AccessLog(logger)(handler)
+	handler = middleware.Telemetry(opts.Tracer, opts.Telemetry)(handler)
 	handler = middleware.RequestID(handler)
 	return handler
 }

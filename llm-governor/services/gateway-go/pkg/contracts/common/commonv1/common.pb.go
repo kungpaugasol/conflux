@@ -162,7 +162,7 @@ func (x *CorrelationContext) GetTenantId() string {
 	return ""
 }
 
-// ModelVersion identifies a model and its immutable version.
+// ModelVersion identifies a model and its fixed version.
 type ModelVersion struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Model name.

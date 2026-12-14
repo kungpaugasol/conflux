@@ -34,7 +34,7 @@ type Entry struct {
 	CreatedAt   time.Time        `json:"created_at"`
 }
 
-// NewEntry builds an immutable cache entry from a completed response.
+// NewEntry builds a cache entry from a completed response.
 func NewEntry(resp *interfaces.Response, servedModel string, createdAt time.Time) *Entry {
 	if resp == nil {
 		resp = &interfaces.Response{}

@@ -1,0 +1,8 @@
+Phase 7 observability/audit benchmark
+go_version: go1.27.4-X:nodwarf5
+host_arch: amd64 cpus=8
+enqueue_ns_per_op=805.0 enqueue_allocs_per_op=2.3 enqueue_bytes_per_op=988
+postgres_sustained_events=20000 batch_size=500 elapsed_ms=2467.54 events_per_sec=8105.2
+wal_replay_events=1000000 replay_ms=15058.6 replay_events_per_sec=66407.3 wal_bytes=1219000000
+overload_queue_size=1024 offered=2x=2048 elapsed_ms=1.814 dropped=911 drop_rate_pct=44.5
+request_path_overhead: enqueue cost is the non-blocking queue send plus event validation; WAL append/fsync and Postgres shipping are off the request path.

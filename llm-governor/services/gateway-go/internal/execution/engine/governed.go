@@ -17,6 +17,7 @@ func (e *Engine) runGoverned(ctx context.Context, req *interfaces.Request, clien
 	}
 	start := time.Now()
 	outcome := Outcome{Model: req.Model}
+	execSpan := e.startExecuteSpan(ctx)
 	finish := func(err error, status int, clientClosed bool) {
 		outcome.Duration = time.Since(start)
 		outcome.StatusCode = status
@@ -24,6 +25,7 @@ func (e *Engine) runGoverned(ctx context.Context, req *interfaces.Request, clien
 		if err != nil {
 			outcome.ErrorKind = errorKind(err)
 		}
+		e.finishExecuteSpan(execSpan, outcome, err)
 		e.observer.RecordOutcome(outcome)
 	}
 
@@ -84,7 +86,9 @@ func (e *Engine) runGoverned(ctx context.Context, req *interfaces.Request, clien
 		}
 		outcome.Model = model
 		outcome.Provider = provider.Name()
+		providerStart := time.Now()
 		resp, err := provider.Execute(reqCtx, &callReq)
+		e.recordProviderDuration(reqCtx, providerStart)
 		if err != nil {
 			var pe *interfaces.ProviderError
 			if !errors.As(err, &pe) && !errors.Is(err, ErrQueueTimeout) {
@@ -118,6 +122,7 @@ func (e *Engine) runStreamGoverned(ctx context.Context, req *interfaces.Request,
 	}
 	start := time.Now()
 	outcome := Outcome{Model: req.Model, Stream: true}
+	execSpan := e.startExecuteSpan(ctx)
 	var firstChunkAt time.Time
 	var usageSeen bool
 	finish := func(err error, status int, clientClosed bool) {
@@ -132,6 +137,7 @@ func (e *Engine) runStreamGoverned(ctx context.Context, req *interfaces.Request,
 		} else if err != nil {
 			outcome.ErrorKind = errorKind(err)
 		}
+		e.finishExecuteSpan(execSpan, outcome, err)
 		e.observer.RecordOutcome(outcome)
 	}
 
@@ -270,7 +276,9 @@ attemptLoop:
 		}
 		outcome.Model = model
 		outcome.Provider = provider.Name()
+		providerStart := time.Now()
 		stream, err = provider.Stream(reqCtx, &callReq)
+		e.recordProviderDuration(reqCtx, providerStart)
 		if err != nil {
 			if !errors.As(err, new(*interfaces.ProviderError)) && !errors.Is(err, ErrQueueTimeout) {
 				err = interfaces.NormalizeError(reqCtx, err)
@@ -293,7 +301,9 @@ attemptLoop:
 		}
 
 		for {
+			nextStart := time.Now()
 			chunk, nextErr := stream.Next()
+			e.recordProviderDuration(reqCtx, nextStart)
 			if nextErr != nil {
 				var providerErr *interfaces.ProviderError
 				isProviderErr := errors.As(nextErr, &providerErr)

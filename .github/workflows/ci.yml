@@ -35,6 +35,12 @@ jobs:
       - run: go vet ./...
       - run: go build ./...
       - run: go test ./...
+      - name: Metrics label lint
+        working-directory: llm-governor
+        run: make metrics-lint
+      - name: Docs wording check
+        working-directory: llm-governor
+        run: make docs-check
 
   python:
     name: intelligence-python (ruff / pytest)

@@ -46,7 +46,7 @@ type CacheSettings struct {
 	SemanticThreshold float64
 }
 
-// Tenant is the immutable policy record for a tenant.
+// Tenant is the validated policy record for a tenant.
 type Tenant struct {
 	ID            string
 	AllowedModels []string

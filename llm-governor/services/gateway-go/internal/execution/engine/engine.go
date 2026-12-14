@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/traces"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // ErrQueueTimeout is returned when a request waits longer than QueueWaitTimeout
@@ -101,6 +103,8 @@ type Options struct {
 	PreExecute       PreExecuteHook
 	Governance       GovernanceHook
 	Observer         Observer
+	ProviderDuration func(context.Context, time.Duration)
+	Tracer           *traces.Tracer
 	Logger           *slog.Logger
 }
 
@@ -113,6 +117,8 @@ type Engine struct {
 	preExecute       PreExecuteHook
 	governance       GovernanceHook
 	observer         Observer
+	providerDuration func(context.Context, time.Duration)
+	tracer           *traces.Tracer
 	logger           *slog.Logger
 	inflight         atomic.Int64
 	bufferPool       sync.Pool
@@ -169,6 +175,8 @@ func New(opts Options) (*Engine, error) {
 		preExecute:       preExecute,
 		governance:       governance,
 		observer:         observer,
+		providerDuration: opts.ProviderDuration,
+		tracer:           opts.Tracer,
 		logger:           opts.Logger,
 	}
 	e.bufferPool.New = func() any { return bytes.NewBuffer(make([]byte, 0, 1024)) }
@@ -269,6 +277,31 @@ func (e *Engine) releaseSlot() {
 	e.observer.DecInflight()
 }
 
+func (e *Engine) recordProviderDuration(ctx context.Context, started time.Time) {
+	if e.providerDuration != nil {
+		e.providerDuration(ctx, time.Since(started))
+	}
+}
+
+func (e *Engine) startExecuteSpan(ctx context.Context) trace.Span {
+	if e.tracer == nil {
+		return nil
+	}
+	_, span := e.tracer.Start(ctx, "stage.execute")
+	return span
+}
+
+func (e *Engine) finishExecuteSpan(span trace.Span, outcome Outcome, err error) {
+	if span == nil {
+		return
+	}
+	span.SetAttributes(
+		traces.AttrProvider.String(outcome.Provider),
+		traces.AttrModel.String(outcome.Model),
+	)
+	traces.End(span, err)
+}
+
 // Run executes a non-streaming completion.
 func (e *Engine) Run(ctx context.Context, req *interfaces.Request, clientTimeout time.Duration) (*interfaces.Response, error) {
 	if e.governance != nil {
@@ -279,6 +312,7 @@ func (e *Engine) Run(ctx context.Context, req *interfaces.Request, clientTimeout
 	}
 	start := time.Now()
 	outcome := Outcome{Model: req.Model}
+	execSpan := e.startExecuteSpan(ctx)
 	finish := func(err error, status int, clientClosed bool) {
 		outcome.Duration = time.Since(start)
 		outcome.StatusCode = status
@@ -286,6 +320,7 @@ func (e *Engine) Run(ctx context.Context, req *interfaces.Request, clientTimeout
 		if err != nil {
 			outcome.ErrorKind = errorKind(err)
 		}
+		e.finishExecuteSpan(execSpan, outcome, err)
 		e.observer.RecordOutcome(outcome)
 	}
 
@@ -316,7 +351,9 @@ func (e *Engine) Run(ctx context.Context, req *interfaces.Request, clientTimeout
 		defer release()
 	}
 
+	providerStart := time.Now()
 	resp, err := provider.Execute(reqCtx, req)
+	e.recordProviderDuration(reqCtx, providerStart)
 	if err != nil {
 		var pe *interfaces.ProviderError
 		if !errors.As(err, &pe) {
@@ -347,6 +384,7 @@ func (e *Engine) RunStream(ctx context.Context, req *interfaces.Request, clientT
 	}
 	start := time.Now()
 	outcome := Outcome{Model: req.Model, Stream: true}
+	execSpan := e.startExecuteSpan(ctx)
 	var firstChunkAt time.Time
 	var usageSeen bool
 	finish := func(err error, status int, clientClosed bool) {
@@ -361,6 +399,7 @@ func (e *Engine) RunStream(ctx context.Context, req *interfaces.Request, clientT
 		} else if err != nil {
 			outcome.ErrorKind = errorKind(err)
 		}
+		e.finishExecuteSpan(execSpan, outcome, err)
 		e.observer.RecordOutcome(outcome)
 	}
 
@@ -391,7 +430,9 @@ func (e *Engine) RunStream(ctx context.Context, req *interfaces.Request, clientT
 		defer release()
 	}
 
+	providerStart := time.Now()
 	stream, err := provider.Stream(reqCtx, req)
+	e.recordProviderDuration(reqCtx, providerStart)
 	if err != nil {
 		if !errors.As(err, new(*interfaces.ProviderError)) && !errors.Is(err, ErrQueueTimeout) {
 			err = interfaces.NormalizeError(reqCtx, err)
@@ -421,7 +462,9 @@ func (e *Engine) RunStream(ctx context.Context, req *interfaces.Request, clientT
 	}
 
 	for {
+		nextStart := time.Now()
 		chunk, nextErr := stream.Next()
+		e.recordProviderDuration(reqCtx, nextStart)
 		if nextErr != nil {
 			var providerErr *interfaces.ProviderError
 			isProviderErr := errors.As(nextErr, &providerErr)

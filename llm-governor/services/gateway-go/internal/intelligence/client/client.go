@@ -9,6 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -17,6 +20,7 @@ import (
 
 	intelligencev1 "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/contracts"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/fallback"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
 	commonv1 "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/pkg/contracts/common/commonv1"
 )
 
@@ -56,6 +60,7 @@ type Client struct {
 	stub    intelligencev1.IntelligenceServiceClient
 	sem     chan struct{}
 	breaker *fallback.Breaker
+	metrics *metrics.Telemetry
 }
 
 // New builds a client. Connections are lazy and reused across calls.
@@ -86,6 +91,7 @@ func New(cfg Config) (*Client, error) {
 		cfg:     cfg,
 		sem:     make(chan struct{}, cfg.MaxInflight),
 		breaker: breaker,
+		metrics: cfg.Metrics,
 	}
 	if !cfg.Enabled {
 		return c, nil
@@ -94,7 +100,14 @@ func New(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	conn, err := grpc.NewClient(target, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	dialOpts := []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}
+	if cfg.TracerProvider != nil {
+		dialOpts = append(dialOpts, grpc.WithStatsHandler(otelgrpc.NewClientHandler(
+			otelgrpc.WithTracerProvider(cfg.TracerProvider),
+			otelgrpc.WithPropagators(propagation.TraceContext{}),
+		)))
+	}
+	conn, err := grpc.NewClient(target, dialOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("intelligence client: dial %q: %w", cfg.Addr, err)
 	}
@@ -106,10 +119,18 @@ func New(cfg Config) (*Client, error) {
 // NewFromEnv builds a client when INTEL_ENABLED=true; otherwise it returns
 // (nil, nil) so callers can skip advisory wiring entirely.
 func NewFromEnv() (*Client, error) {
+	return NewFromEnvWithObservability(nil, nil)
+}
+
+// NewFromEnvWithObservability builds a client with optional trace propagation
+// and metrics recording.
+func NewFromEnvWithObservability(tp trace.TracerProvider, m *metrics.Telemetry) (*Client, error) {
 	cfg, err := LoadConfigFromEnv()
 	if err != nil {
 		return nil, err
 	}
+	cfg.TracerProvider = tp
+	cfg.Metrics = m
 	if !cfg.Enabled {
 		return nil, nil
 	}
@@ -148,7 +169,20 @@ func (c *Client) Close() error {
 // RecommendRoute sends a typed advisory routing request. Every error, timeout,
 // breaker-open, or invalid response is surfaced as a fallback error matching
 // errors.Is(err, fallback.ErrUnavailable).
-func (c *Client) RecommendRoute(ctx context.Context, req *intelligencev1.RouteRequest) (*intelligencev1.RouteResponse, error) {
+func (c *Client) RecommendRoute(ctx context.Context, req *intelligencev1.RouteRequest) (resp *intelligencev1.RouteResponse, err error) {
+	started := time.Now()
+	defer func() {
+		if c == nil {
+			return
+		}
+		outcome := "ok"
+		reason := ""
+		if err != nil {
+			outcome = "fallback"
+			reason = fallback.Reason(err)
+		}
+		c.observe("RecommendRoute", outcome, reason, started)
+	}()
 	if c == nil || !c.cfg.Enabled || c.stub == nil {
 		return nil, fallback.Unavailable("disabled", nil)
 	}
@@ -170,7 +204,7 @@ func (c *Client) RecommendRoute(ctx context.Context, req *intelligencev1.RouteRe
 	req = withRouteCorrelation(ctx, req)
 	callCtx, cancel := context.WithTimeout(ctx, c.cfg.RouteTimeout)
 	defer cancel()
-	resp, err := c.stub.RecommendRoute(callCtx, req)
+	resp, err = c.stub.RecommendRoute(callCtx, req)
 	if err != nil {
 		c.breaker.Record(false)
 		return nil, fallback.Unavailable(classifyError(ctx, err), err)
@@ -194,7 +228,20 @@ func (c *Client) Embed(ctx context.Context, req *intelligencev1.EmbedRequest) (*
 
 // EmbedWithTimeout sends an advisory embedding request using the caller's
 // deadline instead of the client-wide EmbedTimeout.
-func (c *Client) EmbedWithTimeout(ctx context.Context, req *intelligencev1.EmbedRequest, timeout time.Duration) (*intelligencev1.EmbedResponse, error) {
+func (c *Client) EmbedWithTimeout(ctx context.Context, req *intelligencev1.EmbedRequest, timeout time.Duration) (resp *intelligencev1.EmbedResponse, err error) {
+	started := time.Now()
+	defer func() {
+		if c == nil {
+			return
+		}
+		outcome := "ok"
+		reason := ""
+		if err != nil {
+			outcome = "fallback"
+			reason = fallback.Reason(err)
+		}
+		c.observe("Embed", outcome, reason, started)
+	}()
 	if c == nil || !c.cfg.Enabled || c.stub == nil {
 		return nil, fallback.Unavailable("disabled", nil)
 	}
@@ -214,7 +261,7 @@ func (c *Client) EmbedWithTimeout(ctx context.Context, req *intelligencev1.Embed
 	req = withEmbedCorrelation(ctx, req)
 	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	resp, err := c.stub.Embed(callCtx, req)
+	resp, err = c.stub.Embed(callCtx, req)
 	if err != nil {
 		c.breaker.Record(false)
 		return nil, fallback.Unavailable(classifyError(ctx, err), err)
@@ -241,6 +288,13 @@ func (c *Client) release() {
 	case <-c.sem:
 	default:
 	}
+}
+
+func (c *Client) observe(method, outcome, reason string, started time.Time) {
+	if c == nil || c.metrics == nil {
+		return
+	}
+	c.metrics.IntelligenceCall(method, outcome, reason, time.Since(started).Seconds())
 }
 
 func classifyError(parent context.Context, err error) string {

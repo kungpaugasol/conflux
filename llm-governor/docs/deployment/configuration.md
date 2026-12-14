@@ -111,6 +111,41 @@ applies the migrations directory at initdb time.
 | `EMBED_BACKEND` | enum | `fake` | no | Embedding backend (`fake`, `onnx`, `real`). |
 | `EMBED_DIM` | int | `384` | no | Embedding dimensionality. |
 
+## Gateway observability and audit (`EVENT_*` / `AUDIT_*`)
+
+| Key | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `EVENT_QUEUE_SIZE` | int | `4096` | no | Bounded non-blocking event queue capacity. |
+| `EVENT_WAL_MAX_BYTES` | int | `268435456` | no | Local segmented WAL total byte bound. |
+| `EVENT_FSYNC_INTERVAL` | Go duration | `50ms` | no | WAL group-commit fsync interval. |
+| `AUDIT_WAL_DIR` | string | `/var/lib/conflux/audit-wal` | no | Local WAL directory; logged at startup. |
+| `AUDIT_POSTGRES_DSN` | string (DSN) | `SEMANTIC_POSTGRES_DSN` | no | Postgres DSN for event shipping and config snapshots. |
+| `AUDIT_FAILURE_MODE` | enum | `degrade` | no | `degrade` drops with counters; `fail_closed` rejects with 503 `audit_unavailable` before provider calls. Set `fail_closed` for regulated environments. |
+| `EXECUTION_EVENT_RETENTION_DAYS` | int | `90` | no | Execution event partition retention window. |
+| `AUDIT_RETENTION_DAYS` | int | `365` | no | Audit-class retention window. |
+| `GATEWAY_BUILD` | string | `dev` | no | Gateway build version recorded in event versions. |
+| `AUDIT_SIGNING_KEY_PATH` | string (path) | unset | no | Ed25519 private key file for checkpoints/anchors; never stored in DB or logged. |
+| `AUDIT_KEYRING_PATH` | string (path) | unset | no | Public keyring file or directory for rotation-aware verification. |
+| `AUDIT_CHECKPOINT_EVERY_ENTRIES` | int | `1000` | no | Per-tenant checkpoint entry-count trigger. |
+| `AUDIT_CHECKPOINT_INTERVAL` | Go duration | `60s` | no | Per-tenant checkpoint time trigger. |
+| `ANCHOR_INTERVAL` | Go duration | `60s` | no | External Merkle anchor interval. |
+| `ANCHOR_SINK` | enum | `stdout` (or `file` if path set) | no | Anchor sink: `file` (`O_APPEND`) or `stdout`; must live outside the database host. |
+| `ANCHOR_FILE_PATH` | string (path) | unset | no | Append-only anchor file path when `ANCHOR_SINK=file`. |
+
+## Gateway metrics and traces (`METRICS_*` / `OTEL_*`)
+
+Metrics are served at `GET /metrics` in Prometheus format. Traces are exported over OTLP gRPC only when `OTEL_EXPORTER_OTLP_ENDPOINT` is non-empty; otherwise the tracer is a no-op. Default sampling is 1% (`OTEL_TRACES_SAMPLER_ARG=0.01`). `docker compose --profile observability up` starts Prometheus, Grafana, and Jaeger.
+
+| Key | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `METRICS_TENANT_LABEL` | bool | `false` | no | Adds optional `tenant_id` label; OFF by default for bounded cardinality. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | string | unset | no | OTLP gRPC trace endpoint; unset disables tracing (no-op tracer). |
+| `OTEL_TRACES_SAMPLER_ARG` | float `[0,1]` | `0.01` | no | Root span sampling ratio. |
+| `OTEL_SERVICE_NAME` | string | `gateway-go` | no | Exported service name. |
+| `OTEL_EXPORTER_OTLP_INSECURE` | bool | auto | no | Plaintext OTLP transport override. |
+
+Trace attributes are `request_id`, `tenant_id`, `provider`, `model`, `cache_outcome`, and `decision_strategy`; prompt/response content, API keys, and Authorization headers are never recorded. Prometheus carries low-cardinality runtime health only; per-tenant accounting lives in Postgres (`tenant_spend_daily`). See `docs/decisions/metrics-boundaries.md`.
+
 ## Examples
 
 Local (both services in Docker):

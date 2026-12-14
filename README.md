@@ -42,7 +42,7 @@ An enterprise-grade middleware designed for autonomous, cost-aware LLM governanc
 - **Vector Similarity Routing:** Queries cached embeddings prior to model inference; returns sub-second responses for repeat or near-identical prompts.
 
 ### 6. Telemetry & ML Governance
-- **Immutable Audit Ledger:** Logs every decision, payload, latency metric, and cost calculation with timestamped attribution.
+- **Tamper-Evident Audit Ledger:** Logs every decision, payload, latency metric, and cost calculation with timestamped attribution.
 - **Adaptive Policy Optimization:** Reinforcement learning loop consumes telemetry to automatically re-weight routing heuristics based on real-time performance.
 
 ## Deployment

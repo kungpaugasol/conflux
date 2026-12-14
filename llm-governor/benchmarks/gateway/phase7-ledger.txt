@@ -1,0 +1,13 @@
+Phase 7 audit ledger benchmark
+go_version: go1.27.4-X:nodwarf5
+host_arch: amd64 cpus=8
+append_single_tenant writers=1 events=100 elapsed_ms=94.2 events_per_sec=1061.7
+append_single_tenant writers=4 events=400 elapsed_ms=248.7 events_per_sec=1608.6
+append_single_tenant writers=16 events=1600 elapsed_ms=1065.8 events_per_sec=1501.2
+append_replicas=3 writers=3 events=300 elapsed_ms=204.6 events_per_sec=1466.4
+append_replicas=3 writers=12 events=1200 elapsed_ms=740.3 events_per_sec=1621.1
+verification entries=2000 elapsed_ms=83.07 entries_per_sec=24075.0
+checkpoint_overhead ops=100 total_ms=340.25 us_per_checkpoint=3402.5
+anchor_overhead tenants=3 total_ms=17.10
+replay events=500 elapsed_ms=211.08 events_per_sec=2368.8
+note: ledger append is performed by the background shipper; request path has no blocking ledger I/O.

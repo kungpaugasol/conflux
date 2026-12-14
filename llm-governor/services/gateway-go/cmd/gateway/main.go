@@ -10,12 +10,16 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/accounting/pricing"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/routes"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/audit/ledger"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/audit/persistence"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/config"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/authorization"
@@ -25,6 +29,9 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/openai"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/traces"
 )
 
 func main() {
@@ -54,12 +61,12 @@ func main() {
 	}
 }
 
-func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
+func newServer(cfg config.Config, logger *slog.Logger, sink pipeline.DecisionSink, auditAdmin handlers.AuditAdmin, telemetry *metrics.Telemetry, tracer *traces.Tracer) (*http.Server, error) {
 	reg, err := buildRegistry(cfg)
 	if err != nil {
 		return nil, err
 	}
-	gov, err := buildGovernance(logger)
+	gov, err := buildGovernance(logger, sink, telemetry, tracer)
 	if err != nil {
 		return nil, err
 	}
@@ -68,6 +75,9 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 		RequestTimeout:   cfg.RequestTimeout,
 		MaxInflight:      cfg.MaxInflight,
 		QueueWaitTimeout: cfg.QueueWaitTimeout,
+		Observer:         &metrics.EngineObserver{Telemetry: telemetry},
+		ProviderDuration: metrics.RecordProviderDuration,
+		Tracer:           tracer,
 		Logger:           logger,
 	}
 	if gov != nil {
@@ -80,7 +90,7 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 	adminAuth := middleware.NewAdminAuthenticator(cfg.Admin.KeyHashes)
 	srv := &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov, AdminAuth: adminAuth}),
+		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov, AuditAdmin: auditAdmin, AdminAuth: adminAuth, Telemetry: telemetry, Tracer: tracer}),
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,
@@ -91,14 +101,193 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 	return srv, nil
 }
 
-func buildGovernance(logger *slog.Logger) (*pipeline.Pipeline, error) {
+func buildGovernance(logger *slog.Logger, sink pipeline.DecisionSink, telemetry *metrics.Telemetry, tracer *traces.Tracer) (*pipeline.Pipeline, error) {
 	tenantsPath := strings.TrimSpace(os.Getenv(authorization.EnvTenantsPath))
 	pricingPath := strings.TrimSpace(os.Getenv(pricing.EnvPricingPath))
 	policyPath := strings.TrimSpace(os.Getenv(routing.EnvPolicyPath))
 	if tenantsPath == "" && pricingPath == "" && policyPath == "" {
 		return nil, nil
 	}
-	return pipeline.BuildFromEnv(logger)
+	return pipeline.BuildFromEnvWithOptions(logger, pipeline.BuildOptions{Sink: sink, Telemetry: telemetry, Tracer: tracer})
+}
+
+type runtimeObservability struct {
+	sink       *events.Sink
+	store      *persistence.PostgresStore
+	recorder   *persistence.Recorder
+	anchorSink ledger.AnchorSink
+	cancel     context.CancelFunc
+	wg         sync.WaitGroup
+}
+
+type auditAdminAdapter struct {
+	store *persistence.PostgresStore
+}
+
+func (a auditAdminAdapter) AuditStatus(ctx context.Context, tenant string) (handlers.AuditStatusResponse, error) {
+	status, err := a.store.AuditStatus(ctx, tenant)
+	if err != nil {
+		return handlers.AuditStatusResponse{}, err
+	}
+	resp := handlers.AuditStatusResponse{
+		Tenant:             status.Tenant,
+		HeadSeq:            status.HeadSeq,
+		LastCheckpointTime: status.LastCheckpointTime,
+		LastCheckpointSeq:  status.LastCheckpointSeq,
+	}
+	if status.LastVerification != nil {
+		resp.LastVerification = &handlers.AuditVerificationStatus{
+			VerifiedAt:  status.LastVerification.VerifiedAt,
+			Passed:      status.LastVerification.Passed,
+			FirstBadSeq: status.LastVerification.FirstBadSeq,
+			Reason:      status.LastVerification.Reason,
+		}
+	}
+	return resp, nil
+}
+
+func (o *runtimeObservability) auditAdmin() handlers.AuditAdmin {
+	if o == nil || o.store == nil {
+		return nil
+	}
+	return auditAdminAdapter{store: o.store}
+}
+
+func (o *runtimeObservability) decisionSink() pipeline.DecisionSink {
+	if o == nil || o.recorder == nil {
+		return nil
+	}
+	return o.recorder
+}
+
+func (o *runtimeObservability) Close() {
+	if o == nil {
+		return
+	}
+	if o.cancel != nil {
+		o.cancel()
+	}
+	o.wg.Wait()
+	if o.sink != nil {
+		_ = o.sink.Close()
+	}
+	if o.anchorSink != nil {
+		_ = o.anchorSink.Close()
+	}
+	if o.store != nil {
+		o.store.Close()
+	}
+}
+
+func startObservability(parent context.Context, cfg config.Config, logger *slog.Logger, telemetry *metrics.Telemetry) (*runtimeObservability, error) {
+	obsCfg := cfg.Observability
+	if strings.TrimSpace(obsCfg.WALDir) == "" {
+		obsCfg.WALDir = config.DefaultAuditWALDir
+	}
+	wal, err := events.OpenWAL(events.WALOptions{
+		Dir:      obsCfg.WALDir,
+		MaxBytes: obsCfg.WALMaxBytes,
+	})
+	if err != nil {
+		return nil, err
+	}
+	logger.Info("audit WAL ready", "wal_dir", wal.Dir(), "wal_max_bytes", obsCfg.WALMaxBytes)
+	var metricsRegistry metrics.Counter
+	if telemetry != nil {
+		metricsRegistry = telemetry
+	} else {
+		metricsRegistry = metrics.NewMemoryRegistry()
+	}
+	sink, err := events.NewSink(events.SinkOptions{
+		WAL:           wal,
+		QueueSize:     obsCfg.QueueSize,
+		FailureMode:   events.FailureMode(obsCfg.FailureMode),
+		FsyncInterval: obsCfg.FsyncInterval,
+		Logger:        logger,
+		Metrics:       metricsRegistry,
+	})
+	if err != nil {
+		_ = wal.Close()
+		return nil, err
+	}
+	obsCtx, cancel := context.WithCancel(parent)
+	obs := &runtimeObservability{sink: sink, cancel: cancel}
+	obs.recorder = persistence.NewRecorder(persistence.RecorderOptions{
+		Sink:         sink,
+		GatewayBuild: obsCfg.GatewayBuild,
+		Logger:       logger,
+	})
+	if strings.TrimSpace(obsCfg.PostgresDSN) != "" {
+		store, storeErr := persistence.NewPostgresStore(obsCfg.PostgresDSN)
+		if storeErr != nil {
+			logger.Warn("audit postgres disabled", "err", storeErr)
+		} else {
+			obs.store = store
+			snapshotCtx, snapshotCancel := context.WithTimeout(context.Background(), 2*time.Second)
+			if snapErr := store.SnapshotConfigFiles(snapshotCtx,
+				strings.TrimSpace(os.Getenv(routing.EnvPolicyPath)),
+				strings.TrimSpace(os.Getenv(pricing.EnvPricingPath)),
+			); snapErr != nil {
+				logger.Warn("config snapshot skipped", "err", snapErr)
+			}
+			snapshotCancel()
+			shipper, shipErr := events.NewShipper(events.ShipperOptions{
+				WAL:      wal,
+				Inserter: store,
+				Logger:   logger,
+			})
+			if shipErr != nil {
+				logger.Warn("event shipper disabled", "err", shipErr)
+			} else {
+				obs.wg.Add(1)
+				go func() {
+					defer obs.wg.Done()
+					shipper.Run(obsCtx)
+				}()
+			}
+			pm, pmErr := persistence.NewPartitionManager(store.Pool(), persistence.PartitionManagerOptions{
+				EventRetentionDays: obsCfg.EventRetentionDays,
+				AuditRetentionDays: obsCfg.AuditRetentionDays,
+				Logger:             logger,
+			})
+			if pmErr == nil {
+				obs.wg.Add(1)
+				go func() {
+					defer obs.wg.Done()
+					pm.Run(obsCtx)
+				}()
+			}
+			if strings.TrimSpace(obsCfg.SigningKeyPath) != "" {
+				signer, signErr := ledger.LoadSignerFromFile(obsCfg.SigningKeyPath, "")
+				if signErr != nil {
+					logger.Warn("audit signing key unavailable", "err", signErr)
+				} else {
+					var anchorSink ledger.AnchorSink
+					if obsCfg.AnchorSink == "file" {
+						anchorSink, signErr = ledger.NewFileAnchorSink(obsCfg.AnchorFilePath)
+					} else {
+						anchorSink = ledger.NewStdoutAnchorSink()
+					}
+					if signErr != nil {
+						logger.Warn("audit anchor sink unavailable", "err", signErr)
+					} else {
+						obs.anchorSink = anchorSink
+						obs.wg.Add(1)
+						go func() {
+							defer obs.wg.Done()
+							store.RunCheckpointLoop(obsCtx, signer, obsCfg.CheckpointEveryEntries, obsCfg.CheckpointInterval, time.Second, logger)
+						}()
+						obs.wg.Add(1)
+						go func() {
+							defer obs.wg.Done()
+							store.RunAnchorLoop(obsCtx, signer, anchorSink, obsCfg.AnchorInterval, logger)
+						}()
+					}
+				}
+			}
+		}
+	}
+	return obs, nil
 }
 
 func buildRegistry(cfg config.Config) (*registry.Registry, error) {
@@ -138,7 +327,41 @@ func buildRegistry(cfg config.Config) (*registry.Registry, error) {
 }
 
 func serve(ctx context.Context, ln net.Listener, cfg config.Config, logger *slog.Logger) error {
-	srv, err := newServer(cfg, logger)
+	metricsCfg, err := metrics.LoadConfigFromEnv()
+	if err != nil {
+		return err
+	}
+	telemetry, err := metrics.New(metricsCfg)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+		_ = telemetry.Shutdown(shutdownCtx)
+	}()
+	tracesCfg, err := traces.LoadConfigFromEnv()
+	if err != nil {
+		return err
+	}
+	traceProvider, err := traces.NewProvider(ctx, tracesCfg)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
+		defer cancel()
+		_ = traceProvider.Shutdown(shutdownCtx)
+	}()
+	var obs *runtimeObservability
+	if strings.TrimSpace(cfg.Observability.WALDir) != "" {
+		obs, err = startObservability(ctx, cfg, logger, telemetry)
+		if err != nil {
+			return err
+		}
+		defer obs.Close()
+	}
+	srv, err := newServer(cfg, logger, obs.decisionSink(), obs.auditAdmin(), telemetry, traceProvider.Tracer())
 	if err != nil {
 		return err
 	}

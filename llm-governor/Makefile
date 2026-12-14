@@ -19,7 +19,7 @@ PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
 PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
 GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
 
-.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check replay bench bench-phase5 fmt up down
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger metrics-lint fmt up down
 
 help:
 	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
@@ -79,7 +79,7 @@ py-check: proto-py
 	cd $(PY_DIR) && uv run --extra dev ruff check . && uv run --extra dev pytest -q
 
 # Acceptance gate: must pass before any change is dispatched.
-check: proto-check go-check py-check
+check: proto-check docs-check go-check py-check
 
 replay:
 	cd $(GO_DIR) && go test -race -run '^TestReplay$$' -count=1 -v ./internal/routing
@@ -89,6 +89,21 @@ bench:
 
 bench-phase5:
 	cd $(GO_DIR) && WRITE_PHASE5_BENCH=1 go test -run '^TestPhase5OverheadReport$$' -count=1 -v ./internal/routing
+
+bench-phase7:
+	cd $(GO_DIR) && WRITE_PHASE7_TELEMETRY_BENCH=1 go test -run '^TestPhase7TelemetryBenchmark$$' -count=1 -v ./internal/api/routes
+
+metrics-lint:
+	cd $(GO_DIR) && go test -run '^TestMetricLabelCardinalityBounded$$' -count=1 ./internal/telemetry/metrics
+
+docs-check:
+	./scripts/docs-check.sh
+
+audit-verify:
+	cd $(GO_DIR) && go run ./cmd/auditverify $(AUDIT_VERIFY_ARGS)
+
+bench-phase7-ledger:
+	cd $(GO_DIR) && WRITE_PHASE7_LEDGER_BENCH=1 go test -run '^TestPhase7LedgerBenchmarkReport$$' -count=1 -v ./internal/audit/persistence
 
 fmt:
 	cd $(GO_DIR) && gofmt -w .

@@ -1,0 +1,15 @@
+Phase 7 telemetry overhead benchmark
+host_cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+workload: POST /v1/chat/completions model=fast max_tokens=16 temperature=0.2 messages=[user:hi] (mock provider, full governance pipeline; same request as phase6.txt)
+iterations: warmup=200 iterations=5000; allocs via testing.AllocsPerRun(100)
+phase6_reference: a=no_cache p50_ns=60077 p99_ns=228767 p50_us=60.08 p99_us=228.77 ns_per_op=68703.5 allocs_per_op=92.0
+configs: a=telemetry off (phase6 metrics registry only); b=prometheus metrics only; c=metrics + sdk traces ratio=0.01; d=metrics + sdk traces ratio=1.00 (async discard OTLP-style exporter)
+a=telemetry_off p50_ns=65055 p99_ns=343122 p50_us=65.06 p99_us=343.12 ns_per_op=76531.9 allocs_per_op=94.0
+b=metrics_only p50_ns=66969 p99_ns=328584 p50_us=66.97 p99_us=328.58 ns_per_op=83469.9 allocs_per_op=113.0
+c=metrics_traces_1pct p50_ns=92214 p99_ns=557986 p50_us=92.21 p99_us=557.99 ns_per_op=120457.0 allocs_per_op=157.0
+d=metrics_traces_100pct p50_ns=139978 p99_ns=757290 p50_us=139.98 p99_us=757.29 ns_per_op=180512.1 allocs_per_op=181.0
+b_delta_vs_a: delta_ns_per_op=6938.0 delta_pct=9.07 allocs_delta=19.0 p50_delta_ns=1914 p99_delta_ns=-14538
+c_delta_vs_a: delta_ns_per_op=43925.1 delta_pct=57.39 allocs_delta=63.0 p50_delta_ns=27159 p99_delta_ns=214864
+d_delta_vs_a: delta_ns_per_op=103980.3 delta_pct=135.87 allocs_delta=87.0 p50_delta_ns=74923 p99_delta_ns=414168
+a_delta_vs_phase6: p50_delta_ns=4978 p99_delta_ns=114355 delta_ns_per_op=7828.4 delta_pct=11.39 allocs_delta=2.0
+targets: none claimed; report-only data

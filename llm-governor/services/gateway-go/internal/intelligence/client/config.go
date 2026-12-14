@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/fallback"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -34,12 +36,14 @@ const (
 
 // Config configures the advisory gRPC client.
 type Config struct {
-	Enabled      bool
-	Addr         string
-	RouteTimeout time.Duration
-	EmbedTimeout time.Duration
-	MaxInflight  int
-	Breaker      fallback.Config
+	Enabled        bool
+	Addr           string
+	RouteTimeout   time.Duration
+	EmbedTimeout   time.Duration
+	MaxInflight    int
+	Breaker        fallback.Config
+	TracerProvider trace.TracerProvider
+	Metrics        *metrics.Telemetry
 }
 
 // LoadConfigFromEnv reads the INTEL_* client configuration from the process

@@ -5,11 +5,14 @@ package pipeline
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -30,46 +33,119 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/traces"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // PolicyDecision is one governance stage decision emitted to a sink.
 type PolicyDecision struct {
-	RequestID                 string    `json:"request_id,omitempty"`
-	TenantID                  string    `json:"tenant_id,omitempty"`
-	KeyID                     string    `json:"key_id,omitempty"`
-	Stage                     string    `json:"stage"`
-	Allowed                   bool      `json:"allowed"`
-	Reason                    string    `json:"reason,omitempty"`
-	Provider                  string    `json:"provider,omitempty"`
-	Model                     string    `json:"model,omitempty"`
-	PolicyVersion             string    `json:"policy_version,omitempty"`
-	PricingVersion            string    `json:"pricing_version,omitempty"`
-	EstimatedPromptTokens     int       `json:"estimated_prompt_tokens,omitempty"`
-	EstimatedCompletionTokens int       `json:"estimated_completion_tokens,omitempty"`
-	EstimatedCostMicros       int64     `json:"estimated_cost_micros,omitempty"`
-	ReservedMicros            int64     `json:"reserved_micros,omitempty"`
-	ActualCostMicros          int64     `json:"actual_cost_micros,omitempty"`
-	CostMicros                int64     `json:"cost_micros,omitempty"`
-	SavedCostEstimateMicros   int64     `json:"saved_cost_estimate_micros,omitempty"`
-	ErrorCode                 string    `json:"error_code,omitempty"`
-	AdvisorUsed               bool      `json:"advisor_used,omitempty"`
-	ModelVersion              string    `json:"model_version,omitempty"`
-	FeatureSchemaVersion      uint32    `json:"feature_schema_version,omitempty"`
-	Confidence                float64   `json:"confidence,omitempty"`
-	FallbackReason            string    `json:"fallback_reason,omitempty"`
-	SemanticEmbedLatencyUs    int64     `json:"semantic_embed_latency_us,omitempty"`
-	SemanticSearchLatencyUs   int64     `json:"semantic_search_latency_us,omitempty"`
-	SemanticTotalLatencyUs    int64     `json:"semantic_total_latency_us,omitempty"`
-	CacheScope                string    `json:"cache_scope,omitempty"`
-	CacheTarget               string    `json:"cache_target,omitempty"`
-	CacheEpoch                string    `json:"cache_epoch,omitempty"`
-	Timestamp                 time.Time `json:"timestamp"`
+	RequestID                 string         `json:"request_id,omitempty"`
+	TenantID                  string         `json:"tenant_id,omitempty"`
+	KeyID                     string         `json:"key_id,omitempty"`
+	Stage                     string         `json:"stage"`
+	Allowed                   bool           `json:"allowed"`
+	Reason                    string         `json:"reason,omitempty"`
+	Provider                  string         `json:"provider,omitempty"`
+	Model                     string         `json:"model,omitempty"`
+	PolicyVersion             string         `json:"policy_version,omitempty"`
+	PricingVersion            string         `json:"pricing_version,omitempty"`
+	EstimatedPromptTokens     int            `json:"estimated_prompt_tokens,omitempty"`
+	EstimatedCompletionTokens int            `json:"estimated_completion_tokens,omitempty"`
+	EstimatedCostMicros       int64          `json:"estimated_cost_micros,omitempty"`
+	ReservedMicros            int64          `json:"reserved_micros,omitempty"`
+	ActualCostMicros          int64          `json:"actual_cost_micros,omitempty"`
+	CostMicros                int64          `json:"cost_micros,omitempty"`
+	SavedCostEstimateMicros   int64          `json:"saved_cost_estimate_micros,omitempty"`
+	ErrorCode                 string         `json:"error_code,omitempty"`
+	AdvisorUsed               bool           `json:"advisor_used,omitempty"`
+	ModelVersion              string         `json:"model_version,omitempty"`
+	FeatureSchemaVersion      uint32         `json:"feature_schema_version,omitempty"`
+	Confidence                float64        `json:"confidence,omitempty"`
+	FallbackReason            string         `json:"fallback_reason,omitempty"`
+	SemanticEmbedLatencyUs    int64          `json:"semantic_embed_latency_us,omitempty"`
+	SemanticSearchLatencyUs   int64          `json:"semantic_search_latency_us,omitempty"`
+	SemanticTotalLatencyUs    int64          `json:"semantic_total_latency_us,omitempty"`
+	CacheScope                string         `json:"cache_scope,omitempty"`
+	CacheTarget               string         `json:"cache_target,omitempty"`
+	CacheEpoch                string         `json:"cache_epoch,omitempty"`
+	CacheOutcome              string         `json:"cache_outcome,omitempty"`
+	CacheSkipReason           string         `json:"cache_skip_reason,omitempty"`
+	ActualPromptTokens        int            `json:"actual_prompt_tokens,omitempty"`
+	ActualCompletionTokens    int            `json:"actual_completion_tokens,omitempty"`
+	Strategy                  string         `json:"strategy,omitempty"`
+	FallbackChain             []string       `json:"fallback_chain,omitempty"`
+	Retries                   int            `json:"retries,omitempty"`
+	ProviderStatus            int            `json:"provider_status,omitempty"`
+	ErrorKind                 string         `json:"error_kind,omitempty"`
+	LatencyTotal              time.Duration  `json:"latency_total,omitempty"`
+	LatencyProvider           time.Duration  `json:"latency_provider,omitempty"`
+	RoutingInputs             *RoutingInputs `json:"routing_inputs,omitempty"`
+	Timestamp                 time.Time      `json:"timestamp"`
+}
+
+// RoutingInputs is the replay input snapshot attached to routing decisions.
+type RoutingInputs struct {
+	RequestedModel        string
+	MLEligible            bool
+	Candidates            []RoutingCandidateInput
+	Features              FeatureSnapshot
+	AdvisorRecommendation AdvisorRecommendationInput
+	PolicyVersion         string
+	PricingVersion        string
+	FeatureSchemaVersion  uint32
+	RouterConfigVersion   string
+	PolicyConfigSHA256    string
+	PricingConfigSHA256   string
+}
+
+// RoutingCandidateInput is one eligible candidate at decision time.
+type RoutingCandidateInput struct {
+	Provider      string
+	Model         string
+	EstCostMicros int64
+	BreakerState  string
+}
+
+// FeatureSnapshot is the typed features snapshot for training/replay.
+type FeatureSnapshot struct {
+	FeatureSchemaVersion       uint32
+	PromptTokensLowerBound     uint32
+	PromptTokensUpperBound     uint32
+	CompletionTokensLowerBound uint32
+	CompletionTokensUpperBound uint32
+	MessageCount               uint32
+	LengthBucket               string
+	TenantTags                 []string
+}
+
+// AdvisorRecommendationInput captures the advisor output at decision time.
+type AdvisorRecommendationInput struct {
+	Provider            string
+	Model               string
+	Confidence          float64
+	AdvisorModelVersion string
+	AdvisorUsed         bool
 }
 
 // DecisionSink receives per-stage policy decisions. Phase 7 implements a
 // persistent ledger sink; the default is a no-op.
 type DecisionSink interface {
 	Record(PolicyDecision)
+}
+
+// StrictDecisionSink reports audit enqueue failures (fail_closed mode).
+type StrictDecisionSink interface {
+	RecordStrict(PolicyDecision) error
+}
+
+// AuditGate checks whether audit capacity is available before provider calls.
+type AuditGate interface {
+	PreflightAudit() error
+}
+
+// AuditGapReporter records an audit gap marker after response commitment.
+type AuditGapReporter interface {
+	RecordAuditGap(requestID, tenantID string)
 }
 
 type noopSink struct{}
@@ -214,26 +290,34 @@ type Options struct {
 	Semantic    *semantic.Runtime
 	Epoch       invalidation.EpochTracker
 	Metrics     metrics.Registry
+	Tracer      *traces.Tracer
 }
 
 // Pipeline implements engine.GovernanceHook and the policy dry-run evaluator.
 type Pipeline struct {
-	tenants      authorization.TenantStore
-	rateLimiter  enforcement.RateLimiter
-	budgets      budgets.BudgetStore
-	estimator    tokens.Estimator
-	pricing      *pricing.Table
-	router       routing.Router
-	breaker      enforcement.CircuitBreaker
-	candidates   routing.Candidates
-	sink         DecisionSink
-	logger       *slog.Logger
-	closers      []io.Closer
-	cache        *exact.Runtime
-	semantic     *semantic.Runtime
-	epoch        invalidation.EpochTracker
-	metrics      metrics.Registry
-	cacheMetrics *metrics.CacheMetrics
+	tenants              authorization.TenantStore
+	rateLimiter          enforcement.RateLimiter
+	budgets              budgets.BudgetStore
+	estimator            tokens.Estimator
+	pricing              *pricing.Table
+	router               routing.Router
+	breaker              enforcement.CircuitBreaker
+	candidates           routing.Candidates
+	sink                 DecisionSink
+	logger               *slog.Logger
+	closers              []io.Closer
+	cache                *exact.Runtime
+	semantic             *semantic.Runtime
+	epoch                invalidation.EpochTracker
+	metrics              metrics.Registry
+	cacheMetrics         *metrics.CacheMetrics
+	telemetry            *metrics.Telemetry
+	tracer               *traces.Tracer
+	captureRoutingInputs bool
+	policyConfigSHA      string
+	pricingConfigSHA     string
+	routerConfigVersion  string
+	featureSchemaVersion uint32
 }
 
 // New validates and builds a governance pipeline.
@@ -297,24 +381,46 @@ func New(opts Options) (*Pipeline, error) {
 	if metricsRegistry == nil {
 		metricsRegistry = metrics.NewMemoryRegistry()
 	}
-	return &Pipeline{
-		tenants:      opts.Tenants,
-		rateLimiter:  opts.RateLimiter,
-		budgets:      opts.Budgets,
-		estimator:    opts.Estimator,
-		pricing:      opts.Pricing,
-		router:       opts.Router,
-		breaker:      opts.Breaker,
-		candidates:   candidates,
-		sink:         opts.Sink,
-		logger:       opts.Logger,
-		closers:      closers,
-		cache:        opts.Cache,
-		semantic:     opts.Semantic,
-		epoch:        opts.Epoch,
-		metrics:      metricsRegistry,
-		cacheMetrics: metrics.NewCacheMetrics(metricsRegistry),
-	}, nil
+	policyVersion := opts.Router.PolicyVersion()
+	pricingVersion := opts.Pricing.Version()
+	featureSchemaVersion := routing.DefaultFeatureSchemaVersion
+	if dr, ok := opts.Router.(*routing.DeterministicRouter); ok && dr.Policy() != nil {
+		featureSchemaVersion = dr.Policy().FeatureSchemaVersion()
+	}
+	_, noopDecisionSink := opts.Sink.(noopSink)
+	pipe := &Pipeline{
+		tenants:              opts.Tenants,
+		rateLimiter:          opts.RateLimiter,
+		budgets:              opts.Budgets,
+		estimator:            opts.Estimator,
+		pricing:              opts.Pricing,
+		router:               opts.Router,
+		breaker:              opts.Breaker,
+		candidates:           candidates,
+		sink:                 opts.Sink,
+		logger:               opts.Logger,
+		closers:              closers,
+		cache:                opts.Cache,
+		semantic:             opts.Semantic,
+		epoch:                opts.Epoch,
+		metrics:              metricsRegistry,
+		cacheMetrics:         metrics.NewCacheMetrics(metricsRegistry),
+		tracer:               opts.Tracer,
+		captureRoutingInputs: !noopDecisionSink,
+		policyConfigSHA:      sha256Text(policyVersion),
+		pricingConfigSHA:     sha256Text(pricingVersion),
+		routerConfigVersion:  "router-" + policyVersion,
+		featureSchemaVersion: featureSchemaVersion,
+	}
+	if tel, ok := metricsRegistry.(*metrics.Telemetry); ok {
+		pipe.telemetry = tel
+	}
+	if pipe.telemetry != nil && pipe.breaker != nil {
+		for _, candidate := range candidates {
+			pipe.telemetry.SetBreakerState(candidate.Provider, candidate.Model, string(pipe.breaker.State(candidate.Provider, candidate.Model)))
+		}
+	}
+	return pipe, nil
 }
 
 // Close releases optional advisory client and cache resources.
@@ -334,9 +440,21 @@ func (p *Pipeline) Close() error {
 	return firstErr
 }
 
+// BuildOptions configures optional pipeline wiring.
+type BuildOptions struct {
+	Sink      DecisionSink
+	Telemetry *metrics.Telemetry
+	Tracer    *traces.Tracer
+}
+
 // BuildFromEnv loads tenant, pricing, and policy config files from their
 // CONFIG_*_PATH environment variables and wires default in-memory stores.
 func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
+	return BuildFromEnvWithOptions(logger, BuildOptions{})
+}
+
+// BuildFromEnvWithOptions is BuildFromEnv with optional sink wiring.
+func BuildFromEnvWithOptions(logger *slog.Logger, buildOpts BuildOptions) (*Pipeline, error) {
 	tenantStore, err := authorization.LoadFromEnv(authorization.WithLogger(logger))
 	if err != nil {
 		return nil, err
@@ -405,7 +523,11 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 	if err != nil {
 		return nil, err
 	}
-	advisorClient, err := client.NewFromEnv()
+	var tracerProvider trace.TracerProvider
+	if buildOpts.Tracer != nil {
+		tracerProvider = buildOpts.Tracer.TracerProvider()
+	}
+	advisorClient, err := client.NewFromEnvWithObservability(tracerProvider, buildOpts.Telemetry)
 	if err != nil {
 		return nil, err
 	}
@@ -496,6 +618,14 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 	} else {
 		epochTracker = invalidation.NewMemoryEpoch(cacheCfg.Epoch)
 	}
+	sink := buildOpts.Sink
+	if sink == nil {
+		sink = noopSink{}
+	}
+	var metricsRegistry metrics.Registry
+	if buildOpts.Telemetry != nil {
+		metricsRegistry = buildOpts.Telemetry
+	}
 	pipe, err := New(Options{
 		Tenants:     tenantStore,
 		RateLimiter: limiter,
@@ -505,14 +635,27 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 		Router:      router,
 		Advisor:     advisor,
 		Breaker:     breaker,
-		Sink:        noopSink{},
+		Sink:        sink,
 		Logger:      logger,
 		Cache:       cacheRuntime,
 		Semantic:    semanticRuntime,
 		Epoch:       epochTracker,
+		Metrics:     metricsRegistry,
+		Tracer:      buildOpts.Tracer,
 	})
 	if err != nil {
 		return nil, err
+	}
+	pipe.policyConfigSHA, pipe.routerConfigVersion = configFileHashAndVersion(strings.TrimSpace(os.Getenv(routing.EnvPolicyPath)))
+	pipe.pricingConfigSHA, _ = configFileHashAndVersion(strings.TrimSpace(os.Getenv(pricing.EnvPricingPath)))
+	if pipe.policyConfigSHA == "" {
+		pipe.policyConfigSHA = sha256Text(router.PolicyVersion())
+	}
+	if pipe.pricingConfigSHA == "" {
+		pipe.pricingConfigSHA = sha256Text(priceTable.Version())
+	}
+	if rp, ok := router.Policy(), true; ok && rp != nil {
+		pipe.featureSchemaVersion = rp.FeatureSchemaVersion()
 	}
 	policyVersion := router.PolicyVersion()
 	for _, tenant := range tenants {
@@ -561,6 +704,24 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 type closerFunc func() error
 
 func (f closerFunc) Close() error { return f() }
+
+func sha256Text(value string) string {
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:])
+}
+
+func configFileHashAndVersion(path string) (string, string) {
+	if path == "" {
+		return "", ""
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", ""
+	}
+	sum := sha256.Sum256(data)
+	digest := hex.EncodeToString(sum[:])
+	return digest, "policy-" + digest[:16]
+}
 
 func deriveCandidates(table *pricing.Table, policy *routing.Policy) routing.Candidates {
 	if table == nil {
@@ -624,14 +785,14 @@ func (p *Pipeline) InvalidateCache(ctx context.Context, tenantID string, scope i
 		}
 	}
 	if err != nil {
-		p.emit(PolicyDecision{
+		p.emit(ctx, PolicyDecision{
 			Stage: "admin_cache_invalidate", Allowed: false, TenantID: tenantID,
 			Reason: "invalidate_failed", CacheScope: string(scope), CacheTarget: target,
 			ErrorCode: "cache_invalidation_failed",
 		})
 		return "", err
 	}
-	p.emit(PolicyDecision{
+	p.emit(ctx, PolicyDecision{
 		Stage: "admin_cache_invalidate", Allowed: true, TenantID: tenantID,
 		Reason: "invalidated", CacheScope: string(scope), CacheTarget: target, CacheEpoch: epoch,
 	})
@@ -664,19 +825,267 @@ func (p *Pipeline) ReconcileCacheConfig(ctx context.Context, tenantID string, mo
 			decision.CacheScope = string(invalidation.ScopeModel)
 			decision.CacheTarget = strings.TrimPrefix(change, "model:")
 		}
-		p.emit(decision)
+		p.emit(ctx, decision)
 	}
 	return bumped, nil
 }
 
-func (p *Pipeline) emit(decision PolicyDecision) {
+func (p *Pipeline) emit(ctx context.Context, decision PolicyDecision) {
 	if p == nil || p.sink == nil {
 		return
 	}
 	if decision.Timestamp.IsZero() {
 		decision.Timestamp = time.Now().UTC()
 	}
+	span := p.startStage(ctx, "stage.event_enqueue")
 	p.sink.Record(decision)
+	p.endStage(span, nil)
+}
+
+func (p *Pipeline) emitStrict(ctx context.Context, decision PolicyDecision) {
+	if p == nil || p.sink == nil {
+		return
+	}
+	if decision.Timestamp.IsZero() {
+		decision.Timestamp = time.Now().UTC()
+	}
+	span := p.startStage(ctx, "stage.event_enqueue")
+	if strict, ok := p.sink.(StrictDecisionSink); ok {
+		if err := strict.RecordStrict(decision); err != nil {
+			if reporter, ok := p.sink.(AuditGapReporter); ok {
+				reporter.RecordAuditGap(decision.RequestID, decision.TenantID)
+			}
+			p.endStage(span, err)
+			return
+		}
+		p.endStage(span, nil)
+		return
+	}
+	p.sink.Record(decision)
+	p.endStage(span, nil)
+}
+
+func (p *Pipeline) routingStrategy() string {
+	if p != nil && p.router != nil {
+		if sr, ok := p.router.(interface{ Strategy() string }); ok {
+			return sr.Strategy()
+		}
+	}
+	return ""
+}
+
+func (p *Pipeline) startStage(ctx context.Context, name string) trace.Span {
+	if p == nil || p.tracer == nil {
+		return nil
+	}
+	_, span := p.tracer.Start(ctx, name)
+	return span
+}
+
+func (p *Pipeline) endStage(span trace.Span, err error) {
+	if span == nil {
+		return
+	}
+	traces.End(span, err)
+}
+
+func (p *Pipeline) observeIdentity(ctx context.Context, tenant string) {
+	if p == nil {
+		return
+	}
+	if p.telemetry != nil {
+		metrics.SetRequestTenant(ctx, tenant)
+	}
+	if p.tracer != nil {
+		traces.SetAttributes(ctx, traces.AttrTenantID.String(tenant))
+	}
+}
+
+func (p *Pipeline) observeRoute(ctx context.Context, decision routing.Decision) {
+	if p == nil {
+		return
+	}
+	strategy := p.routingStrategy()
+	if p.telemetry != nil {
+		metrics.SetRequestRoute(ctx, decision.Provider, decision.Model, strategy)
+	}
+	if p.tracer != nil {
+		traces.SetAttributes(ctx,
+			traces.AttrProvider.String(decision.Provider),
+			traces.AttrModel.String(decision.Model),
+			traces.AttrDecisionStrategy.String(strategy),
+		)
+	}
+}
+
+func (p *Pipeline) observeCache(ctx context.Context, outcome string) {
+	if p == nil {
+		return
+	}
+	if p.telemetry != nil {
+		metrics.SetRequestCacheOutcome(ctx, outcome)
+	}
+	if p.tracer != nil {
+		traces.SetAttributes(ctx, traces.AttrCacheOutcome.String(outcome))
+	}
+}
+
+func (p *Pipeline) cacheHit(ctx context.Context, tenant, layer string) {
+	p.cacheMetrics.Hit(tenant, layer)
+	p.observeCache(ctx, "hit_"+layer)
+}
+
+func (p *Pipeline) cacheMiss(ctx context.Context, tenant, layer, reason string) {
+	p.cacheMetrics.Miss(tenant, layer, reason)
+	p.observeCache(ctx, "miss_"+layer)
+}
+
+func (p *Pipeline) cacheSkip(ctx context.Context, tenant, reason string) {
+	p.cacheMetrics.Skip(tenant, reason)
+	p.observeCache(ctx, "skip")
+}
+
+func (p *Pipeline) cacheBypass(ctx context.Context, tenant, reason string) {
+	p.cacheMetrics.Bypass(tenant, reason)
+	p.observeCache(ctx, "bypass")
+}
+
+func (p *Pipeline) observeBudgetReserved(micros int64) {
+	if p != nil && p.telemetry != nil {
+		p.telemetry.BudgetReserved(micros)
+	}
+}
+
+func (p *Pipeline) observeBudgetSettled(micros int64) {
+	if p != nil && p.telemetry != nil {
+		p.telemetry.BudgetSettled(micros)
+	}
+}
+
+func (p *Pipeline) observeBreakerState(provider, model string) {
+	if p != nil && p.telemetry != nil && p.breaker != nil {
+		p.telemetry.SetBreakerState(provider, model, string(p.breaker.State(provider, model)))
+	}
+}
+
+func (p *Pipeline) buildRoutingInputs(meta metadata.RequestMeta, identity authorization.Identity, requestedModel string, decision routing.Decision, excluded map[string]bool, req *interfaces.Request, est tokens.Estimate) *RoutingInputs {
+	featureVersion := p.featureSchemaVersion
+	if featureVersion == 0 {
+		featureVersion = routing.DefaultFeatureSchemaVersion
+	}
+	policyVersion := decision.PolicyVersion
+	if policyVersion == "" {
+		policyVersion = p.policyConfigSHA
+	}
+	features := FeatureSnapshot{
+		FeatureSchemaVersion:       featureVersion,
+		PromptTokensLowerBound:     uint32(maxNonNegative(est.PromptTokens)),
+		PromptTokensUpperBound:     uint32(maxNonNegative(est.PromptTokens)),
+		CompletionTokensLowerBound: uint32(maxNonNegative(est.CompletionTokens)),
+		CompletionTokensUpperBound: uint32(maxNonNegative(est.CompletionTokens)),
+		MessageCount:               uint32(maxNonNegative(meta.MessageCount)),
+		LengthBucket:               featureLengthBucket(est.PromptTokens + est.CompletionTokens),
+		TenantTags:                 append([]string(nil), meta.Tags...),
+	}
+	requiredContext := meta.EstimatedPromptTokens + meta.EstimatedCompletionTokens
+	inputs := &RoutingInputs{
+		RequestedModel: requestedModel,
+		MLEligible:     p.isMLAssisted(),
+		Features:       features,
+		AdvisorRecommendation: AdvisorRecommendationInput{
+			Provider: decision.Provider, Model: decision.Model,
+			Confidence: decision.Confidence, AdvisorModelVersion: decision.ModelVersion,
+			AdvisorUsed: decision.AdvisorUsed,
+		},
+		PolicyVersion:        policyVersion,
+		PricingVersion:       p.pricing.Version(),
+		FeatureSchemaVersion: featureVersion,
+		RouterConfigVersion:  p.routerConfigVersion,
+		PolicyConfigSHA256:   p.policyConfigSHA,
+		PricingConfigSHA256:  p.pricingConfigSHA,
+	}
+	if inputs.RouterConfigVersion == "" {
+		inputs.RouterConfigVersion = "router-" + policyVersion
+	}
+	if inputs.PolicyConfigSHA256 == "" {
+		inputs.PolicyConfigSHA256 = sha256Text(policyVersion)
+	}
+	if inputs.PricingConfigSHA256 == "" {
+		inputs.PricingConfigSHA256 = sha256Text(p.pricing.Version())
+	}
+	candidates := p.candidateSet(excluded)
+	for _, candidate := range candidates {
+		if candidate.Model == "" || candidate.Provider == "" {
+			continue
+		}
+		if !routingModelAllowed(meta.AllowedModels, candidate.Model) {
+			continue
+		}
+		contextWindow := candidate.ContextWindow
+		if contextWindow == 0 {
+			if dr, ok := p.router.(*routing.DeterministicRouter); ok && dr.Policy() != nil {
+				contextWindow = dr.Policy().ContextWindow(candidate.Model)
+			}
+		}
+		if contextWindow > 0 && requiredContext > contextWindow {
+			continue
+		}
+		state := "closed"
+		if candidate.Open || (p.breaker != nil && !p.breaker.Available(candidate.Provider, candidate.Model)) {
+			state = "open"
+		}
+		cost, _ := p.candidateCost(candidate, meta.EstimatedPromptTokens, req.Params.MaxTokens)
+		inputs.Candidates = append(inputs.Candidates, RoutingCandidateInput{
+			Provider: candidate.Provider, Model: candidate.Model,
+			EstCostMicros: cost, BreakerState: state,
+		})
+	}
+	return inputs
+}
+
+func maxNonNegative(v int) int {
+	if v < 0 {
+		return 0
+	}
+	return v
+}
+
+func routingModelAllowed(allowed []string, model string) bool {
+	if len(allowed) == 0 {
+		return true
+	}
+	for _, candidate := range allowed {
+		if candidate == "*" || candidate == model {
+			return true
+		}
+	}
+	return false
+}
+
+func featureLengthBucket(total int) string {
+	switch {
+	case total >= 32768:
+		return "EXTENDED"
+	case total >= 8192:
+		return "LONG"
+	case total >= 1024:
+		return "MEDIUM"
+	default:
+		return "SHORT"
+	}
+}
+
+func classifyErrorKind(err error, clientClosed bool) string {
+	if clientClosed {
+		return string(interfaces.ErrorCanceled)
+	}
+	if err == nil {
+		return ""
+	}
+	if pe := interfaces.NormalizeError(nil, err); pe != nil {
+		return string(pe.Kind)
+	}
+	return "unknown"
 }
 
 type prepared struct {
@@ -694,9 +1103,25 @@ type prepared struct {
 	cacheTTL          time.Duration
 	savedCostEstimate int64
 	semanticPopulate  *semantic.PopulateInput
+	cacheOutcome      string
+	cacheSkipReason   string
 }
 
 func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun bool) (*prepared, error) {
+	if !dryRun {
+		if gate, ok := p.sink.(AuditGate); ok {
+			if err := gate.PreflightAudit(); err != nil {
+				if p.telemetry != nil {
+					p.telemetry.GovernanceRejection("audit_unavailable")
+				}
+				return nil, &StageError{
+					Stage: "audit", Err: err, Status: http.StatusServiceUnavailable,
+					ErrType: "server_error", ErrorCode: "audit_unavailable",
+					Message: "audit pipeline unavailable",
+				}
+			}
+		}
+	}
 	if req == nil {
 		req = &interfaces.Request{}
 	}
@@ -707,7 +1132,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 			ErrType: "invalid_request_error", ErrorCode: "invalid_api_key",
 			Message: "invalid api key", Err: authorization.ErrInvalidAPIKey,
 		}
-		p.emit(PolicyDecision{Stage: "authenticate", Allowed: false, ErrorCode: err.Code(), Reason: err.Message})
+		p.emit(ctx, PolicyDecision{Stage: "authenticate", Allowed: false, ErrorCode: err.Code(), Reason: err.Message})
 		return nil, err
 	}
 	facts := env.Facts
@@ -722,20 +1147,24 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 	}
 	facts.Stream = facts.Stream || req.Stream
 
+	authnSpan := p.startStage(ctx, "stage.authn")
 	// Stage: authenticate.
 	apiKey, err := authorization.ParseBearer(env.HTTPRequest.Header.Get("Authorization"))
 	if err != nil {
 		wrapped := stageError("authenticate", err)
-		p.emit(PolicyDecision{Stage: "authenticate", Allowed: false, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.emit(ctx, PolicyDecision{Stage: "authenticate", Allowed: false, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.endStage(authnSpan, wrapped)
 		return nil, wrapped
 	}
 	identity, err := p.tenants.Authenticate(ctx, apiKey)
 	if err != nil {
 		wrapped := stageError("authenticate", err)
-		p.emit(PolicyDecision{Stage: "authenticate", Allowed: false, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.emit(ctx, PolicyDecision{Stage: "authenticate", Allowed: false, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.endStage(authnSpan, wrapped)
 		return nil, wrapped
 	}
-	p.emit(PolicyDecision{Stage: "authenticate", Allowed: true, TenantID: identity.TenantID, KeyID: identity.KeyID, Reason: "authenticated"})
+	p.observeIdentity(ctx, identity.TenantID)
+	p.emit(ctx, PolicyDecision{Stage: "authenticate", Allowed: true, TenantID: identity.TenantID, KeyID: identity.KeyID, Reason: "authenticated"})
 
 	// Stage: authorize model.
 	requestedModel := req.Model
@@ -744,10 +1173,12 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 	}
 	if err := authorization.AuthorizeModel(identity, requestedModel); err != nil {
 		wrapped := stageError("authorize_model", err)
-		p.emit(PolicyDecision{Stage: "authorize_model", Allowed: false, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.emit(ctx, PolicyDecision{Stage: "authorize_model", Allowed: false, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.endStage(authnSpan, wrapped)
 		return nil, wrapped
 	}
-	p.emit(PolicyDecision{Stage: "authorize_model", Allowed: true, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, Reason: "allowed"})
+	p.emit(ctx, PolicyDecision{Stage: "authorize_model", Allowed: true, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, Reason: "allowed"})
+	p.endStage(authnSpan, nil)
 
 	// Stage: extract metadata.
 	meta, err := metadata.Extract(env.HTTPRequest, facts)
@@ -756,7 +1187,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 			Stage: "extract_meta", Err: err, Status: http.StatusBadRequest,
 			ErrType: "invalid_request_error", ErrorCode: "invalid_metadata", Message: err.Error(),
 		}
-		p.emit(PolicyDecision{Stage: "extract_meta", Allowed: false, TenantID: identity.TenantID, KeyID: identity.KeyID, ErrorCode: wrapped.Code(), Reason: wrapped.Message})
+		p.emit(ctx, PolicyDecision{Stage: "extract_meta", Allowed: false, TenantID: identity.TenantID, KeyID: identity.KeyID, ErrorCode: wrapped.Code(), Reason: wrapped.Message})
 		return nil, wrapped
 	}
 	meta = meta.WithIdentity(identity.TenantID, identity.KeyID)
@@ -766,7 +1197,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		}
 	}
 	meta.AllowedModels = append([]string(nil), identity.Tenant.AllowedModels...)
-	p.emit(PolicyDecision{Stage: "extract_meta", Allowed: true, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, Reason: "extracted"})
+	p.emit(ctx, PolicyDecision{Stage: "extract_meta", Allowed: true, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, Reason: "extracted"})
 
 	// Estimate is computed for the requested model before rate limiting so the
 	// token-per-minute limiter can charge the conservative upper bound.
@@ -776,26 +1207,30 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 
 	// Stage: rate limit.
 	if !dryRun {
+		rateSpan := p.startStage(ctx, "stage.rate_limit")
 		decision, err := p.rateLimiter.Allow(ctx, identity.TenantID, identity.KeyID, est.TotalTokens())
 		if err != nil {
 			wrapped := stageError("rate_limit", err)
-			p.emit(PolicyDecision{Stage: "rate_limit", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+			p.emit(ctx, PolicyDecision{Stage: "rate_limit", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+			p.endStage(rateSpan, wrapped)
 			return nil, wrapped
 		}
 		if !decision.Allowed {
 			wrapped := stageError("rate_limit", decision.Err())
-			p.emit(PolicyDecision{
+			p.emit(ctx, PolicyDecision{
 				Stage: "rate_limit", Allowed: false, RequestID: meta.RequestID,
 				TenantID: identity.TenantID, KeyID: identity.KeyID,
 				ErrorCode: wrapped.Code(), Reason: decision.Limit,
 			})
+			p.endStage(rateSpan, wrapped)
 			return nil, wrapped
 		}
-		p.emit(PolicyDecision{Stage: "rate_limit", Allowed: true, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Reason: "allowed"})
+		p.emit(ctx, PolicyDecision{Stage: "rate_limit", Allowed: true, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Reason: "allowed"})
+		p.endStage(rateSpan, nil)
 	}
 
 	// Stage: estimate.
-	p.emit(PolicyDecision{
+	p.emit(ctx, PolicyDecision{
 		Stage: "estimate", Allowed: true, RequestID: meta.RequestID,
 		TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
 		EstimatedPromptTokens: est.PromptTokens, EstimatedCompletionTokens: est.CompletionTokens,
@@ -803,6 +1238,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 	})
 
 	// Stage: route.
+	routeSpan := p.startStage(ctx, "stage.route")
 	var decision routing.Decision
 	excluded := make(map[string]bool)
 	for {
@@ -813,7 +1249,8 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		decision, err = p.router.Route(ctx, meta, candidates)
 		if err != nil {
 			wrapped := stageError("route", err)
-			p.emit(PolicyDecision{Stage: "route", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+			p.emit(ctx, PolicyDecision{Stage: "route", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+			p.endStage(routeSpan, wrapped)
 			return nil, wrapped
 		}
 		if dryRun || p.breaker == nil {
@@ -826,20 +1263,35 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		if len(excluded) >= len(p.candidates) {
 			noRoute := &routing.NoRouteError{Reason: "all_breakers_open"}
 			wrapped := stageError("route", noRoute)
-			p.emit(PolicyDecision{Stage: "route", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+			p.emit(ctx, PolicyDecision{Stage: "route", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+			p.endStage(routeSpan, wrapped)
 			return nil, wrapped
 		}
 	}
 	routing.SetDecision(ctx, decision)
-	p.emit(PolicyDecision{
+	p.observeRoute(ctx, decision)
+	p.observeBreakerState(decision.Provider, decision.Model)
+	var routingInputs *RoutingInputs
+	if p.captureRoutingInputs {
+		routingInputs = p.buildRoutingInputs(meta, identity, requestedModel, decision, excluded, req, est)
+	}
+	routingDecision := PolicyDecision{
 		Stage: "route", Allowed: true, RequestID: meta.RequestID,
 		TenantID: identity.TenantID, KeyID: identity.KeyID,
 		Provider: decision.Provider, Model: decision.Model,
-		PolicyVersion: decision.PolicyVersion, Reason: decision.Reason,
+		PolicyVersion: decision.PolicyVersion, PricingVersion: p.pricing.Version(),
+		Reason: decision.Reason, Strategy: p.routingStrategy(),
+		EstimatedPromptTokens: est.PromptTokens, EstimatedCompletionTokens: est.CompletionTokens,
 		AdvisorUsed: decision.AdvisorUsed, ModelVersion: decision.ModelVersion,
 		FeatureSchemaVersion: decision.FeatureSchemaVersion,
 		Confidence:           decision.Confidence, FallbackReason: decision.FallbackReason,
-	})
+		RoutingInputs: routingInputs,
+	}
+	for _, fb := range decision.Fallbacks {
+		routingDecision.FallbackChain = append(routingDecision.FallbackChain, fb.Model)
+	}
+	p.emit(ctx, routingDecision)
+	p.endStage(routeSpan, nil)
 
 	routedEst := tokens.Estimate{
 		PromptTokens:     est.PromptTokens,
@@ -851,7 +1303,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 			p.breaker.Record(decision.Provider, decision.Model, enforcement.BreakerOutcome{Err: context.Canceled})
 		}
 		wrapped := stageError("reserve_budget", err)
-		p.emit(PolicyDecision{Stage: "reserve_budget", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Provider: decision.Provider, Model: decision.Model, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.emit(ctx, PolicyDecision{Stage: "reserve_budget", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Provider: decision.Provider, Model: decision.Model, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
 		return nil, wrapped
 	}
 
@@ -863,9 +1315,14 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		cacheTTL          time.Duration
 		savedCostEstimate int64
 		semanticPopulate  *semantic.PopulateInput
+		cacheOutcome      string
+		cacheSkipReason   string
 	)
+	cacheSpan := p.startStage(ctx, "stage.cache_lookup")
 	if !dryRun && p.cache == nil {
-		p.cacheMetrics.Skip(identity.TenantID, "cache_disabled")
+		p.cacheSkip(ctx, identity.TenantID, "cache_disabled")
+		cacheOutcome = "skip"
+		cacheSkipReason = "cache_disabled"
 	}
 	if !dryRun && p.cache != nil {
 		header := ""
@@ -895,7 +1352,9 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 				}
 			}
 			if epochUnavailable {
-				p.cacheMetrics.Skip(identity.TenantID, "epoch_unavailable")
+				p.cacheSkip(ctx, identity.TenantID, "epoch_unavailable")
+				cacheOutcome = "skip"
+				cacheSkipReason = "epoch_unavailable"
 				if p.logger != nil {
 					p.logger.Debug("cache skipped", "reason", "epoch_unavailable")
 				}
@@ -903,7 +1362,9 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 				cacheTTL = cacheDecision.TTL
 				key, keyErr := exact.BuildKeyFromRequest(identity.TenantID, epoch, requestedModel, decision.PolicyVersion, req)
 				if keyErr != nil {
-					p.cacheMetrics.Skip(identity.TenantID, "key_error")
+					p.cacheSkip(ctx, identity.TenantID, "key_error")
+					cacheOutcome = "skip"
+					cacheSkipReason = "key_error"
 					if p.logger != nil {
 						p.logger.Debug("cache key build failed", "err", keyErr)
 					}
@@ -913,7 +1374,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 					if cacheDecision.Lookup {
 						entry, ok := p.cache.Get(ctx, key)
 						if !ok {
-							p.cacheMetrics.Miss(identity.TenantID, "exact", "miss")
+							p.cacheMiss(ctx, identity.TenantID, "exact", "miss")
 						}
 						if ok {
 							served := servedModelOf(entry)
@@ -924,8 +1385,8 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 									if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
 										code = apiErr.Code()
 									}
-									p.cacheMetrics.Miss(identity.TenantID, "exact", "stale_model_not_allowed")
-									p.emit(PolicyDecision{
+									p.cacheMiss(ctx, identity.TenantID, "exact", "stale_model_not_allowed")
+									p.emit(ctx, PolicyDecision{
 										Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
 										TenantID: identity.TenantID, KeyID: identity.KeyID,
 										Model: served, ErrorCode: code, Reason: "stale_model_not_allowed",
@@ -933,10 +1394,11 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 								} else {
 									cacheHit = true
 									cachedEntry = entry
+									cacheOutcome = "exact"
 									savedCostEstimate = p.savedCostEstimate(served, entry.Usage, cost)
-									p.cacheMetrics.Hit(identity.TenantID, "exact")
+									p.cacheHit(ctx, identity.TenantID, "exact")
 									p.cacheMetrics.SavedCost(identity.TenantID, savedCostEstimate)
-									p.emit(PolicyDecision{
+									p.emit(ctx, PolicyDecision{
 										Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
 										TenantID: identity.TenantID, KeyID: identity.KeyID,
 										Provider: decision.Provider, Model: served,
@@ -946,7 +1408,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 									})
 								}
 							} else {
-								p.cacheMetrics.Miss(identity.TenantID, "exact", "missing_model")
+								p.cacheMiss(ctx, identity.TenantID, "exact", "missing_model")
 							}
 						}
 					}
@@ -991,8 +1453,8 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 											if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
 												code = apiErr.Code()
 											}
-											p.cacheMetrics.Miss(identity.TenantID, "semantic", "stale_model_not_allowed")
-											p.emit(PolicyDecision{
+											p.cacheMiss(ctx, identity.TenantID, "semantic", "stale_model_not_allowed")
+											p.emit(ctx, PolicyDecision{
 												Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
 												TenantID: identity.TenantID, KeyID: identity.KeyID,
 												Model: served, ErrorCode: code, Reason: "stale_model_not_allowed",
@@ -1000,10 +1462,11 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 										} else {
 											cacheHit = true
 											cachedEntry = result.Entry
+											cacheOutcome = "semantic"
 											savedCostEstimate = p.savedCostEstimate(served, result.Entry.Usage, cost)
-											p.cacheMetrics.Hit(identity.TenantID, "semantic")
+											p.cacheHit(ctx, identity.TenantID, "semantic")
 											p.cacheMetrics.SavedCost(identity.TenantID, savedCostEstimate)
-											p.emit(PolicyDecision{
+											p.emit(ctx, PolicyDecision{
 												Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
 												TenantID: identity.TenantID, KeyID: identity.KeyID,
 												Provider: decision.Provider, Model: served,
@@ -1014,7 +1477,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 											})
 										}
 									} else {
-										p.cacheMetrics.Miss(identity.TenantID, "semantic", "missing_model")
+										p.cacheMiss(ctx, identity.TenantID, "semantic", "missing_model")
 									}
 								}
 								if !cacheHit {
@@ -1022,8 +1485,8 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 									if result.Hit {
 										reason = "stale_model_not_allowed"
 									}
-									p.cacheMetrics.Miss(identity.TenantID, "semantic", reason)
-									p.emit(PolicyDecision{
+									p.cacheMiss(ctx, identity.TenantID, "semantic", reason)
+									p.emit(ctx, PolicyDecision{
 										Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
 										TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
 										Reason:                 reason,
@@ -1034,7 +1497,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 								embedding, embedLatency, reason := p.semantic.EmbedText(ctx, reqInput.FinalUserText)
 								embedUs := durationMicros(embedLatency)
 								if reason != "" {
-									p.emit(PolicyDecision{
+									p.emit(ctx, PolicyDecision{
 										Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
 										TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
 										Reason: reason, SemanticEmbedLatencyUs: embedUs, SemanticTotalLatencyUs: embedUs,
@@ -1062,16 +1525,24 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 				}
 			}
 		} else if cacheDecision.Bypass {
-			p.cacheMetrics.Bypass(identity.TenantID, cacheDecision.Reason)
+			p.cacheBypass(ctx, identity.TenantID, cacheDecision.Reason)
+			cacheOutcome = "bypass"
+			cacheSkipReason = cacheDecision.Reason
 			if p.logger != nil {
 				p.logger.Debug("cache skipped", "reason", cacheDecision.Reason)
 			}
 		} else {
-			p.cacheMetrics.Skip(identity.TenantID, cacheDecision.Reason)
+			p.cacheSkip(ctx, identity.TenantID, cacheDecision.Reason)
+			cacheOutcome = "skip"
+			cacheSkipReason = cacheDecision.Reason
 			if p.logger != nil {
 				p.logger.Debug("cache skipped", "reason", cacheDecision.Reason)
 			}
 		}
+	}
+	p.endStage(cacheSpan, nil)
+	if !dryRun && p.cache != nil && cacheOutcome == "" {
+		cacheOutcome = "miss"
 	}
 	if cacheHit {
 		return &prepared{
@@ -1080,11 +1551,13 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 			cacheHit: cacheHit, cachedEntry: cachedEntry,
 			cacheKey: cacheKey, cacheWrite: false, cacheTTL: cacheTTL,
 			savedCostEstimate: savedCostEstimate,
+			cacheOutcome:      cacheOutcome, cacheSkipReason: cacheSkipReason,
 		}, nil
 	}
 
+	reserveSpan := p.startStage(ctx, "stage.reserve")
 	if dryRun {
-		p.emit(PolicyDecision{
+		p.emit(ctx, PolicyDecision{
 			Stage: "reserve_budget", Allowed: true, RequestID: meta.RequestID,
 			TenantID: identity.TenantID, KeyID: identity.KeyID,
 			Provider: decision.Provider, Model: decision.Model,
@@ -1092,6 +1565,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 			EstimatedPromptTokens: routedEst.PromptTokens, EstimatedCompletionTokens: routedEst.CompletionTokens,
 			EstimatedCostMicros: cost, Reason: "dry_run",
 		})
+		p.endStage(reserveSpan, nil)
 		return &prepared{meta: meta, identity: identity, decision: decision, routedEst: routedEst, cost: cost}, nil
 	}
 
@@ -1103,8 +1577,10 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		if p.breaker != nil {
 			p.breaker.Record(decision.Provider, decision.Model, enforcement.BreakerOutcome{Err: context.Canceled})
 		}
+		p.observeBreakerState(decision.Provider, decision.Model)
 		wrapped := stageError("reserve_budget", exceeded)
-		p.emit(PolicyDecision{Stage: "reserve_budget", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Provider: decision.Provider, Model: decision.Model, EstimatedCostMicros: cost, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.emit(ctx, PolicyDecision{Stage: "reserve_budget", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Provider: decision.Provider, Model: decision.Model, EstimatedCostMicros: cost, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.endStage(reserveSpan, wrapped)
 		return nil, wrapped
 	}
 
@@ -1114,11 +1590,14 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		if p.breaker != nil {
 			p.breaker.Record(decision.Provider, decision.Model, enforcement.BreakerOutcome{Err: context.Canceled})
 		}
+		p.observeBreakerState(decision.Provider, decision.Model)
 		wrapped := stageError("reserve_budget", err)
-		p.emit(PolicyDecision{Stage: "reserve_budget", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Provider: decision.Provider, Model: decision.Model, EstimatedCostMicros: cost, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.emit(ctx, PolicyDecision{Stage: "reserve_budget", Allowed: false, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Provider: decision.Provider, Model: decision.Model, EstimatedCostMicros: cost, ErrorCode: wrapped.Code(), Reason: wrapped.Error()})
+		p.endStage(reserveSpan, wrapped)
 		return nil, wrapped
 	}
-	p.emit(PolicyDecision{
+	p.observeBudgetReserved(cost)
+	p.emit(ctx, PolicyDecision{
 		Stage: "reserve_budget", Allowed: true, RequestID: meta.RequestID,
 		TenantID: identity.TenantID, KeyID: identity.KeyID,
 		Provider: decision.Provider, Model: decision.Model,
@@ -1126,11 +1605,13 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		EstimatedPromptTokens: routedEst.PromptTokens, EstimatedCompletionTokens: routedEst.CompletionTokens,
 		EstimatedCostMicros: cost, ReservedMicros: cost, Reason: "reserved",
 	})
+	p.endStage(reserveSpan, nil)
 	return &prepared{
 		meta: meta, identity: identity, decision: decision,
 		routedEst: routedEst, cost: cost, reservationID: reservationID,
 		cacheKey: cacheKey, cacheWrite: cacheWrite, cacheTTL: cacheTTL,
 		semanticPopulate: semanticPopulate,
+		cacheOutcome:     cacheOutcome, cacheSkipReason: cacheSkipReason,
 	}, nil
 }
 
@@ -1239,6 +1720,7 @@ func (p *Pipeline) Begin(ctx context.Context, req *interfaces.Request) (engine.A
 	}
 	a := &attempt{
 		p:                 p,
+		ctx:               ctx,
 		meta:              prep.meta,
 		identity:          prep.identity,
 		requestedModel:    reqForAttempt.Model,
@@ -1256,6 +1738,9 @@ func (p *Pipeline) Begin(ctx context.Context, req *interfaces.Request) (engine.A
 		cacheTTL:          prep.cacheTTL,
 		savedCostEstimate: prep.savedCostEstimate,
 		semanticPopulate:  prep.semanticPopulate,
+		cacheOutcome:      prep.cacheOutcome,
+		cacheSkipReason:   prep.cacheSkipReason,
+		started:           time.Now(),
 	}
 	if reqForAttempt.Params.MaxTokens != nil {
 		a.maxTokens = *reqForAttempt.Params.MaxTokens
@@ -1297,6 +1782,7 @@ func (p *Pipeline) Evaluate(ctx context.Context, req *interfaces.Request) (Evalu
 
 type attempt struct {
 	p                 *Pipeline
+	ctx               context.Context
 	meta              metadata.RequestMeta
 	identity          authorization.Identity
 	requestedModel    string
@@ -1323,6 +1809,9 @@ type attempt struct {
 	cacheTTL          time.Duration
 	savedCostEstimate int64
 	semanticPopulate  *semantic.PopulateInput
+	cacheOutcome      string
+	cacheSkipReason   string
+	started           time.Time
 	mu                sync.Mutex
 }
 
@@ -1406,6 +1895,7 @@ func (a *attempt) emitExecute(err error, clientClosed bool) {
 		return
 	}
 	a.executed = true
+	ctx := a.ctx
 	reason := "completed"
 	code := ""
 	allowed := err == nil && !clientClosed
@@ -1420,7 +1910,7 @@ func (a *attempt) emitExecute(err error, clientClosed bool) {
 			code = "upstream_error"
 		}
 	}
-	a.p.emit(PolicyDecision{
+	a.p.emit(ctx, PolicyDecision{
 		Stage: "execute", Allowed: allowed, RequestID: a.meta.RequestID,
 		TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 		Provider: a.provider, Model: a.model, PolicyVersion: a.decision.PolicyVersion,
@@ -1432,11 +1922,12 @@ func (a *attempt) releaseWithReason(reason string) {
 	if a == nil || a.closed {
 		return
 	}
+	ctx := a.ctx
 	a.closed = true
 	if a.reservationID != "" && a.p.budgets != nil {
 		_ = a.p.budgets.Release(a.reservationID)
 	}
-	a.p.emit(PolicyDecision{
+	a.p.emit(ctx, PolicyDecision{
 		Stage: "release", Allowed: true, RequestID: a.meta.RequestID,
 		TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 		Provider: a.provider, Model: a.model, ReservedMicros: a.reservedAmount, Reason: reason,
@@ -1483,7 +1974,7 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 				a.p.breaker.Record(fallback.Provider, fallback.Model, enforcement.BreakerOutcome{Err: context.Canceled})
 			}
 			wrapped := stageError("retry_reserve", reserveErr)
-			a.p.emit(PolicyDecision{
+			a.p.emit(ctx, PolicyDecision{
 				Stage: "reserve_budget", Allowed: false, RequestID: a.meta.RequestID,
 				TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 				Provider: fallback.Provider, Model: fallback.Model,
@@ -1491,7 +1982,9 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 			})
 			return nil, false, wrapped
 		}
-		a.p.emit(PolicyDecision{
+		a.p.observeBudgetReserved(cost)
+		a.p.observeBreakerState(fallback.Provider, fallback.Model)
+		a.p.emit(ctx, PolicyDecision{
 			Stage: "reserve_budget", Allowed: true, RequestID: a.meta.RequestID,
 			TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 			Provider: fallback.Provider, Model: fallback.Model,
@@ -1500,7 +1993,7 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 			EstimatedCostMicros: cost, ReservedMicros: cost, Reason: "retry_reserved",
 		})
 		next := &attempt{
-			p: a.p, meta: a.meta, identity: a.identity,
+			p: a.p, ctx: ctx, meta: a.meta, identity: a.identity,
 			requestedModel: a.requestedModel, decision: a.decision,
 			provider: fallback.Provider, model: fallback.Model,
 			reservationID: reservationID, reservedAmount: cost,
@@ -1510,6 +2003,8 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 			cacheKey: a.cacheKey, cacheWrite: a.cacheWrite,
 			cacheTTL: a.cacheTTL, savedCostEstimate: a.savedCostEstimate,
 			semanticPopulate: a.semanticPopulate,
+			cacheOutcome:     a.cacheOutcome, cacheSkipReason: a.cacheSkipReason,
+			started: a.started,
 		}
 		return next, true, nil
 	}
@@ -1521,6 +2016,7 @@ func (a *attempt) Settle(usage interfaces.Usage, err error, clientClosed bool) {
 	if a == nil {
 		return
 	}
+	ctx := a.ctx
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.closed {
@@ -1528,18 +2024,23 @@ func (a *attempt) Settle(usage interfaces.Usage, err error, clientClosed bool) {
 	}
 	a.closed = true
 	a.settled = true
+	settleSpan := a.p.startStage(ctx, "stage.settle")
 	if err != nil || clientClosed {
 		a.settleFailed = true
 	}
 	if a.cacheHit {
-		a.p.emit(PolicyDecision{
+		a.p.emitStrict(ctx, PolicyDecision{
 			Stage: "settle", Allowed: true, RequestID: a.meta.RequestID,
 			TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 			Provider: a.provider, Model: a.model, PolicyVersion: a.decision.PolicyVersion,
 			PricingVersion: a.p.pricing.Version(),
 			CostMicros:     0, ActualCostMicros: 0,
 			SavedCostEstimateMicros: a.savedCostEstimate, Reason: "cache_hit_settled",
+			CacheOutcome: a.cacheOutcome, CacheSkipReason: a.cacheSkipReason,
+			ActualPromptTokens: usage.PromptTokens, ActualCompletionTokens: usage.CompletionTokens,
+			ProviderStatus: http.StatusOK, LatencyTotal: time.Since(a.started), LatencyProvider: time.Since(a.started),
 		})
+		a.p.endStage(settleSpan, nil)
 		return
 	}
 	if !a.recorded {
@@ -1555,12 +2056,17 @@ func (a *attempt) Settle(usage interfaces.Usage, err error, clientClosed bool) {
 	}
 	settleOK := true
 	settleCode := ""
+	var settleFailure error
 	if a.reservationID != "" && a.p.budgets != nil {
 		if settleErr := a.p.budgets.Settle(a.reservationID, actualCost); settleErr != nil {
 			settleOK = false
 			settleCode = "settle_failed"
 			a.settleFailed = true
+			settleFailure = settleErr
 		}
+	}
+	if settleOK {
+		a.p.observeBudgetSettled(actualCost)
 	}
 	reason := "settled"
 	if clientClosed {
@@ -1568,13 +2074,28 @@ func (a *attempt) Settle(usage interfaces.Usage, err error, clientClosed bool) {
 	} else if err != nil {
 		reason = "settled_with_error"
 	}
-	a.p.emit(PolicyDecision{
+	providerStatus := http.StatusOK
+	errorKind := ""
+	if err != nil || clientClosed {
+		providerStatus = 0
+		errorKind = classifyErrorKind(err, clientClosed)
+	}
+	a.p.emitStrict(ctx, PolicyDecision{
 		Stage: "settle", Allowed: settleOK, RequestID: a.meta.RequestID,
 		TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 		Provider: a.provider, Model: a.model, PolicyVersion: a.decision.PolicyVersion,
 		PricingVersion: a.p.pricing.Version(), ReservedMicros: a.reservedAmount,
 		ActualCostMicros: actualCost, ErrorCode: settleCode, Reason: reason,
+		CacheOutcome: a.cacheOutcome, CacheSkipReason: a.cacheSkipReason,
+		ActualPromptTokens: usage.PromptTokens, ActualCompletionTokens: usage.CompletionTokens,
+		Retries: a.fallbackIdx, ProviderStatus: providerStatus, ErrorKind: errorKind,
+		LatencyTotal: time.Since(a.started), LatencyProvider: time.Since(a.started),
 	})
+	if settleFailure != nil {
+		a.p.endStage(settleSpan, settleFailure)
+	} else {
+		a.p.endStage(settleSpan, err)
+	}
 }
 
 // Release implements engine.Attempt.
@@ -1591,11 +2112,12 @@ func (a *attempt) releaseWithReasonLocked(reason string) {
 	if a.closed {
 		return
 	}
+	ctx := a.ctx
 	a.closed = true
 	if a.reservationID != "" && a.p.budgets != nil {
 		_ = a.p.budgets.Release(a.reservationID)
 	}
-	a.p.emit(PolicyDecision{
+	a.p.emit(ctx, PolicyDecision{
 		Stage: "release", Allowed: true, RequestID: a.meta.RequestID,
 		TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 		Provider: a.provider, Model: a.model, ReservedMicros: a.reservedAmount, Reason: reason,
@@ -1607,6 +2129,7 @@ func (p *Pipeline) recordBreaker(provider, model string, outcome enforcement.Bre
 		return
 	}
 	p.breaker.Record(provider, model, outcome)
+	p.observeBreakerState(provider, model)
 }
 
 func tenantCachePolicy(tenant authorization.Tenant) exact.TenantPolicy {

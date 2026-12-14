@@ -29,7 +29,7 @@ message CorrelationContext {
   string tenant_id = 2;
 }
 
-// ModelVersion identifies a model and its immutable version.
+// ModelVersion identifies a model and its fixed version.
 message ModelVersion {
   // Model name.
   string name = 1;
