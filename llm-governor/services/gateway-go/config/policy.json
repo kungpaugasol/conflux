@@ -1,0 +1,22 @@
+{
+  "version": "policy-ml-v1",
+  "strategy": "ml_assisted",
+  "base_strategy": "static",
+  "static_map": {
+    "standard": "fast"
+  },
+  "fallback_chain": [
+    "cheap",
+    "big",
+    "fast"
+  ],
+  "ml_eligible": [
+    "*"
+  ],
+  "ml_confidence_threshold": 0.5,
+  "context_windows": {
+    "fast": 100000,
+    "cheap": 100000,
+    "big": 100000
+  }
+}

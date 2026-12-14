@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -14,11 +15,13 @@ import (
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/accounting/pricing"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/accounting/tokens"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/authorization"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/budgets"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/enforcement"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intake/metadata"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/client"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing"
 )
@@ -41,6 +44,11 @@ type PolicyDecision struct {
 	ReservedMicros            int64     `json:"reserved_micros,omitempty"`
 	ActualCostMicros          int64     `json:"actual_cost_micros,omitempty"`
 	ErrorCode                 string    `json:"error_code,omitempty"`
+	AdvisorUsed               bool      `json:"advisor_used,omitempty"`
+	ModelVersion              string    `json:"model_version,omitempty"`
+	FeatureSchemaVersion      uint32    `json:"feature_schema_version,omitempty"`
+	Confidence                float64   `json:"confidence,omitempty"`
+	FallbackReason            string    `json:"fallback_reason,omitempty"`
 	Timestamp                 time.Time `json:"timestamp"`
 }
 
@@ -183,6 +191,7 @@ type Options struct {
 	Estimator   tokens.Estimator
 	Pricing     *pricing.Table
 	Router      routing.Router
+	Advisor     routing.Advisor
 	Breaker     enforcement.CircuitBreaker
 	Candidates  routing.Candidates
 	Sink        DecisionSink
@@ -201,6 +210,7 @@ type Pipeline struct {
 	candidates  routing.Candidates
 	sink        DecisionSink
 	logger      *slog.Logger
+	closer      io.Closer
 }
 
 // New validates and builds a governance pipeline.
@@ -236,6 +246,15 @@ func New(opts Options) (*Pipeline, error) {
 	if len(candidates) == 0 {
 		return nil, fmt.Errorf("pipeline: at least one routing candidate is required")
 	}
+	if opts.Advisor != nil {
+		if dr, ok := opts.Router.(*routing.DeterministicRouter); ok {
+			dr.SetAdvisor(opts.Advisor)
+		}
+	}
+	var closer io.Closer
+	if c, ok := opts.Advisor.(io.Closer); ok {
+		closer = c
+	}
 	return &Pipeline{
 		tenants:     opts.Tenants,
 		rateLimiter: opts.RateLimiter,
@@ -247,7 +266,16 @@ func New(opts Options) (*Pipeline, error) {
 		candidates:  candidates,
 		sink:        opts.Sink,
 		logger:      opts.Logger,
+		closer:      closer,
 	}, nil
+}
+
+// Close releases optional advisory client resources.
+func (p *Pipeline) Close() error {
+	if p == nil || p.closer == nil {
+		return nil
+	}
+	return p.closer.Close()
 }
 
 // BuildFromEnv loads tenant, pricing, and policy config files from their
@@ -292,6 +320,14 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 	if err != nil {
 		return nil, err
 	}
+	advisorClient, err := client.NewFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	var advisor routing.Advisor
+	if advisorClient != nil {
+		advisor = advisorClient
+	}
 	return New(Options{
 		Tenants:     tenantStore,
 		RateLimiter: limiter,
@@ -299,6 +335,7 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 		Estimator:   tokens.NewEstimator(tokens.EstimatorConfig{}),
 		Pricing:     priceTable,
 		Router:      router,
+		Advisor:     advisor,
 		Breaker:     breaker,
 		Sink:        noopSink{},
 		Logger:      logger,
@@ -414,6 +451,11 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		return nil, wrapped
 	}
 	meta = meta.WithIdentity(identity.TenantID, identity.KeyID)
+	if meta.RequestID == "" {
+		if id := middleware.RequestIDFromContext(ctx); id != "" {
+			meta.RequestID = id
+		}
+	}
 	meta.AllowedModels = append([]string(nil), identity.Tenant.AllowedModels...)
 	p.emit(PolicyDecision{Stage: "extract_meta", Allowed: true, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, Reason: "extracted"})
 
@@ -456,6 +498,9 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 	excluded := make(map[string]bool)
 	for {
 		candidates := p.candidateSet(excluded)
+		if p.isMLAssisted() {
+			p.markBudgetFeasibility(meta, identity, req, candidates)
+		}
 		decision, err = p.router.Route(ctx, meta, candidates)
 		if err != nil {
 			wrapped := stageError("route", err)
@@ -482,6 +527,9 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		TenantID: identity.TenantID, KeyID: identity.KeyID,
 		Provider: decision.Provider, Model: decision.Model,
 		PolicyVersion: decision.PolicyVersion, Reason: decision.Reason,
+		AdvisorUsed: decision.AdvisorUsed, ModelVersion: decision.ModelVersion,
+		FeatureSchemaVersion: decision.FeatureSchemaVersion,
+		Confidence:           decision.Confidence, FallbackReason: decision.FallbackReason,
 	})
 
 	routedEst := tokens.Estimate{
@@ -545,6 +593,65 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		meta: meta, identity: identity, decision: decision,
 		routedEst: routedEst, cost: cost, reservationID: reservationID,
 	}, nil
+}
+
+func (p *Pipeline) isMLAssisted() bool {
+	if p == nil || p.router == nil {
+		return false
+	}
+	if sr, ok := p.router.(interface{ Strategy() string }); ok {
+		return sr.Strategy() == routing.StrategyMLAssisted
+	}
+	return false
+}
+
+func (p *Pipeline) markBudgetFeasibility(meta metadata.RequestMeta, identity authorization.Identity, req *interfaces.Request, candidates routing.Candidates) {
+	if p == nil || len(candidates) == 0 {
+		return
+	}
+	var maxTokens *int
+	if req != nil {
+		maxTokens = req.Params.MaxTokens
+	}
+	var snap budgets.Snapshot
+	var haveSnap bool
+	if snapshots, ok := p.budgets.(interface {
+		Snapshot(string) (budgets.Snapshot, error)
+	}); ok {
+		if value, err := snapshots.Snapshot(identity.TenantID); err == nil {
+			snap = value
+			haveSnap = true
+		}
+	}
+	limits := identity.Tenant.Budget
+	for i := range candidates {
+		cost, err := p.candidateCost(candidates[i], meta.EstimatedPromptTokens, maxTokens)
+		if err != nil {
+			candidates[i].BudgetInfeasible = true
+			continue
+		}
+		infeasible := false
+		if meta.HasMaxCost && cost > meta.MaxCostMicros {
+			infeasible = true
+		}
+		if limits.PerRequestMicros > 0 && cost > limits.PerRequestMicros {
+			infeasible = true
+		}
+		if haveSnap {
+			if limits.DailyMicros > 0 && cost > limits.DailyMicros-(snap.DailySpent+snap.DailyReserved) {
+				infeasible = true
+			}
+			if limits.MonthlyMicros > 0 && cost > limits.MonthlyMicros-(snap.MonthlySpent+snap.MonthlyReserved) {
+				infeasible = true
+			}
+		}
+		candidates[i].BudgetInfeasible = infeasible
+	}
+}
+
+func (p *Pipeline) candidateCost(candidate routing.Candidate, promptTokens int, maxTokens *int) (int64, error) {
+	completion := p.estimator.Estimate(candidate.Model, nil, maxTokens).CompletionTokens
+	return p.pricing.CostTokens(candidate.Model, promptTokens, completion)
 }
 
 func breakerCandidateKey(provider, model string) string {

@@ -10,17 +10,17 @@ import (
 
 func TestFeaturesRoundTripPreservesSchemaVersion(t *testing.T) {
 	in := &Features{
-		FeatureSchemaVersion:        3,
-		PromptTokensLowerBound:      10,
-		PromptTokensUpperBound:      100,
-		CompletionTokensLowerBound:  5,
-		CompletionTokensUpperBound:  50,
-		MessageCount:                2,
-		HasCode:                     true,
-		HasTools:                    false,
-		LanguageHint:                LanguageHint_LANGUAGE_HINT_GO,
-		LengthBucket:                LengthBucket_LENGTH_BUCKET_SHORT,
-		TenantTags:                  []string{"tier:pro", "region:us"},
+		FeatureSchemaVersion:       3,
+		PromptTokensLowerBound:     10,
+		PromptTokensUpperBound:     100,
+		CompletionTokensLowerBound: 5,
+		CompletionTokensUpperBound: 50,
+		MessageCount:               2,
+		HasCode:                    true,
+		HasTools:                   false,
+		LanguageHint:               LanguageHint_LANGUAGE_HINT_GO,
+		LengthBucket:               LengthBucket_LENGTH_BUCKET_SHORT,
+		TenantTags:                 []string{"tier:pro", "region:us"},
 	}
 	raw, err := proto.Marshal(in)
 	if err != nil {
@@ -50,7 +50,7 @@ func TestFeaturesRoundTripPreservesSchemaVersion(t *testing.T) {
 
 func TestRouteRequestUsesCommonCorrelationContext(t *testing.T) {
 	in := &RouteRequest{
-		Ctx: &commonv1.CorrelationContext{RequestId: "req-1", TenantId: "tenant-a"},
+		Ctx:      &commonv1.CorrelationContext{RequestId: "req-1", TenantId: "tenant-a"},
 		Features: &Features{FeatureSchemaVersion: 1},
 		Candidates: []*Candidate{{
 			Provider:        "p1",

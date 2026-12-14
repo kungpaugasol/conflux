@@ -11,5 +11,4 @@ __pycache__/
 tests/
 Dockerfile
 .dockerignore
-README.md
 uv.lock

@@ -28,6 +28,16 @@ An empty (`""`) value is treated as unset, so the default applies.
 | `GATEWAY_INTELLIGENCE_GRPC_ADDR` | string `host:port` | `localhost:50051` | no | Upstream intelligence gRPC target. |
 | `GATEWAY_SHUTDOWN_TIMEOUT` | Go duration | `10s` | no | Graceful shutdown deadline; must be positive. |
 
+## Gateway advisory intelligence client (`INTEL_*`)
+
+| Key | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `INTEL_ENABLED` | bool | `false` | no | Enables advisory Python routing/embeddings; `false` is Phase 4 deterministic behavior. |
+| `INTEL_ADDR` | string | `unix:///run/intel/intel.sock` | no | Advisory gRPC target; `unix:///path` or `tcp://host:port`. |
+| `INTEL_ROUTE_TIMEOUT` | Go duration | `20ms` | no | Per-call `RecommendRoute` deadline. |
+| `INTEL_EMBED_TIMEOUT` | Go duration | `100ms` | no | Per-call `Embed` deadline. |
+| `INTEL_MAX_INFLIGHT` | int | `64` | no | Advisory semaphore size; excess calls skip Python immediately. |
+
 ## Intelligence (`intelligence-python`)
 
 | Key | Type | Default | Required | Description |
@@ -38,6 +48,9 @@ An empty (`""`) value is treated as unset, so the default applies.
 | `INTEL_GRPC_PORT` | int | `50051` | no | gRPC `IntelligenceService` port. |
 | `INTEL_GRPC_WORKERS` | int | `8` | no | gRPC worker threadpool size. |
 | `INTEL_GATEWAY_URL` | string (URL) | `http://gateway-go:8080` | no | Base URL for callbacks to the gateway. |
+| `INTEL_GRPC_ADDR` | string | `unix:///run/intel/intel.sock` | no | gRPC bind address (`unix:///path` or `tcp://host:port`). |
+| `EMBED_BACKEND` | enum | `fake` | no | Embedding backend (`fake`, `onnx`, `real`). |
+| `EMBED_DIM` | int | `384` | no | Embedding dimensionality. |
 
 ## Examples
 

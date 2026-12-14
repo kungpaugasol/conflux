@@ -1,0 +1,9 @@
+Phase 5 gateway overhead benchmark
+host_cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+request: POST /v1/chat/completions model=fast max_tokens=16 (mock provider, full governance pipeline)
+iterations: 15000 for INTEL_ENABLED=false, 5000 for advisory configs; warmup: 500; allocs via testing.AllocsPerRun(200)
+phase4_reference: BenchmarkGovernancePipelineNonStreamOverhead 92098 ns/op 6511 B/op 84 allocs/op
+config=INTEL_ENABLED=false p50_ns=89031 p99_ns=368835 p50_us=89.03 p99_us=368.83 ns_per_op=105068.4 allocs_per_op=84.0
+config=advisor_over_UDS p50_ns=559603 p99_ns=1385817 p50_us=559.60 p99_us=1385.82 ns_per_op=580577.9 allocs_per_op=295.0
+config=advisor_over_TCP p50_ns=570333 p99_ns=1207067 p50_us=570.33 p99_us=1207.07 ns_per_op=558498.3 allocs_per_op=295.0
+config=python_down_breaker_open p50_ns=46470 p99_ns=210590 p50_us=46.47 p99_us=210.59 ns_per_op=58561.8 allocs_per_op=97.0

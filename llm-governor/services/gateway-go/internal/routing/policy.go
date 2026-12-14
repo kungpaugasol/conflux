@@ -18,17 +18,117 @@ const (
 	StrategyStatic             = "static"
 	StrategyCheapestEligible   = "cheapest_eligible"
 	StrategyFixedFallbackChain = "fixed_fallback_chain"
+	StrategyMLAssisted         = "ml_assisted"
+
+	// DefaultMLConfidenceThreshold is applied when a policy enables
+	// ml_assisted without an explicit threshold.
+	DefaultMLConfidenceThreshold = 0.5
+	// DefaultFeatureSchemaVersion is the features schema sent to Python.
+	DefaultFeatureSchemaVersion uint32 = 1
 )
 
 // PolicyConfig is the JSON routing policy document.
 type PolicyConfig struct {
-	Version              string              `json:"version"`
-	Strategy             string              `json:"strategy"`
-	StaticMap            map[string]string   `json:"static_map,omitempty"`
-	FallbackChain        []string            `json:"fallback_chain,omitempty"`
-	TenantAllowLists     map[string][]string `json:"tenant_allow_lists,omitempty"`
-	ContextWindows       map[string]int      `json:"context_windows,omitempty"`
-	DefaultContextWindow int                 `json:"default_context_window,omitempty"`
+	Version               string              `json:"version"`
+	Strategy              string              `json:"strategy"`
+	BaseStrategy          string              `json:"base_strategy,omitempty"`
+	StaticMap             map[string]string   `json:"static_map,omitempty"`
+	FallbackChain         []string            `json:"fallback_chain,omitempty"`
+	TenantAllowLists      map[string][]string `json:"tenant_allow_lists,omitempty"`
+	ContextWindows        map[string]int      `json:"context_windows,omitempty"`
+	DefaultContextWindow  int                 `json:"default_context_window,omitempty"`
+	MLEligible            []string            `json:"ml_eligible,omitempty"`
+	MLEligibleAll         bool                `json:"-"`
+	MLConfidenceThreshold float64             `json:"ml_confidence_threshold,omitempty"`
+	FeatureSchemaVersion  uint32              `json:"feature_schema_version,omitempty"`
+}
+
+// UnmarshalJSON accepts flexible ml_eligible shapes (boolean, model list,
+// provider/model map, or {"all":true,"models":[...]}) as well as threshold
+// aliases while keeping the canonical JSON fields.
+func (c *PolicyConfig) UnmarshalJSON(data []byte) error {
+	if c == nil {
+		return fmt.Errorf("routing: nil policy target")
+	}
+	var aux struct {
+		Version               string              `json:"version"`
+		Strategy              string              `json:"strategy"`
+		BaseStrategy          string              `json:"base_strategy"`
+		StaticMap             map[string]string   `json:"static_map"`
+		FallbackChain         []string            `json:"fallback_chain"`
+		TenantAllowLists      map[string][]string `json:"tenant_allow_lists"`
+		ContextWindows        map[string]int      `json:"context_windows"`
+		DefaultContextWindow  int                 `json:"default_context_window"`
+		MLEligible            json.RawMessage     `json:"ml_eligible"`
+		MLConfidenceThreshold *float64            `json:"ml_confidence_threshold"`
+		ConfidenceThreshold   *float64            `json:"confidence_threshold"`
+		MLThreshold           *float64            `json:"ml_threshold"`
+		Threshold             *float64            `json:"threshold"`
+		FeatureSchemaVersion  *uint32             `json:"feature_schema_version"`
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	*c = PolicyConfig{
+		Version: aux.Version, Strategy: aux.Strategy, BaseStrategy: aux.BaseStrategy,
+		StaticMap: aux.StaticMap, FallbackChain: aux.FallbackChain,
+		TenantAllowLists: aux.TenantAllowLists, ContextWindows: aux.ContextWindows,
+		DefaultContextWindow: aux.DefaultContextWindow,
+	}
+	all, models, err := parseMLEligible(aux.MLEligible)
+	if err != nil {
+		return err
+	}
+	c.MLEligibleAll = all
+	c.MLEligible = models
+	for _, candidate := range []*float64{aux.MLConfidenceThreshold, aux.ConfidenceThreshold, aux.MLThreshold, aux.Threshold} {
+		if candidate != nil {
+			c.MLConfidenceThreshold = *candidate
+			break
+		}
+	}
+	if aux.FeatureSchemaVersion != nil {
+		c.FeatureSchemaVersion = *aux.FeatureSchemaVersion
+	}
+	return nil
+}
+
+func parseMLEligible(raw json.RawMessage) (bool, []string, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return false, nil, nil
+	}
+	if trimmed == "true" || trimmed == "false" {
+		return trimmed == "true", nil, nil
+	}
+	var list []string
+	if err := json.Unmarshal(raw, &list); err == nil {
+		return false, list, nil
+	}
+	var flags map[string]bool
+	if err := json.Unmarshal(raw, &flags); err == nil {
+		for key, enabled := range flags {
+			if !enabled {
+				continue
+			}
+			if key == "all" {
+				return true, nil, nil
+			}
+			list = append(list, key)
+		}
+		sort.Strings(list)
+		return false, list, nil
+	}
+	var object struct {
+		All    bool     `json:"all"`
+		Models []string `json:"models"`
+		Routes []string `json:"routes"`
+	}
+	if err := json.Unmarshal(raw, &object); err == nil {
+		models := append(append([]string(nil), object.Models...), object.Routes...)
+		return object.All, models, nil
+	}
+	return false, nil, fmt.Errorf("routing: invalid ml_eligible value")
 }
 
 // Policy is an immutable validated routing policy.
@@ -39,21 +139,50 @@ type Policy struct {
 // NewPolicy validates and copies a PolicyConfig.
 func NewPolicy(cfg PolicyConfig) (*Policy, error) {
 	normalized := PolicyConfig{
-		Version:              strings.TrimSpace(cfg.Version),
-		Strategy:             strings.ToLower(strings.TrimSpace(cfg.Strategy)),
-		StaticMap:            make(map[string]string, len(cfg.StaticMap)),
-		FallbackChain:        make([]string, 0, len(cfg.FallbackChain)),
-		TenantAllowLists:     make(map[string][]string, len(cfg.TenantAllowLists)),
-		ContextWindows:       make(map[string]int, len(cfg.ContextWindows)),
-		DefaultContextWindow: cfg.DefaultContextWindow,
+		Version:               strings.TrimSpace(cfg.Version),
+		Strategy:              strings.ToLower(strings.TrimSpace(cfg.Strategy)),
+		BaseStrategy:          strings.ToLower(strings.TrimSpace(cfg.BaseStrategy)),
+		StaticMap:             make(map[string]string, len(cfg.StaticMap)),
+		FallbackChain:         make([]string, 0, len(cfg.FallbackChain)),
+		TenantAllowLists:      make(map[string][]string, len(cfg.TenantAllowLists)),
+		ContextWindows:        make(map[string]int, len(cfg.ContextWindows)),
+		DefaultContextWindow:  cfg.DefaultContextWindow,
+		MLEligibleAll:         cfg.MLEligibleAll,
+		MLConfidenceThreshold: cfg.MLConfidenceThreshold,
+		FeatureSchemaVersion:  cfg.FeatureSchemaVersion,
 	}
 	if normalized.Version == "" {
 		return nil, fmt.Errorf("routing: policy version must not be empty")
 	}
 	switch normalized.Strategy {
-	case StrategyStatic, StrategyCheapestEligible, StrategyFixedFallbackChain:
+	case StrategyStatic, StrategyCheapestEligible, StrategyFixedFallbackChain, StrategyMLAssisted:
 	default:
 		return nil, fmt.Errorf("routing: unknown strategy %q", normalized.Strategy)
+	}
+	if normalized.Strategy == StrategyMLAssisted {
+		if normalized.BaseStrategy == "" {
+			normalized.BaseStrategy = StrategyCheapestEligible
+		}
+		switch normalized.BaseStrategy {
+		case StrategyStatic, StrategyCheapestEligible, StrategyFixedFallbackChain:
+		default:
+			return nil, fmt.Errorf("routing: unknown base_strategy %q", normalized.BaseStrategy)
+		}
+	} else if normalized.BaseStrategy != "" {
+		switch normalized.BaseStrategy {
+		case StrategyStatic, StrategyCheapestEligible, StrategyFixedFallbackChain:
+		default:
+			return nil, fmt.Errorf("routing: unknown base_strategy %q", normalized.BaseStrategy)
+		}
+	}
+	if normalized.MLConfidenceThreshold == 0 {
+		normalized.MLConfidenceThreshold = DefaultMLConfidenceThreshold
+	}
+	if normalized.MLConfidenceThreshold < 0 || normalized.MLConfidenceThreshold > 1 || normalized.MLConfidenceThreshold != normalized.MLConfidenceThreshold {
+		return nil, fmt.Errorf("routing: ml_confidence_threshold must be in [0,1]")
+	}
+	if normalized.FeatureSchemaVersion == 0 {
+		normalized.FeatureSchemaVersion = DefaultFeatureSchemaVersion
 	}
 	for from, to := range cfg.StaticMap {
 		from = strings.TrimSpace(from)
@@ -70,8 +199,15 @@ func NewPolicy(cfg PolicyConfig) (*Policy, error) {
 		}
 		normalized.FallbackChain = append(normalized.FallbackChain, model)
 	}
-	if normalized.Strategy == StrategyFixedFallbackChain && len(normalized.FallbackChain) == 0 {
+	if (normalized.Strategy == StrategyFixedFallbackChain || normalized.BaseStrategy == StrategyFixedFallbackChain) && len(normalized.FallbackChain) == 0 {
 		return nil, fmt.Errorf("routing: fixed_fallback_chain strategy requires fallback_chain")
+	}
+	for _, entry := range cfg.MLEligible {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			return nil, fmt.Errorf("routing: ml_eligible entries must be non-empty")
+		}
+		normalized.MLEligible = append(normalized.MLEligible, entry)
 	}
 	for tenant, models := range cfg.TenantAllowLists {
 		tenant = strings.TrimSpace(tenant)
@@ -131,6 +267,7 @@ func (p *Policy) Config() PolicyConfig {
 	for k, v := range p.cfg.ContextWindows {
 		cfg.ContextWindows[k] = v
 	}
+	cfg.MLEligible = append([]string(nil), p.cfg.MLEligible...)
 	return cfg
 }
 
@@ -144,6 +281,47 @@ func (p *Policy) ContextWindow(model string) int {
 		return window
 	}
 	return p.cfg.DefaultContextWindow
+}
+
+// Strategy returns the normalized routing strategy.
+func (p *Policy) Strategy() string {
+	if p == nil {
+		return ""
+	}
+	return p.cfg.Strategy
+}
+
+// MLEligible reports whether a provider/model route is flagged ml_eligible.
+func (p *Policy) MLEligible(provider, model string) bool {
+	if p == nil {
+		return false
+	}
+	if p.cfg.MLEligibleAll {
+		return true
+	}
+	key := provider + "/" + model
+	for _, entry := range p.cfg.MLEligible {
+		if entry == "*" || entry == model || entry == key {
+			return true
+		}
+	}
+	return false
+}
+
+// MLConfidenceThreshold returns the policy threshold for accepting advisor picks.
+func (p *Policy) MLConfidenceThreshold() float64 {
+	if p == nil {
+		return DefaultMLConfidenceThreshold
+	}
+	return p.cfg.MLConfidenceThreshold
+}
+
+// FeatureSchemaVersion returns the configured features schema version.
+func (p *Policy) FeatureSchemaVersion() uint32 {
+	if p == nil || p.cfg.FeatureSchemaVersion == 0 {
+		return DefaultFeatureSchemaVersion
+	}
+	return p.cfg.FeatureSchemaVersion
 }
 
 // ParsePolicy decodes and validates a JSON routing policy document.

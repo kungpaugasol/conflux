@@ -7,11 +7,22 @@ services:
       - "8080:8080"
     environment:
       GATEWAY_ADDR: ":8080"
-      GATEWAY_INTELLIGENCE_GRPC_ADDR: "intelligence-python:50051"
       GATEWAY_SHUTDOWN_TIMEOUT: "10s"
+      INTEL_ENABLED: "true"
+      INTEL_ADDR: "unix:///run/intel/intel.sock"
+      INTEL_ROUTE_TIMEOUT: "20ms"
+      INTEL_EMBED_TIMEOUT: "100ms"
+      INTEL_MAX_INFLIGHT: "64"
+      CONFIG_TENANTS_PATH: "/config/tenants.json"
+      CONFIG_PRICING_PATH: "/config/pricing.json"
+      CONFIG_POLICY_PATH: "/config/policy.json"
+      GATEWAY_MODEL_MAP: '{"fast":"mock","cheap":"mock","big":"mock"}'
+    volumes:
+      - ./services/gateway-go/config:/config:ro
+      - intel-socket:/run/intel
     depends_on:
       intelligence-python:
-        condition: service_healthy
+        condition: service_started
     networks:
       - conflux
     healthcheck:
@@ -34,8 +45,14 @@ services:
       INTEL_HOST: 0.0.0.0
       INTEL_HTTP_PORT: "8081"
       INTEL_GRPC_PORT: "50051"
+      INTEL_GRPC_ADDR: "unix:///run/intel/intel.sock"
       INTEL_GRPC_WORKERS: "8"
       INTEL_GATEWAY_URL: http://gateway-go:8080
+      EMBED_BACKEND: "fake"
+      EMBED_DIM: "384"
+    command: ["sh", "-c", "umask 000; exec python -m app.entrypoint"]
+    volumes:
+      - intel-socket:/run/intel
     networks:
       - conflux
     healthcheck:
@@ -49,6 +66,9 @@ services:
       retries: 3
       start_period: 5s
     restart: unless-stopped
+
+volumes:
+  intel-socket:
 
 networks:
   conflux:

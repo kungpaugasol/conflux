@@ -1,0 +1,13 @@
+Phase 5 routing replay report
+fixture: internal/routing/testdata/replay_requests.json
+requests_per_scenario: 60
+modes: deterministic_router | ml_assisted+fake_grpc | ml_assisted+python_stopped
+governance_outcomes: identical across all 3 modes
+governance_probes: invalid_key=401 disallowed_model=403 over_budget=402(0 provider calls) rate_limit=429+Retry-After
+governance_probe_bodies_and_provider_calls: byte-identical across modes
+fixture_request_status_codes: identical across modes
+eligible_sets: identical across modes and matched fake gRPC candidate payloads
+static: requests=60 agreement=37/60 (0.6167) stopped_matches_deterministic=60/60 (1.0000) cost_delta_total_micro_usd=-110200 cost_delta_mean_micro_usd=-1836.6667 deterministic_cost=441400 ml_cost=331200 quality_proxy_delta_total=-5.9900 quality_proxy_delta_mean=-0.0998 deterministic_quality=43.3800 ml_quality=37.3900
+cheapest: requests=60 agreement=60/60 (1.0000) stopped_matches_deterministic=60/60 (1.0000) cost_delta_total_micro_usd=0 cost_delta_mean_micro_usd=0.0000 deterministic_cost=331200 ml_cost=331200 quality_proxy_delta_total=0.0000 quality_proxy_delta_mean=0.0000 deterministic_quality=37.3900 ml_quality=37.3900
+chain: requests=60 agreement=60/60 (1.0000) stopped_matches_deterministic=60/60 (1.0000) cost_delta_total_micro_usd=0 cost_delta_mean_micro_usd=0.0000 deterministic_cost=331200 ml_cost=331200 quality_proxy_delta_total=0.0000 quality_proxy_delta_mean=0.0000 deterministic_quality=37.3900 ml_quality=37.3900
+overall: requests=180 agreement=157/180 (0.8722) stopped_matches_deterministic=180/180 (1.0000) cost_delta_total_micro_usd=-110200 cost_delta_mean_micro_usd=-612.2222 deterministic_cost=1103800 ml_cost=993600 quality_proxy_delta_total=-5.9900 quality_proxy_delta_mean=-0.0333 deterministic_quality=118.1600 ml_quality=112.1700

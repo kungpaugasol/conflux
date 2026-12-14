@@ -13,18 +13,29 @@ import (
 
 // ReplayRequest is one recorded request in the replay fixture workload.
 type ReplayRequest struct {
-	Name                      string   `json:"name"`
-	TenantID                  string   `json:"tenant_id"`
-	Model                     string   `json:"model"`
-	MaxTokens                 int      `json:"max_tokens,omitempty"`
-	HasMaxTokens              bool     `json:"has_max_tokens,omitempty"`
-	MessageCount              int      `json:"message_count,omitempty"`
-	Stream                    bool     `json:"stream,omitempty"`
-	EstimatedPromptTokens     int      `json:"estimated_prompt_tokens"`
-	EstimatedCompletionTokens int      `json:"estimated_completion_tokens"`
-	AllowedModels             []string `json:"allowed_models,omitempty"`
-	OpenBreakers              []string `json:"open_breakers,omitempty"`
-	Tags                      []string `json:"tags,omitempty"`
+	Name                      string            `json:"name"`
+	TenantID                  string            `json:"tenant_id"`
+	Model                     string            `json:"model"`
+	MaxTokens                 int               `json:"max_tokens,omitempty"`
+	HasMaxTokens              bool              `json:"has_max_tokens,omitempty"`
+	MessageCount              int               `json:"message_count,omitempty"`
+	Stream                    bool              `json:"stream,omitempty"`
+	EstimatedPromptTokens     int               `json:"estimated_prompt_tokens"`
+	EstimatedCompletionTokens int               `json:"estimated_completion_tokens"`
+	AllowedModels             []string          `json:"allowed_models,omitempty"`
+	OpenBreakers              []string          `json:"open_breakers,omitempty"`
+	Tags                      []string          `json:"tags,omitempty"`
+	Features                  json.RawMessage   `json:"features,omitempty"`
+	CandidateSet              []ReplayCandidate `json:"candidate_set,omitempty"`
+	DeterministicChoice       *Decision         `json:"deterministic_choice,omitempty"`
+}
+
+// ReplayCandidate is one candidate in a recorded request's candidate_set.
+type ReplayCandidate struct {
+	Provider        string `json:"provider"`
+	Model           string `json:"model"`
+	EstCostMicroUSD int64  `json:"est_cost_micro_usd"`
+	ContextLimit    uint32 `json:"context_limit"`
 }
 
 // Meta converts a recorded request into routing metadata.

@@ -8,6 +8,9 @@ import (
 	"sync"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intake/metadata"
+	intelligencev1 "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/contracts"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/fallback"
+	commonv1 "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/pkg/contracts/common/commonv1"
 )
 
 // Candidate is one routable provider+model target. Prices are integer
@@ -19,6 +22,8 @@ type Candidate struct {
 	InputMicrosPerMillionTokens  int64  `json:"input_microdollars_per_million_tokens,omitempty"`
 	OutputMicrosPerMillionTokens int64  `json:"output_microdollars_per_million_tokens,omitempty"`
 	Open                         bool   `json:"open,omitempty"`
+	MLEligible                   bool   `json:"ml_eligible,omitempty"`
+	BudgetInfeasible             bool   `json:"-"`
 }
 
 // Candidates is the candidate set offered to the router.
@@ -33,11 +38,22 @@ type Fallback struct {
 // Decision is the deterministic routing result. It is stored in context for
 // audit/ledger consumers.
 type Decision struct {
-	Provider      string     `json:"provider"`
-	Model         string     `json:"model"`
-	Reason        string     `json:"reason"`
-	PolicyVersion string     `json:"policy_version"`
-	Fallbacks     []Fallback `json:"fallbacks,omitempty"`
+	Provider             string     `json:"provider"`
+	Model                string     `json:"model"`
+	Reason               string     `json:"reason"`
+	PolicyVersion        string     `json:"policy_version"`
+	Fallbacks            []Fallback `json:"fallbacks,omitempty"`
+	AdvisorUsed          bool       `json:"advisor_used"`
+	ModelVersion         string     `json:"model_version"`
+	FeatureSchemaVersion uint32     `json:"feature_schema_version"`
+	Confidence           float64    `json:"confidence"`
+	FallbackReason       string     `json:"fallback_reason"`
+}
+
+// Advisor is the advisory routing surface implemented by the intelligence
+// client. Errors must be treated as unavailable and gracefully fall back.
+type Advisor interface {
+	RecommendRoute(ctx context.Context, req *intelligencev1.RouteRequest) (*intelligencev1.RouteResponse, error)
 }
 
 // Router selects a model deterministically from candidates.
@@ -50,6 +66,9 @@ type Router interface {
 // produce identical decisions.
 type DeterministicRouter struct {
 	policy *Policy
+
+	advisorMu sync.RWMutex
+	advisor   Advisor
 }
 
 // NewRouter builds a deterministic router from a validated policy.
@@ -75,6 +94,34 @@ func (r *DeterministicRouter) PolicyVersion() string {
 		return ""
 	}
 	return r.policy.Version()
+}
+
+// Strategy returns the normalized routing strategy.
+func (r *DeterministicRouter) Strategy() string {
+	if r == nil || r.policy == nil {
+		return ""
+	}
+	return r.policy.Strategy()
+}
+
+// SetAdvisor attaches the advisory client used by the ml_assisted strategy.
+func (r *DeterministicRouter) SetAdvisor(advisor Advisor) {
+	if r == nil {
+		return
+	}
+	r.advisorMu.Lock()
+	r.advisor = advisor
+	r.advisorMu.Unlock()
+}
+
+func (r *DeterministicRouter) getAdvisor() Advisor {
+	if r == nil {
+		return nil
+	}
+	r.advisorMu.RLock()
+	advisor := r.advisor
+	r.advisorMu.RUnlock()
+	return advisor
 }
 
 // Policy returns the router's policy.
@@ -113,7 +160,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 	}
 
 	eligible := make([]Candidate, 0, len(sorted))
-	byModel := make(map[string]Candidate, len(sorted))
+	seen := make(map[string]bool, len(sorted))
 	openCount := 0
 	filteredReasons := 0
 	for _, candidate := range sorted {
@@ -121,7 +168,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 			filteredReasons++
 			continue
 		}
-		if _, exists := byModel[candidate.Model]; exists {
+		if seen[candidate.Model] {
 			continue
 		}
 		if candidate.Open {
@@ -142,7 +189,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 			continue
 		}
 		eligible = append(eligible, candidate)
-		byModel[candidate.Model] = candidate
+		seen[candidate.Model] = true
 	}
 	if len(eligible) == 0 {
 		reason := "no_eligible_candidates"
@@ -152,9 +199,35 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		return Decision{}, &NoRouteError{Reason: reason}
 	}
 
+	working := eligible
+	budgetFeasible := true
+	if cfg.Strategy == StrategyMLAssisted {
+		feasible := make([]Candidate, 0, len(eligible))
+		for _, candidate := range eligible {
+			if !candidate.BudgetInfeasible {
+				feasible = append(feasible, candidate)
+			}
+		}
+		if len(feasible) > 0 {
+			working = feasible
+		} else {
+			budgetFeasible = false
+		}
+	}
+
+	byModel := make(map[string]Candidate, len(working))
+	for _, candidate := range working {
+		byModel[candidate.Model] = candidate
+	}
+
+	strategy := cfg.Strategy
+	if strategy == StrategyMLAssisted {
+		strategy = cfg.BaseStrategy
+	}
+
 	var primary Candidate
 	reason := ""
-	switch cfg.Strategy {
+	switch strategy {
 	case StrategyStatic:
 		target := meta.Model
 		if mapped, ok := cfg.StaticMap[meta.Model]; ok {
@@ -181,12 +254,68 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		}
 		reason = "fixed_fallback_chain"
 	case StrategyCheapestEligible:
-		primary = cheapest(eligible, meta)
+		primary = cheapest(working, meta)
 		reason = "cheapest_eligible"
 	default:
 		return Decision{}, &NoRouteError{Reason: "unknown_strategy"}
 	}
 
+	decision := buildDecision(cfg, working, primary, reason, meta, strategy == StrategyCheapestEligible)
+	if cfg.Strategy != StrategyMLAssisted {
+		return decision, nil
+	}
+	decision.FeatureSchemaVersion = r.policy.FeatureSchemaVersion()
+
+	advisorCandidates := make([]Candidate, 0, len(working))
+	if budgetFeasible {
+		for _, candidate := range working {
+			if r.policy.MLEligible(candidate.Provider, candidate.Model) || candidate.MLEligible {
+				advisorCandidates = append(advisorCandidates, candidate)
+			}
+		}
+	}
+	if len(advisorCandidates) == 0 {
+		decision.FallbackReason = "no_ml_eligible_candidates"
+		return decision, nil
+	}
+	advisor := r.getAdvisor()
+	if advisor == nil {
+		decision.FallbackReason = "disabled"
+		return decision, nil
+	}
+
+	req := buildRouteRequest(r.policy, meta, advisorCandidates)
+	resp, err := advisor.RecommendRoute(ctx, req)
+	if err != nil {
+		fallbackReason := fallback.Reason(err)
+		if fallbackReason == "" {
+			fallbackReason = "unavailable"
+		}
+		decision.FallbackReason = fallbackReason
+		return decision, nil
+	}
+	if err := intelligencev1.ValidateRouteResponse(req, resp); err != nil {
+		decision.FallbackReason = "invalid_response"
+		return decision, nil
+	}
+	top := resp.GetRecommendations()[0]
+	decision.ModelVersion = modelVersionString(resp.GetModelVersion())
+	decision.FeatureSchemaVersion = resp.GetFeatureSchemaVersion()
+	decision.Confidence = top.GetConfidence()
+	if decision.Confidence < r.policy.MLConfidenceThreshold() {
+		decision.FallbackReason = "below_threshold"
+		return decision, nil
+	}
+	chosen := advisorCandidates[int(top.GetCandidateIndex())]
+	decision = buildDecision(cfg, working, chosen, "ml_assisted", meta, strategy == StrategyCheapestEligible)
+	decision.AdvisorUsed = true
+	decision.ModelVersion = modelVersionString(resp.GetModelVersion())
+	decision.FeatureSchemaVersion = resp.GetFeatureSchemaVersion()
+	decision.Confidence = top.GetConfidence()
+	return decision, nil
+}
+
+func buildDecision(cfg PolicyConfig, eligible []Candidate, primary Candidate, reason string, meta metadata.RequestMeta, byCost bool) Decision {
 	remaining := make([]Candidate, 0, len(eligible)-1)
 	for _, candidate := range eligible {
 		if candidate.Model == primary.Model && candidate.Provider == primary.Provider {
@@ -194,7 +323,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		}
 		remaining = append(remaining, candidate)
 	}
-	ordered := orderFallbacks(cfg, remaining, meta, cfg.Strategy == StrategyCheapestEligible)
+	ordered := orderFallbacks(cfg, remaining, meta, byCost)
 	var fallbacks []Fallback
 	for _, candidate := range ordered {
 		fallbacks = append(fallbacks, Fallback{Provider: candidate.Provider, Model: candidate.Model})
@@ -205,7 +334,81 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		Reason:        reason,
 		PolicyVersion: cfg.Version,
 		Fallbacks:     fallbacks,
-	}, nil
+	}
+}
+
+func buildRouteRequest(policy *Policy, meta metadata.RequestMeta, candidates []Candidate) *intelligencev1.RouteRequest {
+	prompt := clampUint32(meta.EstimatedPromptTokens)
+	completion := clampUint32(meta.EstimatedCompletionTokens)
+	features := &intelligencev1.Features{
+		FeatureSchemaVersion:       policy.FeatureSchemaVersion(),
+		PromptTokensLowerBound:     prompt,
+		PromptTokensUpperBound:     prompt,
+		CompletionTokensLowerBound: completion,
+		CompletionTokensUpperBound: completion,
+		MessageCount:               clampUint32(meta.MessageCount),
+		LengthBucket:               lengthBucket(prompt, completion),
+		TenantTags:                 append([]string(nil), meta.Tags...),
+	}
+	protoCandidates := make([]*intelligencev1.Candidate, 0, len(candidates))
+	for _, candidate := range candidates {
+		contextLimit := candidate.ContextWindow
+		if contextLimit == 0 && policy != nil {
+			contextLimit = policy.ContextWindow(candidate.Model)
+		}
+		protoCandidates = append(protoCandidates, &intelligencev1.Candidate{
+			Provider:        candidate.Provider,
+			Model:           candidate.Model,
+			EstCostMicroUsd: routeCost(candidate, meta),
+			ContextLimit:    clampUint32(contextLimit),
+		})
+	}
+	return &intelligencev1.RouteRequest{
+		Ctx: &commonv1.CorrelationContext{
+			RequestId: meta.RequestID,
+			TenantId:  meta.TenantID,
+		},
+		Features:      features,
+		Candidates:    protoCandidates,
+		PolicyVersion: policy.Version(),
+	}
+}
+
+func modelVersionString(mv *commonv1.ModelVersion) string {
+	if mv == nil {
+		return ""
+	}
+	if mv.GetName() == "" {
+		return mv.GetVersion()
+	}
+	if mv.GetVersion() == "" {
+		return mv.GetName()
+	}
+	return mv.GetName() + "/" + mv.GetVersion()
+}
+
+func clampUint32(value int) uint32 {
+	if value <= 0 {
+		return 0
+	}
+	if uint64(value) > uint64(math.MaxUint32) {
+		return math.MaxUint32
+	}
+	return uint32(value)
+}
+
+func lengthBucket(prompt, completion uint32) intelligencev1.LengthBucket {
+	total := uint64(prompt) + uint64(completion)
+	switch {
+	case total >= 32768:
+		return intelligencev1.LengthBucket_LENGTH_BUCKET_EXTENDED
+	case total >= 8192:
+		return intelligencev1.LengthBucket_LENGTH_BUCKET_LONG
+	case total >= 1024:
+		return intelligencev1.LengthBucket_LENGTH_BUCKET_MEDIUM
+	default:
+		return intelligencev1.LengthBucket_LENGTH_BUCKET_SHORT
+	}
 }
 
 func tenantAllows(meta metadata.RequestMeta, cfg PolicyConfig, model string) bool {

@@ -19,7 +19,7 @@ PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
 PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
 GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
 
-.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check bench fmt up down
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check replay bench bench-phase5 fmt up down
 
 help:
 	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
@@ -73,7 +73,7 @@ lint:
 	cd $(PY_DIR) && uv run --extra dev ruff check .
 
 go-check:
-	cd $(GO_DIR) && go vet ./... && go build ./... && go test ./...
+	cd $(GO_DIR) && go vet ./... && go build ./... && go test -race ./...
 
 py-check: proto-py
 	cd $(PY_DIR) && uv run --extra dev ruff check . && uv run --extra dev pytest -q
@@ -81,8 +81,14 @@ py-check: proto-py
 # Acceptance gate: must pass before any change is dispatched.
 check: proto-check go-check py-check
 
+replay:
+	cd $(GO_DIR) && go test -race -run '^TestReplay$$' -count=1 -v ./internal/routing
+
 bench:
 	cd $(GO_DIR) && go test -run '^$$' -bench=. -benchmem -count=1 ./internal/api/handlers | tee ../../benchmarks/baseline/phase3.txt
+
+bench-phase5:
+	cd $(GO_DIR) && WRITE_PHASE5_BENCH=1 go test -run '^TestPhase5OverheadReport$$' -count=1 -v ./internal/routing
 
 fmt:
 	cd $(GO_DIR) && gofmt -w .
