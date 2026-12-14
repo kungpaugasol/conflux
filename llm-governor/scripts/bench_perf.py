@@ -1858,10 +1858,8 @@ def regenerate_results(results_dir: Path, args):
             continue
         env = data.get("environment") or {}
         runs = data.get("runs") or []
-        summary = summarize_cell(cfg, wl, data.get("target_rps"), runs, env)
-        refreshed = dict(data)
-        refreshed["summary"] = summary
-        refreshed.setdefault("config_env_preset", CONFIG_ENV_PRESETS.get(cfg, {}))
+        refreshed = summarize_cell(cfg, wl, data.get("target_rps"), runs, env)
+        refreshed.setdefault("config_env_preset", data.get("config_env_preset") or CONFIG_ENV_PRESETS.get(cfg, {}))
         cells.setdefault(cfg, {}).setdefault(wl, []).append(refreshed)
     if not cells:
         raise RuntimeError(f"no cell JSON found in {results_dir}")
