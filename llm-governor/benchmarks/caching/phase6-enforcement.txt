@@ -1,0 +1,8 @@
+Phase 6 enforcement benchmark
+host_cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+backend: redis 7.4.2-alpine (real Lua EVAL, single round trip per operation)
+workload: Reserve(1000 micros) + Settle(1000 micros), tenant=t1
+iterations: warmup=50 measured=1000
+config=redis_reserve_settle p50_ns=499013 p99_ns=933911 p50_us=499.01 p99_us=933.91 iterations=1000
+config=redis_reserve p50_ns=255119 p99_ns=474640 p50_us=255.12 p99_us=474.64
+config=redis_settle p50_ns=242518 p99_ns=487479 p50_us=242.52 p99_us=487.48

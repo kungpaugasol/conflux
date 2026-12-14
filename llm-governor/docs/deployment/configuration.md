@@ -28,6 +28,23 @@ An empty (`""`) value is treated as unset, so the default applies.
 | `GATEWAY_INTELLIGENCE_GRPC_ADDR` | string `host:port` | `localhost:50051` | no | Upstream intelligence gRPC target. |
 | `GATEWAY_SHUTDOWN_TIMEOUT` | Go duration | `10s` | no | Graceful shutdown deadline; must be positive. |
 
+## Gateway enforcement stores (`BUDGET_*` / `RATELIMIT_*`)
+
+| Key | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `BUDGET_STORE` | enum | `memory` | no | Budget store backend: `memory` or `redis`. Redis errors fail closed with HTTP 503 `budget_unavailable`. |
+| `BUDGET_REDIS_ADDR` | string | `localhost:6379` | no | Redis address for budget reservations when `BUDGET_STORE=redis`. |
+| `BUDGET_KEY_PREFIX` | string | `conflux:budget:` | no | Redis key namespace prefix for budget state. |
+| `BUDGET_OP_TIMEOUT` | Go duration | `50ms` | no | Per-operation Redis deadline; must be positive. |
+| `BUDGET_RESERVATION_TTL` | Go duration | `5m` | no | Reservation record TTL; expired reservations are reclaimed by the sweeper. |
+| `BUDGET_SWEEP_INTERVAL` | Go duration | `30s` | no | Background expired-reservation sweeper interval. |
+| `BUDGET_POOL_SIZE` | int | `16` | no | Budget Redis connection pool size bound. |
+| `RATELIMIT_STORE` | enum | `memory` | no | Rate-limit backend: `memory` or `redis`. Redis errors fall back to local per-node limits. |
+| `RATELIMIT_REDIS_ADDR` | string | `localhost:6379` | no | Redis address for token buckets when `RATELIMIT_STORE=redis`. |
+| `RATELIMIT_KEY_PREFIX` | string | `conflux:ratelimit:` | no | Redis key namespace prefix for token buckets. |
+| `RATELIMIT_OP_TIMEOUT` | Go duration | `50ms` | no | Per-operation Redis deadline; must be positive. |
+| `RATELIMIT_POOL_SIZE` | int | `16` | no | Rate-limit Redis connection pool size bound. |
+
 ## Gateway advisory intelligence client (`INTEL_*`)
 
 | Key | Type | Default | Required | Description |

@@ -267,6 +267,12 @@ func New(opts Options) (*Pipeline, error) {
 	if opts.Cache != nil {
 		closers = append(closers, opts.Cache)
 	}
+	if c, ok := opts.Budgets.(io.Closer); ok {
+		closers = append(closers, c)
+	}
+	if c, ok := opts.RateLimiter.(io.Closer); ok {
+		closers = append(closers, c)
+	}
 	return &Pipeline{
 		tenants:     opts.Tenants,
 		rateLimiter: opts.RateLimiter,
@@ -331,12 +337,41 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 			TokensPerMinute:   tenant.RateLimit.TokensPerMinute,
 		}
 	}
-	budgetStore, err := budgets.NewMemoryStore(budgetLimits)
+	enforcementCfg, err := config.LoadEnforcement()
 	if err != nil {
 		return nil, err
 	}
-	limiter, err := enforcement.NewMemoryRateLimiter(rateLimits)
+	var budgetStore budgets.BudgetStore
+	if enforcementCfg.BudgetStore == "redis" {
+		budgetStore, err = budgets.NewRedisBudgetStore(budgetLimits, budgets.RedisBudgetOptions{
+			Addr:            enforcementCfg.BudgetRedisAddr,
+			KeyPrefix:       enforcementCfg.BudgetKeyPrefix,
+			OpTimeout:       enforcementCfg.BudgetOpTimeout,
+			PoolSize:        enforcementCfg.BudgetPoolSize,
+			ReservationTTL:  enforcementCfg.BudgetReservationTTL,
+			SweeperInterval: enforcementCfg.BudgetSweepInterval,
+		})
+	} else {
+		budgetStore, err = budgets.NewMemoryStore(budgetLimits)
+	}
 	if err != nil {
+		return nil, err
+	}
+	var limiter enforcement.RateLimiter
+	if enforcementCfg.RateLimitStore == "redis" {
+		limiter, err = enforcement.NewRedisRateLimiter(rateLimits, enforcement.RedisRateLimiterOptions{
+			Addr:      enforcementCfg.RateLimitRedisAddr,
+			KeyPrefix: enforcementCfg.RateLimitKeyPrefix,
+			OpTimeout: enforcementCfg.RateLimitOpTimeout,
+			PoolSize:  enforcementCfg.RateLimitPoolSize,
+		})
+	} else {
+		limiter, err = enforcement.NewMemoryRateLimiter(rateLimits)
+	}
+	if err != nil {
+		if closer, ok := budgetStore.(io.Closer); ok {
+			_ = closer.Close()
+		}
 		return nil, err
 	}
 	breaker, err := enforcement.NewMemoryBreaker(enforcement.BreakerConfig{})
@@ -1048,13 +1083,14 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 			if a.p.breaker != nil {
 				a.p.breaker.Record(fallback.Provider, fallback.Model, enforcement.BreakerOutcome{Err: context.Canceled})
 			}
+			wrapped := stageError("retry_reserve", reserveErr)
 			a.p.emit(PolicyDecision{
 				Stage: "reserve_budget", Allowed: false, RequestID: a.meta.RequestID,
 				TenantID: a.identity.TenantID, KeyID: a.identity.KeyID,
 				Provider: fallback.Provider, Model: fallback.Model,
-				EstimatedCostMicros: cost, ErrorCode: "budget_exceeded", Reason: "retry_reserve_failed",
+				EstimatedCostMicros: cost, ErrorCode: wrapped.Code(), Reason: "retry_reserve_failed",
 			})
-			return nil, false, stageError("retry_reserve", reserveErr)
+			return nil, false, wrapped
 		}
 		a.p.emit(PolicyDecision{
 			Stage: "reserve_budget", Allowed: true, RequestID: a.meta.RequestID,

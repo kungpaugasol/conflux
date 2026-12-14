@@ -56,6 +56,7 @@ type Config struct {
 	Providers            map[string]ProviderConfig
 	ModelMap             map[string]string
 	Cache                CacheConfig
+	Enforcement          EnforcementConfig
 }
 
 // Load reads configuration from the environment, applying defaults and
@@ -142,6 +143,10 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.Cache, err = LoadCache()
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Enforcement, err = LoadEnforcement()
 	if err != nil {
 		return Config{}, err
 	}
