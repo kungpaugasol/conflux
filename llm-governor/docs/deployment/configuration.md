@@ -45,6 +45,26 @@ An empty (`""`) value is treated as unset, so the default applies.
 | `RATELIMIT_OP_TIMEOUT` | Go duration | `50ms` | no | Per-operation Redis deadline; must be positive. |
 | `RATELIMIT_POOL_SIZE` | int | `16` | no | Rate-limit Redis connection pool size bound. |
 
+## Gateway semantic cache (`SEMANTIC_*`)
+
+Semantic cache is opt-in per tenant (`cache_semantic_enabled` or nested
+`cache.semantic.enabled`, default `false`). The global switch must also be on.
+Migrations are plain SQL in `database/migrations`, applied by the minimal Go
+runner `go run ./cmd/migrate -dsn "$SEMANTIC_POSTGRES_DSN" -dir database/migrations`
+(idempotent via `schema_migrations`). In Compose the fresh Postgres volume also
+applies the migrations directory at initdb time.
+
+| Key | Type | Default | Required | Description |
+|---|---|---|---|---|
+| `SEMANTIC_ENABLED` | bool | `false` | no | Enables the semantic cache runtime. |
+| `SEMANTIC_POSTGRES_DSN` | string (DSN) | none | when enabled | Postgres/pgvector DSN. Gateway starts without Postgres; lookups degrade to misses. |
+| `SEMANTIC_THRESHOLD` | float | `0.95` | no | Default cosine similarity threshold in `(0,1]`. Per-tenant override: `cache_semantic_threshold` / `cache.semantic.threshold`. |
+| `SEMANTIC_EMBED_TIMEOUT` | Go duration | `23ms` | no | Per-call embed deadline (`Embed` RPC); derived from Phase 5 real UDS p99 22.5327ms rounded up, capped at 25ms. |
+| `SEMANTIC_SEARCH_TIMEOUT` | Go duration | `50ms` | no | Postgres vector-search deadline. |
+| `SEMANTIC_POPULATE_QUEUE` | int | `256` | no | Bounded async populate queue capacity. |
+| `SEMANTIC_POPULATE_WORKERS` | int | `2` | no | Async populate worker count. |
+| `SEMANTIC_POOL_SIZE` | int | `8` | no | pgx pool size bound. |
+
 ## Gateway advisory intelligence client (`INTEL_*`)
 
 | Key | Type | Default | Required | Description |

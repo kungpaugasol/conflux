@@ -1,0 +1,808 @@
+{
+  "version": "semantic-recall-v1",
+  "description": "Synthetic paraphrase pairs and negative queries for Phase 6 HNSW recall evaluation. Lexical overlap is intentional; evaluation uses a deterministic local bag-of-words embedding.",
+  "pairs": [
+    {
+      "id": "p001",
+      "base": "How do I reset the billing password for account 001",
+      "paraphrase": "How can I reset the billing password for account 001"
+    },
+    {
+      "id": "p002",
+      "base": "Please explain the invoice configuration for project 002",
+      "paraphrase": "Please explain how the invoice configuration works for project 002"
+    },
+    {
+      "id": "p003",
+      "base": "Show me the dashboard status report for cluster 003",
+      "paraphrase": "Show me the status report for the dashboard cluster 003"
+    },
+    {
+      "id": "p004",
+      "base": "Why is the analytics request failing in environment 004",
+      "paraphrase": "Why does the analytics request fail in environment 004"
+    },
+    {
+      "id": "p005",
+      "base": "Summarize the deployment metrics for service 005",
+      "paraphrase": "Summarize the metrics of the deployment service 005"
+    },
+    {
+      "id": "p006",
+      "base": "Create a new container policy for tenant 006",
+      "paraphrase": "Create a new policy for container tenant 006"
+    },
+    {
+      "id": "p007",
+      "base": "Update the database settings for workspace 007",
+      "paraphrase": "Update settings for the database workspace 007"
+    },
+    {
+      "id": "p008",
+      "base": "List all gateway events from yesterday for user 008",
+      "paraphrase": "List every gateway event from yesterday for user 008"
+    },
+    {
+      "id": "p009",
+      "base": "Describe how the routing cache works in module 009",
+      "paraphrase": "Describe how the routing cache works inside module 009"
+    },
+    {
+      "id": "p010",
+      "base": "Find the embedding error caused by worker 010",
+      "paraphrase": "Find which worker 010 caused the embedding error"
+    },
+    {
+      "id": "p011",
+      "base": "Compare the cache latency across nodes in zone 011",
+      "paraphrase": "Compare latency of the cache across zone 011 nodes"
+    },
+    {
+      "id": "p012",
+      "base": "Disable the budget feature flag for customer 012",
+      "paraphrase": "Disable feature flag for the budget customer 012"
+    },
+    {
+      "id": "p013",
+      "base": "Explain the rate limit migration plan for team 013",
+      "paraphrase": "Explain the plan to migrate rate limit for team 013"
+    },
+    {
+      "id": "p014",
+      "base": "Tune the tenant timeout value for gateway 014",
+      "paraphrase": "Tune the timeout value of tenant for gateway 014"
+    },
+    {
+      "id": "p015",
+      "base": "Review the policy audit log for date 015",
+      "paraphrase": "Review audit log entries for policy on date 015"
+    },
+    {
+      "id": "p016",
+      "base": "Generate a audit summary for quarter 016",
+      "paraphrase": "Generate the summary of audit for quarter 016"
+    },
+    {
+      "id": "p017",
+      "base": "How do I reset the telemetry password for account 017",
+      "paraphrase": "How can I reset the telemetry password for account 017"
+    },
+    {
+      "id": "p018",
+      "base": "Please explain the provider configuration for project 018",
+      "paraphrase": "Please explain how the provider configuration works for project 018"
+    },
+    {
+      "id": "p019",
+      "base": "Show me the fallback status report for cluster 019",
+      "paraphrase": "Show me the status report for the fallback cluster 019"
+    },
+    {
+      "id": "p020",
+      "base": "Why is the streaming request failing in environment 020",
+      "paraphrase": "Why does the streaming request fail in environment 020"
+    },
+    {
+      "id": "p021",
+      "base": "Summarize the metrics metrics for service 021",
+      "paraphrase": "Summarize the metrics of the metrics service 021"
+    },
+    {
+      "id": "p022",
+      "base": "Create a new latency policy for tenant 022",
+      "paraphrase": "Create a new policy for latency tenant 022"
+    },
+    {
+      "id": "p023",
+      "base": "Update the throughput settings for workspace 023",
+      "paraphrase": "Update settings for the throughput workspace 023"
+    },
+    {
+      "id": "p024",
+      "base": "List all session events from yesterday for user 024",
+      "paraphrase": "List every session event from yesterday for user 024"
+    },
+    {
+      "id": "p025",
+      "base": "Describe how the token cache works in module 025",
+      "paraphrase": "Describe how the token cache works inside module 025"
+    },
+    {
+      "id": "p026",
+      "base": "Find the secret error caused by worker 026",
+      "paraphrase": "Find which worker 026 caused the secret error"
+    },
+    {
+      "id": "p027",
+      "base": "Compare the webhook latency across nodes in zone 027",
+      "paraphrase": "Compare latency of the webhook across zone 027 nodes"
+    },
+    {
+      "id": "p028",
+      "base": "Disable the queue feature flag for customer 028",
+      "paraphrase": "Disable feature flag for the queue customer 028"
+    },
+    {
+      "id": "p029",
+      "base": "Explain the worker migration plan for team 029",
+      "paraphrase": "Explain the plan to migrate worker for team 029"
+    },
+    {
+      "id": "p030",
+      "base": "Tune the schema timeout value for gateway 030",
+      "paraphrase": "Tune the timeout value of schema for gateway 030"
+    },
+    {
+      "id": "p031",
+      "base": "Review the migration audit log for date 031",
+      "paraphrase": "Review audit log entries for migration on date 031"
+    },
+    {
+      "id": "p032",
+      "base": "Generate a protobuf summary for quarter 032",
+      "paraphrase": "Generate the summary of protobuf for quarter 032"
+    },
+    {
+      "id": "p033",
+      "base": "How do I reset the grpc password for account 033",
+      "paraphrase": "How can I reset the grpc password for account 033"
+    },
+    {
+      "id": "p034",
+      "base": "Please explain the socket configuration for project 034",
+      "paraphrase": "Please explain how the socket configuration works for project 034"
+    },
+    {
+      "id": "p035",
+      "base": "Show me the healthcheck status report for cluster 035",
+      "paraphrase": "Show me the status report for the healthcheck cluster 035"
+    },
+    {
+      "id": "p036",
+      "base": "Why is the timeout request failing in environment 036",
+      "paraphrase": "Why does the timeout request fail in environment 036"
+    },
+    {
+      "id": "p037",
+      "base": "Summarize the retry metrics for service 037",
+      "paraphrase": "Summarize the metrics of the retry service 037"
+    },
+    {
+      "id": "p038",
+      "base": "Create a new breaker policy for tenant 038",
+      "paraphrase": "Create a new policy for breaker tenant 038"
+    },
+    {
+      "id": "p039",
+      "base": "Update the quota settings for workspace 039",
+      "paraphrase": "Update settings for the quota workspace 039"
+    },
+    {
+      "id": "p040",
+      "base": "List all reservation events from yesterday for user 040",
+      "paraphrase": "List every reservation event from yesterday for user 040"
+    },
+    {
+      "id": "p041",
+      "base": "Describe how the account cache works in module 041",
+      "paraphrase": "Describe how the account cache works inside module 041"
+    },
+    {
+      "id": "p042",
+      "base": "Find the profile error caused by worker 042",
+      "paraphrase": "Find which worker 042 caused the profile error"
+    },
+    {
+      "id": "p043",
+      "base": "Compare the notification latency across nodes in zone 043",
+      "paraphrase": "Compare latency of the notification across zone 043 nodes"
+    },
+    {
+      "id": "p044",
+      "base": "Disable the subscription feature flag for customer 044",
+      "paraphrase": "Disable feature flag for the subscription customer 044"
+    },
+    {
+      "id": "p045",
+      "base": "Explain the payment migration plan for team 045",
+      "paraphrase": "Explain the plan to migrate payment for team 045"
+    },
+    {
+      "id": "p046",
+      "base": "Tune the refund timeout value for gateway 046",
+      "paraphrase": "Tune the timeout value of refund for gateway 046"
+    },
+    {
+      "id": "p047",
+      "base": "Review the shipping audit log for date 047",
+      "paraphrase": "Review audit log entries for shipping on date 047"
+    },
+    {
+      "id": "p048",
+      "base": "Generate a warehouse summary for quarter 048",
+      "paraphrase": "Generate the summary of warehouse for quarter 048"
+    },
+    {
+      "id": "p049",
+      "base": "How do I reset the inventory password for account 049",
+      "paraphrase": "How can I reset the inventory password for account 049"
+    },
+    {
+      "id": "p050",
+      "base": "Please explain the order configuration for project 050",
+      "paraphrase": "Please explain how the order configuration works for project 050"
+    },
+    {
+      "id": "p051",
+      "base": "Show me the catalog status report for cluster 051",
+      "paraphrase": "Show me the status report for the catalog cluster 051"
+    },
+    {
+      "id": "p052",
+      "base": "Why is the search request failing in environment 052",
+      "paraphrase": "Why does the search request fail in environment 052"
+    },
+    {
+      "id": "p053",
+      "base": "Summarize the filter metrics for service 053",
+      "paraphrase": "Summarize the metrics of the filter service 053"
+    },
+    {
+      "id": "p054",
+      "base": "Create a new sort policy for tenant 054",
+      "paraphrase": "Create a new policy for sort tenant 054"
+    },
+    {
+      "id": "p055",
+      "base": "Update the pagination settings for workspace 055",
+      "paraphrase": "Update settings for the pagination workspace 055"
+    },
+    {
+      "id": "p056",
+      "base": "List all export events from yesterday for user 056",
+      "paraphrase": "List every export event from yesterday for user 056"
+    },
+    {
+      "id": "p057",
+      "base": "Describe how the import cache works in module 057",
+      "paraphrase": "Describe how the import cache works inside module 057"
+    },
+    {
+      "id": "p058",
+      "base": "Find the report error caused by worker 058",
+      "paraphrase": "Find which worker 058 caused the report error"
+    },
+    {
+      "id": "p059",
+      "base": "Compare the scheduler latency across nodes in zone 059",
+      "paraphrase": "Compare latency of the scheduler across zone 059 nodes"
+    },
+    {
+      "id": "p060",
+      "base": "Disable the calendar feature flag for customer 060",
+      "paraphrase": "Disable feature flag for the calendar customer 060"
+    },
+    {
+      "id": "p061",
+      "base": "Explain the meeting migration plan for team 061",
+      "paraphrase": "Explain the plan to migrate meeting for team 061"
+    },
+    {
+      "id": "p062",
+      "base": "Tune the project timeout value for gateway 062",
+      "paraphrase": "Tune the timeout value of project for gateway 062"
+    },
+    {
+      "id": "p063",
+      "base": "Review the milestone audit log for date 063",
+      "paraphrase": "Review audit log entries for milestone on date 063"
+    },
+    {
+      "id": "p064",
+      "base": "Generate a task summary for quarter 064",
+      "paraphrase": "Generate the summary of task for quarter 064"
+    },
+    {
+      "id": "p065",
+      "base": "How do I reset the issue password for account 065",
+      "paraphrase": "How can I reset the issue password for account 065"
+    },
+    {
+      "id": "p066",
+      "base": "Please explain the comment configuration for project 066",
+      "paraphrase": "Please explain how the comment configuration works for project 066"
+    },
+    {
+      "id": "p067",
+      "base": "Show me the attachment status report for cluster 067",
+      "paraphrase": "Show me the status report for the attachment cluster 067"
+    },
+    {
+      "id": "p068",
+      "base": "Why is the version request failing in environment 068",
+      "paraphrase": "Why does the version request fail in environment 068"
+    },
+    {
+      "id": "p069",
+      "base": "Summarize the branch metrics for service 069",
+      "paraphrase": "Summarize the metrics of the branch service 069"
+    },
+    {
+      "id": "p070",
+      "base": "Create a new release policy for tenant 070",
+      "paraphrase": "Create a new policy for release tenant 070"
+    },
+    {
+      "id": "p071",
+      "base": "Update the pipeline settings for workspace 071",
+      "paraphrase": "Update settings for the pipeline workspace 071"
+    },
+    {
+      "id": "p072",
+      "base": "List all build events from yesterday for user 072",
+      "paraphrase": "List every build event from yesterday for user 072"
+    },
+    {
+      "id": "p073",
+      "base": "Describe how the artifact cache works in module 073",
+      "paraphrase": "Describe how the artifact cache works inside module 073"
+    },
+    {
+      "id": "p074",
+      "base": "Find the test error caused by worker 074",
+      "paraphrase": "Find which worker 074 caused the test error"
+    },
+    {
+      "id": "p075",
+      "base": "Compare the coverage latency across nodes in zone 075",
+      "paraphrase": "Compare latency of the coverage across zone 075 nodes"
+    },
+    {
+      "id": "p076",
+      "base": "Disable the lint feature flag for customer 076",
+      "paraphrase": "Disable feature flag for the lint customer 076"
+    },
+    {
+      "id": "p077",
+      "base": "Explain the format migration plan for team 077",
+      "paraphrase": "Explain the plan to migrate format for team 077"
+    },
+    {
+      "id": "p078",
+      "base": "Tune the review timeout value for gateway 078",
+      "paraphrase": "Tune the timeout value of review for gateway 078"
+    },
+    {
+      "id": "p079",
+      "base": "Review the merge audit log for date 079",
+      "paraphrase": "Review audit log entries for merge on date 079"
+    },
+    {
+      "id": "p080",
+      "base": "Generate a rollback summary for quarter 080",
+      "paraphrase": "Generate the summary of rollback for quarter 080"
+    },
+    {
+      "id": "p081",
+      "base": "How do I reset the backup password for account 081",
+      "paraphrase": "How can I reset the backup password for account 081"
+    },
+    {
+      "id": "p082",
+      "base": "Please explain the restore configuration for project 082",
+      "paraphrase": "Please explain how the restore configuration works for project 082"
+    },
+    {
+      "id": "p083",
+      "base": "Show me the snapshot status report for cluster 083",
+      "paraphrase": "Show me the status report for the snapshot cluster 083"
+    },
+    {
+      "id": "p084",
+      "base": "Why is the cluster request failing in environment 084",
+      "paraphrase": "Why does the cluster request fail in environment 084"
+    },
+    {
+      "id": "p085",
+      "base": "Summarize the node metrics for service 085",
+      "paraphrase": "Summarize the metrics of the node service 085"
+    },
+    {
+      "id": "p086",
+      "base": "Create a new pod policy for tenant 086",
+      "paraphrase": "Create a new policy for pod tenant 086"
+    },
+    {
+      "id": "p087",
+      "base": "Update the service settings for workspace 087",
+      "paraphrase": "Update settings for the service workspace 087"
+    },
+    {
+      "id": "p088",
+      "base": "List all ingress events from yesterday for user 088",
+      "paraphrase": "List every ingress event from yesterday for user 088"
+    },
+    {
+      "id": "p089",
+      "base": "Describe how the egress cache works in module 089",
+      "paraphrase": "Describe how the egress cache works inside module 089"
+    },
+    {
+      "id": "p090",
+      "base": "Find the firewall error caused by worker 090",
+      "paraphrase": "Find which worker 090 caused the firewall error"
+    },
+    {
+      "id": "p091",
+      "base": "Compare the certificate latency across nodes in zone 091",
+      "paraphrase": "Compare latency of the certificate across zone 091 nodes"
+    },
+    {
+      "id": "p092",
+      "base": "Disable the domain feature flag for customer 092",
+      "paraphrase": "Disable feature flag for the domain customer 092"
+    },
+    {
+      "id": "p093",
+      "base": "Explain the dns migration plan for team 093",
+      "paraphrase": "Explain the plan to migrate dns for team 093"
+    },
+    {
+      "id": "p094",
+      "base": "Tune the proxy timeout value for gateway 094",
+      "paraphrase": "Tune the timeout value of proxy for gateway 094"
+    },
+    {
+      "id": "p095",
+      "base": "Review the router audit log for date 095",
+      "paraphrase": "Review audit log entries for router on date 095"
+    },
+    {
+      "id": "p096",
+      "base": "Generate a switch summary for quarter 096",
+      "paraphrase": "Generate the summary of switch for quarter 096"
+    },
+    {
+      "id": "p097",
+      "base": "How do I reset the bridge password for account 097",
+      "paraphrase": "How can I reset the bridge password for account 097"
+    },
+    {
+      "id": "p098",
+      "base": "Please explain the network configuration for project 098",
+      "paraphrase": "Please explain how the network configuration works for project 098"
+    },
+    {
+      "id": "p099",
+      "base": "Show me the subnet status report for cluster 099",
+      "paraphrase": "Show me the status report for the subnet cluster 099"
+    },
+    {
+      "id": "p100",
+      "base": "Why is the route request failing in environment 100",
+      "paraphrase": "Why does the route request fail in environment 100"
+    },
+    {
+      "id": "p101",
+      "base": "Summarize the encoder metrics for service 101",
+      "paraphrase": "Summarize the metrics of the encoder service 101"
+    },
+    {
+      "id": "p102",
+      "base": "Create a new decoder policy for tenant 102",
+      "paraphrase": "Create a new policy for decoder tenant 102"
+    },
+    {
+      "id": "p103",
+      "base": "Update the model settings for workspace 103",
+      "paraphrase": "Update settings for the model workspace 103"
+    },
+    {
+      "id": "p104",
+      "base": "List all prompt events from yesterday for user 104",
+      "paraphrase": "List every prompt event from yesterday for user 104"
+    },
+    {
+      "id": "p105",
+      "base": "Describe how the response cache works in module 105",
+      "paraphrase": "Describe how the response cache works inside module 105"
+    },
+    {
+      "id": "p106",
+      "base": "Find the context error caused by worker 106",
+      "paraphrase": "Find which worker 106 caused the context error"
+    },
+    {
+      "id": "p107",
+      "base": "Compare the window latency across nodes in zone 107",
+      "paraphrase": "Compare latency of the window across zone 107 nodes"
+    },
+    {
+      "id": "p108",
+      "base": "Disable the vector feature flag for customer 108",
+      "paraphrase": "Disable feature flag for the vector customer 108"
+    },
+    {
+      "id": "p109",
+      "base": "Explain the index migration plan for team 109",
+      "paraphrase": "Explain the plan to migrate index for team 109"
+    },
+    {
+      "id": "p110",
+      "base": "Tune the scan timeout value for gateway 110",
+      "paraphrase": "Tune the timeout value of scan for gateway 110"
+    },
+    {
+      "id": "p111",
+      "base": "Review the threshold audit log for date 111",
+      "paraphrase": "Review audit log entries for threshold on date 111"
+    },
+    {
+      "id": "p112",
+      "base": "Generate a similarity summary for quarter 112",
+      "paraphrase": "Generate the summary of similarity for quarter 112"
+    },
+    {
+      "id": "p113",
+      "base": "How do I reset the distance password for account 113",
+      "paraphrase": "How can I reset the distance password for account 113"
+    },
+    {
+      "id": "p114",
+      "base": "Please explain the cosine configuration for project 114",
+      "paraphrase": "Please explain how the cosine configuration works for project 114"
+    },
+    {
+      "id": "p115",
+      "base": "Show me the normalize status report for cluster 115",
+      "paraphrase": "Show me the status report for the normalize cluster 115"
+    },
+    {
+      "id": "p116",
+      "base": "Why is the compress request failing in environment 116",
+      "paraphrase": "Why does the compress request fail in environment 116"
+    },
+    {
+      "id": "p117",
+      "base": "Summarize the archive metrics for service 117",
+      "paraphrase": "Summarize the metrics of the archive service 117"
+    },
+    {
+      "id": "p118",
+      "base": "Create a new encrypt policy for tenant 118",
+      "paraphrase": "Create a new policy for encrypt tenant 118"
+    },
+    {
+      "id": "p119",
+      "base": "Update the decrypt settings for workspace 119",
+      "paraphrase": "Update settings for the decrypt workspace 119"
+    },
+    {
+      "id": "p120",
+      "base": "List all signature events from yesterday for user 120",
+      "paraphrase": "List every signature event from yesterday for user 120"
+    }
+  ],
+  "negatives": [
+    {
+      "id": "n001",
+      "text": "What is the weather forecast for Paris on day 1?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n002",
+      "text": "What is the weather forecast for Berlin on day 2?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n003",
+      "text": "What is the weather forecast for Tokyo on day 3?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n004",
+      "text": "What is the weather forecast for Madrid on day 4?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n005",
+      "text": "What is the weather forecast for Lisbon on day 5?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n006",
+      "text": "What is the weather forecast for Oslo on day 6?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n007",
+      "text": "What is the weather forecast for Vienna on day 7?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n008",
+      "text": "What is the weather forecast for Dublin on day 8?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n009",
+      "text": "What is the weather forecast for Prague on day 9?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n010",
+      "text": "What is the weather forecast for Rome on day 10?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n011",
+      "text": "What is the weather forecast for Paris on day 11?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n012",
+      "text": "What is the weather forecast for Berlin on day 12?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n013",
+      "text": "What is the weather forecast for Tokyo on day 13?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n014",
+      "text": "What is the weather forecast for Madrid on day 14?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n015",
+      "text": "What is the weather forecast for Lisbon on day 15?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n016",
+      "text": "What is the weather forecast for Oslo on day 16?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n017",
+      "text": "What is the weather forecast for Vienna on day 17?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n018",
+      "text": "What is the weather forecast for Dublin on day 18?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n019",
+      "text": "What is the weather forecast for Prague on day 19?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n020",
+      "text": "What is the weather forecast for Rome on day 20?",
+      "kind": "unrelated"
+    },
+    {
+      "id": "n021",
+      "text": "How do I reset the catalog password for account 900?",
+      "kind": "hard"
+    },
+    {
+      "id": "n022",
+      "text": "How do I reset the search password for account 901?",
+      "kind": "hard"
+    },
+    {
+      "id": "n023",
+      "text": "How do I reset the filter password for account 902?",
+      "kind": "hard"
+    },
+    {
+      "id": "n024",
+      "text": "How do I reset the sort password for account 903?",
+      "kind": "hard"
+    },
+    {
+      "id": "n025",
+      "text": "How do I reset the pagination password for account 904?",
+      "kind": "hard"
+    },
+    {
+      "id": "n026",
+      "text": "How do I reset the export password for account 905?",
+      "kind": "hard"
+    },
+    {
+      "id": "n027",
+      "text": "How do I reset the import password for account 906?",
+      "kind": "hard"
+    },
+    {
+      "id": "n028",
+      "text": "How do I reset the report password for account 907?",
+      "kind": "hard"
+    },
+    {
+      "id": "n029",
+      "text": "How do I reset the scheduler password for account 908?",
+      "kind": "hard"
+    },
+    {
+      "id": "n030",
+      "text": "How do I reset the calendar password for account 909?",
+      "kind": "hard"
+    },
+    {
+      "id": "n031",
+      "text": "How do I reset the meeting password for account 910?",
+      "kind": "hard"
+    },
+    {
+      "id": "n032",
+      "text": "How do I reset the project password for account 911?",
+      "kind": "hard"
+    },
+    {
+      "id": "n033",
+      "text": "How do I reset the milestone password for account 912?",
+      "kind": "hard"
+    },
+    {
+      "id": "n034",
+      "text": "How do I reset the task password for account 913?",
+      "kind": "hard"
+    },
+    {
+      "id": "n035",
+      "text": "How do I reset the issue password for account 914?",
+      "kind": "hard"
+    },
+    {
+      "id": "n036",
+      "text": "How do I reset the comment password for account 915?",
+      "kind": "hard"
+    },
+    {
+      "id": "n037",
+      "text": "How do I reset the attachment password for account 916?",
+      "kind": "hard"
+    },
+    {
+      "id": "n038",
+      "text": "How do I reset the version password for account 917?",
+      "kind": "hard"
+    },
+    {
+      "id": "n039",
+      "text": "How do I reset the branch password for account 918?",
+      "kind": "hard"
+    },
+    {
+      "id": "n040",
+      "text": "How do I reset the release password for account 919?",
+      "kind": "hard"
+    }
+  ]
+}

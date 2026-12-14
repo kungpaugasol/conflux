@@ -20,7 +20,9 @@
       "cache_enabled": true,
       "cache_nondeterministic": false,
       "cache_tools": false,
-      "cache_ttl_seconds": 0
+      "cache_ttl_seconds": 0,
+      "cache_semantic_enabled": true,
+      "cache_semantic_threshold": 0.95
     }
   ]
 }

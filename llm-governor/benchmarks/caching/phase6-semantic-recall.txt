@@ -1,0 +1,29 @@
+Phase 6 semantic recall evaluation
+embedding=eval-bow:dim384 (deterministic bag-of-words used only for this eval)
+replay_fixture=internal/routing/testdata/replay_requests.json
+paraphrase_pairs=benchmarks/caching/testdata/paraphrase_pairs.json
+pairs=120 negatives=40 replay_requests=60
+exact_scan=enable_indexscan off, enable_bitmapscan off, enable_seqscan on
+hnsw=enable_seqscan off, hnsw.iterative_scan=relaxed_order
+
+dataset          ef    threshold  recall@1  exact_match@1  false_hit_rate  queries
+synthetic_pairs  20    0.90       1.0000    1.0000         0.0500          120
+replay_fixture   20    0.90       1.0000    1.0000         0.0500          60
+synthetic_pairs  20    0.95       1.0000    1.0000         0.0000          120
+replay_fixture   20    0.95       1.0000    1.0000         0.0000          60
+synthetic_pairs  20    0.98       1.0000    1.0000         0.0000          120
+replay_fixture   20    0.98       1.0000    1.0000         0.0000          60
+synthetic_pairs  40    0.90       1.0000    1.0000         0.0500          120
+replay_fixture   40    0.90       1.0000    1.0000         0.0500          60
+synthetic_pairs  40    0.95       1.0000    1.0000         0.0000          120
+replay_fixture   40    0.95       1.0000    1.0000         0.0000          60
+synthetic_pairs  40    0.98       1.0000    1.0000         0.0000          120
+replay_fixture   40    0.98       1.0000    1.0000         0.0000          60
+synthetic_pairs  100   0.90       1.0000    1.0000         0.0500          120
+replay_fixture   100   0.90       1.0000    1.0000         0.0500          60
+synthetic_pairs  100   0.95       1.0000    1.0000         0.0000          120
+replay_fixture   100   0.95       1.0000    1.0000         0.0000          60
+synthetic_pairs  100   0.98       1.0000    1.0000         0.0000          120
+replay_fixture   100   0.98       1.0000    1.0000         0.0000          60
+
+no default chosen from this evaluation; report only

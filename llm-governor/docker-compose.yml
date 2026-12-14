@@ -26,6 +26,14 @@ services:
       CACHE_POPULATE_WORKERS: "2"
       CACHE_POOL_SIZE: "16"
       CACHE_EPOCH: "1"
+      SEMANTIC_ENABLED: "true"
+      SEMANTIC_POSTGRES_DSN: "postgres://conflux:conflux@postgres:5432/conflux?sslmode=disable"
+      SEMANTIC_THRESHOLD: "0.95"
+      SEMANTIC_EMBED_TIMEOUT: "23ms"
+      SEMANTIC_SEARCH_TIMEOUT: "50ms"
+      SEMANTIC_POPULATE_QUEUE: "256"
+      SEMANTIC_POPULATE_WORKERS: "2"
+      SEMANTIC_POOL_SIZE: "8"
     volumes:
       - ./services/gateway-go/config:/config:ro
       - intel-socket:/run/intel
@@ -34,6 +42,8 @@ services:
         condition: service_started
       redis:
         condition: service_started
+      postgres:
+        condition: service_started
     networks:
       - conflux
     healthcheck:
@@ -41,6 +51,27 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_USER: conflux
+      POSTGRES_PASSWORD: conflux
+      POSTGRES_DB: conflux
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/migrations:/docker-entrypoint-initdb.d:ro
+    networks:
+      - conflux
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conflux -d conflux"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
       start_period: 5s
     restart: unless-stopped
 
@@ -93,6 +124,7 @@ services:
 
 volumes:
   intel-socket:
+  postgres-data:
 
 networks:
   conflux:

@@ -56,6 +56,7 @@ type Config struct {
 	Providers            map[string]ProviderConfig
 	ModelMap             map[string]string
 	Cache                CacheConfig
+	Semantic             SemanticConfig
 	Enforcement          EnforcementConfig
 }
 
@@ -143,6 +144,10 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.Cache, err = LoadCache()
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Semantic, err = LoadSemantic()
 	if err != nil {
 		return Config{}, err
 	}

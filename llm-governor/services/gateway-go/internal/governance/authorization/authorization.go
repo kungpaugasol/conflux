@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"sort"
@@ -36,11 +37,13 @@ type BudgetLimits struct {
 
 // CacheSettings is the per-tenant cacheability configuration.
 type CacheSettings struct {
-	Configured       bool
-	Enabled          bool
-	NonDeterministic bool
-	AllowTools       bool
-	TTLSeconds       int
+	Configured        bool
+	Enabled           bool
+	NonDeterministic  bool
+	AllowTools        bool
+	TTLSeconds        int
+	SemanticEnabled   bool
+	SemanticThreshold float64
 }
 
 // Tenant is the immutable policy record for a tenant.
@@ -170,26 +173,38 @@ type fileConfig struct {
 }
 
 type fileTenant struct {
-	ID                    string       `json:"id"`
-	KeySHA256             string       `json:"key_sha256"`
-	Keys                  []fileKey    `json:"keys"`
-	AllowedModels         []string     `json:"allowed_models"`
-	RateLimit             RateLimits   `json:"rate_limit"`
-	Budget                BudgetLimits `json:"budget"`
-	Cache                 *fileCache   `json:"cache"`
-	CacheEnabled          *bool        `json:"cache_enabled"`
-	CacheNonDeterministic *bool        `json:"cache_nondeterministic"`
-	CacheTools            *bool        `json:"cache_tools"`
-	CacheAllowTools       *bool        `json:"cache_allow_tools"`
-	CacheTTLSeconds       *int         `json:"cache_ttl_seconds"`
+	ID                     string        `json:"id"`
+	KeySHA256              string        `json:"key_sha256"`
+	Keys                   []fileKey     `json:"keys"`
+	AllowedModels          []string      `json:"allowed_models"`
+	RateLimit              RateLimits    `json:"rate_limit"`
+	Budget                 BudgetLimits  `json:"budget"`
+	Cache                  *fileCache    `json:"cache"`
+	CacheEnabled           *bool         `json:"cache_enabled"`
+	CacheNonDeterministic  *bool         `json:"cache_nondeterministic"`
+	CacheTools             *bool         `json:"cache_tools"`
+	CacheAllowTools        *bool         `json:"cache_allow_tools"`
+	CacheTTLSeconds        *int          `json:"cache_ttl_seconds"`
+	CacheSemanticEnabled   *bool         `json:"cache_semantic_enabled"`
+	CacheSemanticThreshold *float64      `json:"cache_semantic_threshold"`
+	SemanticCache          *fileSemantic `json:"semantic_cache"`
+	SemanticCacheEnabled   *bool         `json:"semantic_cache_enabled"`
+	SemanticCacheThreshold *float64      `json:"semantic_cache_threshold"`
 }
 
 type fileCache struct {
-	Enabled          *bool `json:"enabled"`
-	NonDeterministic *bool `json:"nondeterministic"`
-	AllowTools       *bool `json:"allow_tools"`
-	Tools            *bool `json:"tools"`
-	TTLSeconds       *int  `json:"ttl_seconds"`
+	Enabled          *bool         `json:"enabled"`
+	NonDeterministic *bool         `json:"nondeterministic"`
+	AllowTools       *bool         `json:"allow_tools"`
+	Tools            *bool         `json:"tools"`
+	TTLSeconds       *int          `json:"ttl_seconds"`
+	Semantic         *fileSemantic `json:"semantic"`
+	SemanticCache    *fileSemantic `json:"semantic_cache"`
+}
+
+type fileSemantic struct {
+	Enabled   *bool    `json:"enabled"`
+	Threshold *float64 `json:"threshold"`
 }
 
 type fileKey struct {
@@ -444,6 +459,10 @@ func resolveCacheSettings(ft fileTenant) (CacheSettings, error) {
 	if nested == nil {
 		nested = &fileCache{}
 	}
+	semantic := nested.Semantic
+	if semantic == nil {
+		semantic = &fileSemantic{}
+	}
 	if value := firstBoolPtr(ft.CacheEnabled, nested.Enabled); value != nil {
 		settings.Enabled = *value
 	}
@@ -460,6 +479,31 @@ func resolveCacheSettings(ft fileTenant) (CacheSettings, error) {
 		}
 		settings.TTLSeconds = *ttl
 	}
+	topSemantic := ft.SemanticCache
+	if topSemantic == nil {
+		topSemantic = &fileSemantic{}
+	}
+	nestedSemantic := nested.SemanticCache
+	if nestedSemantic == nil {
+		nestedSemantic = &fileSemantic{}
+	}
+	if value := firstBoolPtr(
+		ft.CacheSemanticEnabled, ft.SemanticCacheEnabled,
+		semantic.Enabled, topSemantic.Enabled,
+		nestedSemantic.Enabled,
+	); value != nil {
+		settings.SemanticEnabled = *value
+	}
+	if value := firstFloatPtr(
+		ft.CacheSemanticThreshold, ft.SemanticCacheThreshold,
+		semantic.Threshold, topSemantic.Threshold,
+		nestedSemantic.Threshold,
+	); value != nil {
+		if *value <= 0 || *value > 1 || math.IsNaN(*value) || math.IsInf(*value, 0) {
+			return CacheSettings{}, fmt.Errorf("semantic threshold must be in (0,1]")
+		}
+		settings.SemanticThreshold = *value
+	}
 	return settings, nil
 }
 
@@ -473,6 +517,15 @@ func firstBoolPtr(values ...*bool) *bool {
 }
 
 func firstIntPtr(values ...*int) *int {
+	for _, value := range values {
+		if value != nil {
+			return value
+		}
+	}
+	return nil
+}
+
+func firstFloatPtr(values ...*float64) *float64 {
 	for _, value := range values {
 		if value != nil {
 			return value

@@ -18,6 +18,7 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/cache/exact"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/cache/invalidation"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/cache/semantic"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/config"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/authorization"
@@ -54,6 +55,9 @@ type PolicyDecision struct {
 	FeatureSchemaVersion      uint32    `json:"feature_schema_version,omitempty"`
 	Confidence                float64   `json:"confidence,omitempty"`
 	FallbackReason            string    `json:"fallback_reason,omitempty"`
+	SemanticEmbedLatencyUs    int64     `json:"semantic_embed_latency_us,omitempty"`
+	SemanticSearchLatencyUs   int64     `json:"semantic_search_latency_us,omitempty"`
+	SemanticTotalLatencyUs    int64     `json:"semantic_total_latency_us,omitempty"`
 	Timestamp                 time.Time `json:"timestamp"`
 }
 
@@ -202,6 +206,7 @@ type Options struct {
 	Sink        DecisionSink
 	Logger      *slog.Logger
 	Cache       *exact.Runtime
+	Semantic    *semantic.Runtime
 	Epoch       invalidation.EpochTracker
 }
 
@@ -219,6 +224,7 @@ type Pipeline struct {
 	logger      *slog.Logger
 	closers     []io.Closer
 	cache       *exact.Runtime
+	semantic    *semantic.Runtime
 	epoch       invalidation.EpochTracker
 }
 
@@ -267,6 +273,9 @@ func New(opts Options) (*Pipeline, error) {
 	if opts.Cache != nil {
 		closers = append(closers, opts.Cache)
 	}
+	if opts.Semantic != nil {
+		closers = append(closers, opts.Semantic)
+	}
 	if c, ok := opts.Budgets.(io.Closer); ok {
 		closers = append(closers, c)
 	}
@@ -286,6 +295,7 @@ func New(opts Options) (*Pipeline, error) {
 		logger:      opts.Logger,
 		closers:     closers,
 		cache:       opts.Cache,
+		semantic:    opts.Semantic,
 		epoch:       opts.Epoch,
 	}, nil
 }
@@ -409,6 +419,51 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 			return nil, err
 		}
 	}
+	semanticCfg, err := config.LoadSemantic()
+	if err != nil {
+		if cacheRuntime != nil {
+			_ = cacheRuntime.Close()
+		}
+		return nil, err
+	}
+	var semanticRuntime *semantic.Runtime
+	if semanticCfg.Enabled {
+		store, storeErr := semantic.NewPostgresStore(semantic.PostgresOptions{
+			DSN:         semanticCfg.PostgresDSN,
+			PoolSize:    semanticCfg.PoolSize,
+			OpTimeout:   semanticCfg.SearchTimeout,
+			DialTimeout: semanticCfg.SearchTimeout,
+		})
+		if storeErr != nil {
+			if logger != nil {
+				logger.Warn("semantic cache disabled: postgres store init failed", "err", storeErr)
+			}
+		} else {
+			var embedder semantic.Embedder
+			if advisorClient != nil && advisorClient.Enabled() {
+				embedder = semantic.ClientEmbedder{Client: advisorClient, Timeout: semanticCfg.EmbedTimeout}
+			}
+			semanticRuntime, err = semantic.NewRuntime(semantic.Options{
+				Store:         store,
+				Embedder:      embedder,
+				Threshold:     semanticCfg.Threshold,
+				EmbedTimeout:  semanticCfg.EmbedTimeout,
+				SearchTimeout: semanticCfg.SearchTimeout,
+				DefaultTTL:    cacheCfg.TTL,
+				MaxEntryBytes: cacheCfg.MaxEntryBytes,
+				Workers:       semanticCfg.PopulateWorkers,
+				QueueCapacity: semanticCfg.PopulateQueueCapacity,
+				Logger:        logger,
+			})
+			if err != nil {
+				store.Close()
+				if cacheRuntime != nil {
+					_ = cacheRuntime.Close()
+				}
+				return nil, err
+			}
+		}
+	}
 	return New(Options{
 		Tenants:     tenantStore,
 		RateLimiter: limiter,
@@ -421,6 +476,7 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 		Sink:        noopSink{},
 		Logger:      logger,
 		Cache:       cacheRuntime,
+		Semantic:    semanticRuntime,
 		Epoch:       invalidation.NewMemoryEpoch(cacheCfg.Epoch),
 	})
 }
@@ -475,6 +531,7 @@ type prepared struct {
 	cacheWrite        bool
 	cacheTTL          time.Duration
 	savedCostEstimate int64
+	semanticPopulate  *semantic.PopulateInput
 }
 
 func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun bool) (*prepared, error) {
@@ -643,6 +700,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		cacheWrite        bool
 		cacheTTL          time.Duration
 		savedCostEstimate int64
+		semanticPopulate  *semantic.PopulateInput
 	)
 	if !dryRun && p.cache != nil {
 		header := ""
@@ -692,6 +750,105 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 									SavedCostEstimateMicros: savedCostEstimate, Reason: "exact_hit",
 								})
 							}
+						}
+					}
+				}
+			}
+			if !cacheHit && p.semantic != nil && identity.Tenant.Cache.SemanticEnabled {
+				reqInput, eligible, inputErr := semantic.BuildRequestInput(identity.TenantID, epoch, requestedModel, req)
+				if inputErr != nil {
+					if p.logger != nil {
+						p.logger.Debug("semantic cache partition build failed", "err", inputErr)
+					}
+				} else if eligible {
+					partitionHash := reqInput.Partition.Hash()
+					lookupInput := semantic.LookupInput{
+						TenantID:       identity.TenantID,
+						CacheEpoch:     epoch,
+						RequestedModel: requestedModel,
+						PartitionHash:  partitionHash,
+						FinalUserText:  reqInput.FinalUserText,
+						Threshold:      identity.Tenant.Cache.SemanticThreshold,
+						TTL:            cacheTTL,
+					}
+					var (
+						vector           []float32
+						embeddingModel   string
+						embeddingVersion string
+					)
+					if cacheDecision.Lookup {
+						result := p.semantic.Lookup(ctx, lookupInput)
+						embedUs := durationMicros(result.EmbedLatency)
+						searchUs := durationMicros(result.SearchLatency)
+						totalUs := durationMicros(result.TotalLatency)
+						if len(result.Vector) == semantic.EmbeddingDim {
+							vector = result.Vector
+							embeddingModel = result.EmbeddingModelName
+							embeddingVersion = result.EmbeddingModelVersion
+						}
+						if result.Hit && result.Entry != nil {
+							served := servedModelOf(result.Entry)
+							if served != "" {
+								if recheckErr := authorization.AuthorizeModel(identity, served); recheckErr != nil {
+									code := "model_not_allowed"
+									var apiErr *authorization.APIError
+									if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
+										code = apiErr.Code()
+									}
+									p.emit(PolicyDecision{
+										Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
+										TenantID: identity.TenantID, KeyID: identity.KeyID,
+										Model: served, ErrorCode: code, Reason: "stale_model_not_allowed",
+									})
+								} else {
+									cacheHit = true
+									cachedEntry = result.Entry
+									savedCostEstimate = p.savedCostEstimate(served, result.Entry.Usage, cost)
+									p.emit(PolicyDecision{
+										Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
+										TenantID: identity.TenantID, KeyID: identity.KeyID,
+										Provider: decision.Provider, Model: served,
+										PolicyVersion: decision.PolicyVersion, PricingVersion: p.pricing.Version(),
+										CostMicros: 0, ActualCostMicros: 0,
+										SavedCostEstimateMicros: savedCostEstimate, Reason: "semantic_hit",
+										SemanticEmbedLatencyUs: embedUs, SemanticSearchLatencyUs: searchUs, SemanticTotalLatencyUs: totalUs,
+									})
+								}
+							}
+						}
+						if !cacheHit {
+							p.emit(PolicyDecision{
+								Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
+								TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
+								Reason:                 result.Reason,
+								SemanticEmbedLatencyUs: embedUs, SemanticSearchLatencyUs: searchUs, SemanticTotalLatencyUs: totalUs,
+							})
+						}
+					} else if cacheDecision.Populate {
+						embedding, embedLatency, reason := p.semantic.EmbedText(ctx, reqInput.FinalUserText)
+						embedUs := durationMicros(embedLatency)
+						if reason != "" {
+							p.emit(PolicyDecision{
+								Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
+								TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
+								Reason: reason, SemanticEmbedLatencyUs: embedUs, SemanticTotalLatencyUs: embedUs,
+							})
+						} else {
+							vector = embedding.Values
+							embeddingModel = embedding.ModelName
+							embeddingVersion = embedding.ModelVersion
+						}
+					}
+					if !cacheHit && cacheDecision.Populate && len(vector) == semantic.EmbeddingDim &&
+						embeddingModel != "" && embeddingVersion != "" {
+						semanticPopulate = &semantic.PopulateInput{
+							TenantID:              identity.TenantID,
+							CacheEpoch:            epoch,
+							PartitionHash:         partitionHash,
+							Embedding:             append([]float32(nil), vector...),
+							EmbeddingModelName:    embeddingModel,
+							EmbeddingModelVersion: embeddingVersion,
+							TTL:                   cacheTTL,
 						}
 					}
 				}
@@ -757,6 +914,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		meta: meta, identity: identity, decision: decision,
 		routedEst: routedEst, cost: cost, reservationID: reservationID,
 		cacheKey: cacheKey, cacheWrite: cacheWrite, cacheTTL: cacheTTL,
+		semanticPopulate: semanticPopulate,
 	}, nil
 }
 
@@ -881,6 +1039,7 @@ func (p *Pipeline) Begin(ctx context.Context, req *interfaces.Request) (engine.A
 		cacheWrite:        prep.cacheWrite,
 		cacheTTL:          prep.cacheTTL,
 		savedCostEstimate: prep.savedCostEstimate,
+		semanticPopulate:  prep.semanticPopulate,
 	}
 	if reqForAttempt.Params.MaxTokens != nil {
 		a.maxTokens = *reqForAttempt.Params.MaxTokens
@@ -947,6 +1106,7 @@ type attempt struct {
 	cacheWrite        bool
 	cacheTTL          time.Duration
 	savedCostEstimate int64
+	semanticPopulate  *semantic.PopulateInput
 	mu                sync.Mutex
 }
 
@@ -976,30 +1136,53 @@ func (a *attempt) CachedResponse() (*interfaces.Response, bool) {
 
 // CacheLimitBytes returns the bounded side-buffer limit for stream capture.
 func (a *attempt) CacheLimitBytes() int {
-	if a == nil || a.cacheHit || !a.cacheWrite || a.p == nil || a.p.cache == nil {
+	if a == nil || a.cacheHit || a.p == nil || a.p.cache == nil {
+		return 0
+	}
+	if !a.cacheWrite && a.semanticPopulate == nil {
 		return 0
 	}
 	return a.p.cache.MaxEntryBytes
 }
 
-// CompleteCache populates the cache after a complete, successful completion.
+// CompleteCache populates the exact and semantic caches after a complete,
+// successful completion using the lookup's already-computed embedding.
 func (a *attempt) CompleteCache(resp *interfaces.Response) {
-	if a == nil || resp == nil || a.cacheHit || !a.cacheWrite || a.p == nil || a.p.cache == nil {
+	if a == nil || resp == nil || a.cacheHit || a.p == nil {
 		return
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if !a.settled || a.settleFailed || a.cacheKey == "" {
+	if !a.settled || a.settleFailed {
 		return
 	}
-	entry := exact.NewEntry(resp, a.model, a.p.cache.Now())
+	exactPopulate := a.p.cache != nil && a.cacheWrite && a.cacheKey != ""
+	semanticPopulate := a.p.semantic != nil && a.semanticPopulate != nil
+	if !exactPopulate && !semanticPopulate {
+		return
+	}
+	now := time.Now().UTC()
+	if a.p.cache != nil {
+		now = a.p.cache.Now()
+	}
+	entry := exact.NewEntry(resp, a.model, now)
 	if !exact.CacheableFinish(entry.Response.FinishReason) {
 		return
 	}
-	if a.p.cache.MaxEntryBytes > 0 && len(entry.Response.Content) > a.p.cache.MaxEntryBytes {
+	if a.p.cache != nil && a.p.cache.MaxEntryBytes > 0 && len(entry.Response.Content) > a.p.cache.MaxEntryBytes {
 		return
 	}
-	a.p.cache.Enqueue(a.cacheKey, entry, a.cacheTTL)
+	if exactPopulate {
+		a.p.cache.Enqueue(a.cacheKey, entry, a.cacheTTL)
+	}
+	if semanticPopulate {
+		plan := *a.semanticPopulate
+		plan.Entry = entry
+		if a.cacheTTL > 0 {
+			plan.TTL = a.cacheTTL
+		}
+		a.p.semantic.EnqueuePopulate(plan)
+	}
 }
 
 func (a *attempt) emitExecute(err error, clientClosed bool) {
@@ -1110,6 +1293,7 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 			retried:  true,
 			cacheKey: a.cacheKey, cacheWrite: a.cacheWrite,
 			cacheTTL: a.cacheTTL, savedCostEstimate: a.savedCostEstimate,
+			semanticPopulate: a.semanticPopulate,
 		}
 		return next, true, nil
 	}
@@ -1230,6 +1414,10 @@ func servedModelOf(entry *exact.Entry) string {
 		return entry.ServedModel
 	}
 	return entry.Response.Model
+}
+
+func durationMicros(d time.Duration) int64 {
+	return int64(d / time.Microsecond)
 }
 
 func (p *Pipeline) savedCostEstimate(model string, usage interfaces.Usage, fallback int64) int64 {

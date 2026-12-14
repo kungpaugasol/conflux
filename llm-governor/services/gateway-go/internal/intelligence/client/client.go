@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -185,11 +186,23 @@ func (c *Client) RecommendRoute(ctx context.Context, req *intelligencev1.RouteRe
 // Embed sends an advisory embedding request with the same semaphore, breaker,
 // deadline, correlation, and response validation guarantees.
 func (c *Client) Embed(ctx context.Context, req *intelligencev1.EmbedRequest) (*intelligencev1.EmbedResponse, error) {
+	if c == nil {
+		return nil, fallback.Unavailable("disabled", nil)
+	}
+	return c.EmbedWithTimeout(ctx, req, c.cfg.EmbedTimeout)
+}
+
+// EmbedWithTimeout sends an advisory embedding request using the caller's
+// deadline instead of the client-wide EmbedTimeout.
+func (c *Client) EmbedWithTimeout(ctx context.Context, req *intelligencev1.EmbedRequest, timeout time.Duration) (*intelligencev1.EmbedResponse, error) {
 	if c == nil || !c.cfg.Enabled || c.stub == nil {
 		return nil, fallback.Unavailable("disabled", nil)
 	}
 	if req == nil || len(req.GetTexts()) == 0 {
 		return nil, fallback.Unavailable("invalid_request", nil)
+	}
+	if timeout <= 0 {
+		timeout = c.cfg.EmbedTimeout
 	}
 	if err := c.acquire(); err != nil {
 		return nil, err
@@ -199,7 +212,7 @@ func (c *Client) Embed(ctx context.Context, req *intelligencev1.EmbedRequest) (*
 		return nil, fallback.Unavailable("breaker_open", nil)
 	}
 	req = withEmbedCorrelation(ctx, req)
-	callCtx, cancel := context.WithTimeout(ctx, c.cfg.EmbedTimeout)
+	callCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	resp, err := c.stub.Embed(callCtx, req)
 	if err != nil {

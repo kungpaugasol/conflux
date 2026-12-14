@@ -1,0 +1,8 @@
+Phase 6 semantic lookup latency report
+method=runtime.Lookup separate timers; total includes embed + vector search + lookup overhead
+embed_backend=grpc-fake@23ms
+semantic_embed_timeout=23ms
+iterations=200 warmup=50
+embed_latency          p50_us=1206.99 p95_us=1502.54 p99_us=1597.47 samples=200
+vector_search_latency  p50_us=670.43 p95_us=915.83 p99_us=1010.30 samples=200
+total_semantic_lookup  p50_us=1875.88 p95_us=2315.98 p99_us=2750.09 samples=200
