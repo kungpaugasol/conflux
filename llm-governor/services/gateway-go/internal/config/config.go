@@ -58,6 +58,7 @@ type Config struct {
 	Cache                CacheConfig
 	Semantic             SemanticConfig
 	Enforcement          EnforcementConfig
+	Admin                AdminConfig
 }
 
 // Load reads configuration from the environment, applying defaults and
@@ -152,6 +153,10 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.Enforcement, err = LoadEnforcement()
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.Admin, err = LoadAdmin()
 	if err != nil {
 		return Config{}, err
 	}

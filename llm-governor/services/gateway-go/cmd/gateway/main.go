@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/accounting/pricing"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/routes"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/config"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
@@ -76,9 +77,10 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	adminAuth := middleware.NewAdminAuthenticator(cfg.Admin.KeyHashes)
 	srv := &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov}),
+		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov, AdminAuth: adminAuth}),
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,

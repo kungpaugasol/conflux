@@ -305,3 +305,50 @@ func vectorLiteral(values []float32) (string, error) {
 	b.WriteByte(']')
 	return b.String(), nil
 }
+
+// DeleteExpiredOrStale removes up to limit rows for tenantID that are expired
+// or whose cache epoch no longer matches the current base epoch. It is used by
+// the bounded background GC.
+func (s *PostgresStore) DeleteExpiredOrStale(parent context.Context, tenantID, currentEpoch string, now time.Time, limit int) (int64, error) {
+	if s == nil || s.pool == nil {
+		return 0, errors.New("semantic: postgres store unavailable")
+	}
+	if strings.TrimSpace(tenantID) == "" {
+		return 0, errors.New("semantic: tenant id required")
+	}
+	if limit <= 0 {
+		limit = 500
+	}
+	if now.IsZero() {
+		now = time.Now().UTC()
+	}
+	ctx, cancel := s.opContext(parent)
+	defer cancel()
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if err := setTenant(ctx, tx, tenantID); err != nil {
+		return 0, err
+	}
+	const sql = `
+WITH victims AS (
+    SELECT id
+    FROM semantic_cache_entries
+    WHERE tenant_id = $1
+      AND (expires_at <= $3 OR split_part(cache_epoch, '|', 1) <> $2)
+    ORDER BY id
+    LIMIT $4
+)
+DELETE FROM semantic_cache_entries
+WHERE id IN (SELECT id FROM victims)`
+	tag, err := tx.Exec(ctx, sql, tenantID, currentEpoch, now, limit)
+	if err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}

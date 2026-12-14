@@ -17,6 +17,9 @@ const (
 	defaultCacheWorkers       = 2
 	defaultCachePoolSize      = 16
 	defaultCacheEpoch         = "1"
+	defaultCacheEpochPrefix   = "conflux:cache:epoch:"
+	defaultCacheGCInterval    = time.Minute
+	defaultCacheGCBatch       = 500
 )
 
 // CacheConfig holds exact-cache runtime configuration.
@@ -31,6 +34,9 @@ type CacheConfig struct {
 	PopulateWorkers       int
 	PoolSize              int
 	Epoch                 string
+	EpochPrefix           string
+	GCInterval            time.Duration
+	GCBatchSize           int
 }
 
 // LoadCache reads CACHE_* configuration from the environment.
@@ -72,9 +78,21 @@ func LoadCache() (CacheConfig, error) {
 	if strings.TrimSpace(prefix) == "" {
 		return CacheConfig{}, fmt.Errorf("invalid CACHE_KEY_PREFIX: must not be empty")
 	}
+	gcInterval, err := durationEnv("CACHE_GC_INTERVAL", defaultCacheGCInterval)
+	if err != nil {
+		return CacheConfig{}, err
+	}
+	gcBatch, err := positiveIntEnv("CACHE_GC_BATCH", defaultCacheGCBatch)
+	if err != nil {
+		return CacheConfig{}, err
+	}
 	epoch := strings.TrimSpace(getenv("CACHE_EPOCH", defaultCacheEpoch))
 	if epoch == "" {
 		return CacheConfig{}, fmt.Errorf("invalid CACHE_EPOCH: must not be empty")
+	}
+	epochPrefix := getenv("CACHE_EPOCH_PREFIX", defaultCacheEpochPrefix)
+	if strings.TrimSpace(epochPrefix) == "" {
+		return CacheConfig{}, fmt.Errorf("invalid CACHE_EPOCH_PREFIX: must not be empty")
 	}
 	return CacheConfig{
 		Enabled:               enabled,
@@ -87,6 +105,9 @@ func LoadCache() (CacheConfig, error) {
 		PopulateWorkers:       workers,
 		PoolSize:              poolSize,
 		Epoch:                 epoch,
+		EpochPrefix:           epochPrefix,
+		GCInterval:            gcInterval,
+		GCBatchSize:           gcBatch,
 	}, nil
 }
 

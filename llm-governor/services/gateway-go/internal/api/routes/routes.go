@@ -21,6 +21,8 @@ type Options struct {
 	Registry      *registry.Registry
 	Engine        *engine.Engine
 	Governance    *pipeline.Pipeline
+	CacheAdmin    handlers.CacheAdmin
+	AdminAuth     *middleware.AdminAuthenticator
 }
 
 // New builds the gateway HTTP handler with all routes and middleware.
@@ -55,6 +57,21 @@ func New(opts Options) http.Handler {
 	if opts.Governance != nil {
 		mux.HandleFunc("POST /admin/policy/evaluate", handlers.PolicyEvaluate(opts.Governance))
 		mux.HandleFunc("/admin/policy/evaluate", methodNotAllowed(http.MethodPost))
+	}
+	cacheAdmin := opts.CacheAdmin
+	if cacheAdmin == nil && opts.Governance != nil {
+		cacheAdmin = opts.Governance
+	}
+	if cacheAdmin != nil {
+		adminAuth := opts.AdminAuth
+		if adminAuth == nil {
+			adminAuth = middleware.NewAdminAuthenticator(nil)
+		}
+		guard := adminAuth.Middleware
+		mux.Handle("POST /admin/cache/invalidate", guard(handlers.CacheInvalidate(cacheAdmin)))
+		mux.Handle("/admin/cache/invalidate", guard(methodNotAllowed(http.MethodPost)))
+		mux.Handle("GET /admin/cache/stats", guard(handlers.CacheStats(cacheAdmin)))
+		mux.Handle("/admin/cache/stats", guard(methodNotAllowed(http.MethodGet)))
 	}
 	mux.HandleFunc("/", notFound)
 

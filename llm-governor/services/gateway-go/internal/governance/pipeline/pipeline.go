@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -28,6 +29,7 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/client"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
 )
 
 // PolicyDecision is one governance stage decision emitted to a sink.
@@ -58,6 +60,9 @@ type PolicyDecision struct {
 	SemanticEmbedLatencyUs    int64     `json:"semantic_embed_latency_us,omitempty"`
 	SemanticSearchLatencyUs   int64     `json:"semantic_search_latency_us,omitempty"`
 	SemanticTotalLatencyUs    int64     `json:"semantic_total_latency_us,omitempty"`
+	CacheScope                string    `json:"cache_scope,omitempty"`
+	CacheTarget               string    `json:"cache_target,omitempty"`
+	CacheEpoch                string    `json:"cache_epoch,omitempty"`
 	Timestamp                 time.Time `json:"timestamp"`
 }
 
@@ -208,24 +213,27 @@ type Options struct {
 	Cache       *exact.Runtime
 	Semantic    *semantic.Runtime
 	Epoch       invalidation.EpochTracker
+	Metrics     metrics.Registry
 }
 
 // Pipeline implements engine.GovernanceHook and the policy dry-run evaluator.
 type Pipeline struct {
-	tenants     authorization.TenantStore
-	rateLimiter enforcement.RateLimiter
-	budgets     budgets.BudgetStore
-	estimator   tokens.Estimator
-	pricing     *pricing.Table
-	router      routing.Router
-	breaker     enforcement.CircuitBreaker
-	candidates  routing.Candidates
-	sink        DecisionSink
-	logger      *slog.Logger
-	closers     []io.Closer
-	cache       *exact.Runtime
-	semantic    *semantic.Runtime
-	epoch       invalidation.EpochTracker
+	tenants      authorization.TenantStore
+	rateLimiter  enforcement.RateLimiter
+	budgets      budgets.BudgetStore
+	estimator    tokens.Estimator
+	pricing      *pricing.Table
+	router       routing.Router
+	breaker      enforcement.CircuitBreaker
+	candidates   routing.Candidates
+	sink         DecisionSink
+	logger       *slog.Logger
+	closers      []io.Closer
+	cache        *exact.Runtime
+	semantic     *semantic.Runtime
+	epoch        invalidation.EpochTracker
+	metrics      metrics.Registry
+	cacheMetrics *metrics.CacheMetrics
 }
 
 // New validates and builds a governance pipeline.
@@ -282,21 +290,30 @@ func New(opts Options) (*Pipeline, error) {
 	if c, ok := opts.RateLimiter.(io.Closer); ok {
 		closers = append(closers, c)
 	}
+	if c, ok := opts.Epoch.(io.Closer); ok {
+		closers = append(closers, c)
+	}
+	metricsRegistry := opts.Metrics
+	if metricsRegistry == nil {
+		metricsRegistry = metrics.NewMemoryRegistry()
+	}
 	return &Pipeline{
-		tenants:     opts.Tenants,
-		rateLimiter: opts.RateLimiter,
-		budgets:     opts.Budgets,
-		estimator:   opts.Estimator,
-		pricing:     opts.Pricing,
-		router:      opts.Router,
-		breaker:     opts.Breaker,
-		candidates:  candidates,
-		sink:        opts.Sink,
-		logger:      opts.Logger,
-		closers:     closers,
-		cache:       opts.Cache,
-		semantic:    opts.Semantic,
-		epoch:       opts.Epoch,
+		tenants:      opts.Tenants,
+		rateLimiter:  opts.RateLimiter,
+		budgets:      opts.Budgets,
+		estimator:    opts.Estimator,
+		pricing:      opts.Pricing,
+		router:       opts.Router,
+		breaker:      opts.Breaker,
+		candidates:   candidates,
+		sink:         opts.Sink,
+		logger:       opts.Logger,
+		closers:      closers,
+		cache:        opts.Cache,
+		semantic:     opts.Semantic,
+		epoch:        opts.Epoch,
+		metrics:      metricsRegistry,
+		cacheMetrics: metrics.NewCacheMetrics(metricsRegistry),
 	}, nil
 }
 
@@ -426,7 +443,10 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 		}
 		return nil, err
 	}
-	var semanticRuntime *semantic.Runtime
+	var (
+		semanticRuntime *semantic.Runtime
+		semanticStore   *semantic.PostgresStore
+	)
 	if semanticCfg.Enabled {
 		store, storeErr := semantic.NewPostgresStore(semantic.PostgresOptions{
 			DSN:         semanticCfg.PostgresDSN,
@@ -439,6 +459,7 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 				logger.Warn("semantic cache disabled: postgres store init failed", "err", storeErr)
 			}
 		} else {
+			semanticStore = store
 			var embedder semantic.Embedder
 			if advisorClient != nil && advisorClient.Enabled() {
 				embedder = semantic.ClientEmbedder{Client: advisorClient, Timeout: semanticCfg.EmbedTimeout}
@@ -464,7 +485,18 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 			}
 		}
 	}
-	return New(Options{
+	var epochTracker invalidation.ScopedEpochTracker
+	if cacheCfg.Enabled {
+		epochTracker = invalidation.NewRedisEpoch(invalidation.RedisEpochOptions{
+			Addr:      cacheCfg.RedisAddr,
+			Prefix:    cacheCfg.EpochPrefix,
+			OpTimeout: cacheCfg.OpTimeout,
+			PoolSize:  cacheCfg.PoolSize,
+		})
+	} else {
+		epochTracker = invalidation.NewMemoryEpoch(cacheCfg.Epoch)
+	}
+	pipe, err := New(Options{
 		Tenants:     tenantStore,
 		RateLimiter: limiter,
 		Budgets:     budgetStore,
@@ -477,9 +509,58 @@ func BuildFromEnv(logger *slog.Logger) (*Pipeline, error) {
 		Logger:      logger,
 		Cache:       cacheRuntime,
 		Semantic:    semanticRuntime,
-		Epoch:       invalidation.NewMemoryEpoch(cacheCfg.Epoch),
+		Epoch:       epochTracker,
 	})
+	if err != nil {
+		return nil, err
+	}
+	policyVersion := router.PolicyVersion()
+	for _, tenant := range tenants {
+		models := append([]string(nil), tenant.AllowedModels...)
+		for _, model := range models {
+			if model == "*" {
+				models = append(models, priceTable.Models()...)
+				break
+			}
+		}
+		if bumped, recErr := pipe.ReconcileCacheConfig(context.Background(), tenant.ID, models, policyVersion); recErr != nil {
+			if logger != nil {
+				logger.Warn("cache epoch reconcile skipped", "tenant", tenant.ID, "err", recErr)
+			}
+		} else if len(bumped) > 0 && logger != nil {
+			logger.Info("cache epochs bumped on config load", "tenant", tenant.ID, "changes", len(bumped))
+		}
+	}
+	if semanticStore != nil && semanticRuntime != nil {
+		gc := semantic.NewGC(semantic.GCOptions{
+			Store:     semanticStore,
+			BatchSize: cacheCfg.GCBatchSize,
+			Interval:  cacheCfg.GCInterval,
+			Logger:    logger,
+			Tenants: func() map[string]string {
+				epochs := make(map[string]string, len(tenants))
+				for _, tenant := range tenants {
+					epochs[tenant.ID] = epochTracker.Epoch(tenant.ID)
+				}
+				return epochs
+			},
+		})
+		if gc != nil {
+			gcCtx, gcCancel := context.WithCancel(context.Background())
+			gc.Start(gcCtx)
+			pipe.closers = append(pipe.closers, closerFunc(func() error {
+				gcCancel()
+				gc.Close()
+				return nil
+			}))
+		}
+	}
+	return pipe, nil
 }
+
+type closerFunc func() error
+
+func (f closerFunc) Close() error { return f() }
 
 func deriveCandidates(table *pricing.Table, policy *routing.Policy) routing.Candidates {
 	if table == nil {
@@ -505,6 +586,87 @@ func deriveCandidates(table *pricing.Table, policy *routing.Policy) routing.Cand
 		})
 	}
 	return out
+}
+
+// CacheStats returns per-tenant cache counters and saved cost estimate.
+func (p *Pipeline) CacheStats(tenantID string) metrics.CacheStats {
+	if p == nil {
+		return metrics.CacheStats{Tenant: tenantID, SkipReasons: map[string]int64{}}
+	}
+	return p.cacheMetrics.Stats(tenantID)
+}
+
+// InvalidateCache bumps the tenant cache epoch for the requested scope and
+// emits an audit event. Cache invalidation is an admin operation.
+func (p *Pipeline) InvalidateCache(ctx context.Context, tenantID string, scope invalidation.Scope, target string) (string, error) {
+	if p == nil || p.epoch == nil {
+		return "", errors.New("pipeline: cache epoch tracker unavailable")
+	}
+	tenantID = strings.TrimSpace(tenantID)
+	if tenantID == "" {
+		return "", invalidation.ErrTenantRequired
+	}
+	scope = invalidation.Scope(strings.ToLower(strings.TrimSpace(string(scope))))
+	target = strings.TrimSpace(target)
+	var (
+		epoch string
+		err   error
+	)
+	if scoped, ok := p.epoch.(invalidation.ScopedEpochTracker); ok {
+		epoch, err = scoped.InvalidateScope(ctx, tenantID, scope, target)
+	} else {
+		if scope != invalidation.ScopeAll {
+			err = fmt.Errorf("cache invalidation: scope %q requires a scoped epoch tracker", scope)
+		} else if bumped, ok := p.epoch.(interface{ Invalidate(string) string }); ok {
+			epoch = bumped.Invalidate(tenantID)
+		} else {
+			err = errors.New("cache invalidation: epoch tracker is not invalidatable")
+		}
+	}
+	if err != nil {
+		p.emit(PolicyDecision{
+			Stage: "admin_cache_invalidate", Allowed: false, TenantID: tenantID,
+			Reason: "invalidate_failed", CacheScope: string(scope), CacheTarget: target,
+			ErrorCode: "cache_invalidation_failed",
+		})
+		return "", err
+	}
+	p.emit(PolicyDecision{
+		Stage: "admin_cache_invalidate", Allowed: true, TenantID: tenantID,
+		Reason: "invalidated", CacheScope: string(scope), CacheTarget: target, CacheEpoch: epoch,
+	})
+	return epoch, nil
+}
+
+// ReconcileCacheConfig records allowed models and policy version and bumps
+// scoped epochs when a model is deprecated or the policy version changes.
+func (p *Pipeline) ReconcileCacheConfig(ctx context.Context, tenantID string, models []string, policyVersion string) ([]string, error) {
+	if p == nil || p.epoch == nil {
+		return nil, nil
+	}
+	scoped, ok := p.epoch.(invalidation.ScopedEpochTracker)
+	if !ok {
+		return nil, nil
+	}
+	bumped, err := scoped.ReconcileConfig(ctx, tenantID, models, policyVersion)
+	if err != nil {
+		return nil, err
+	}
+	for _, change := range bumped {
+		decision := PolicyDecision{
+			Stage: "cache_epoch_auto_bump", Allowed: true, TenantID: tenantID,
+			Reason: "config_change", CacheTarget: change,
+		}
+		if change == "policy_version" {
+			decision.CacheScope = string(invalidation.ScopePolicyVersion)
+			decision.PolicyVersion = policyVersion
+		} else if strings.HasPrefix(change, "model:") {
+			decision.CacheScope = string(invalidation.ScopeModel)
+			decision.CacheTarget = strings.TrimPrefix(change, "model:")
+		}
+		p.emit(decision)
+	}
+	return bumped, nil
 }
 
 func (p *Pipeline) emit(decision PolicyDecision) {
@@ -702,6 +864,9 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		savedCostEstimate int64
 		semanticPopulate  *semantic.PopulateInput
 	)
+	if !dryRun && p.cache == nil {
+		p.cacheMetrics.Skip(identity.TenantID, "cache_disabled")
+	}
 	if !dryRun && p.cache != nil {
 		header := ""
 		if env.HTTPRequest != nil {
@@ -709,85 +874,49 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		}
 		cacheDecision := exact.Evaluate(req, tenantCachePolicy(identity.Tenant), header, p.cache.DefaultTTL, p.cache.MaxEntryBytes)
 		if cacheDecision.Cacheable {
-			cacheTTL = cacheDecision.TTL
 			epoch := ""
+			epochUnavailable := false
 			if p.epoch != nil {
-				epoch = p.epoch.Epoch(identity.TenantID)
+				if scoped, ok := p.epoch.(invalidation.ScopedEpochTracker); ok {
+					epoch = scoped.EpochFor(ctx, identity.TenantID, requestedModel, decision.PolicyVersion)
+					if epoch != "" && decision.Model != "" && decision.Model != requestedModel {
+						routedEpoch := scoped.EpochFor(ctx, identity.TenantID, decision.Model, decision.PolicyVersion)
+						if routedEpoch == "" {
+							epoch = ""
+						} else if routedEpoch != epoch {
+							epoch = epoch + "|routed:" + routedEpoch
+						}
+					}
+					if epoch == "" {
+						epochUnavailable = true
+					}
+				} else {
+					epoch = p.epoch.Epoch(identity.TenantID)
+				}
 			}
-			key, keyErr := exact.BuildKeyFromRequest(identity.TenantID, epoch, requestedModel, decision.PolicyVersion, req)
-			if keyErr != nil {
+			if epochUnavailable {
+				p.cacheMetrics.Skip(identity.TenantID, "epoch_unavailable")
 				if p.logger != nil {
-					p.logger.Debug("cache key build failed", "err", keyErr)
+					p.logger.Debug("cache skipped", "reason", "epoch_unavailable")
 				}
 			} else {
-				cacheKey = key
-				cacheWrite = cacheDecision.Populate
-				if cacheDecision.Lookup {
-					if entry, ok := p.cache.Get(ctx, key); ok {
-						served := servedModelOf(entry)
-						if served != "" {
-							if recheckErr := authorization.AuthorizeModel(identity, served); recheckErr != nil {
-								code := "model_not_allowed"
-								var apiErr *authorization.APIError
-								if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
-									code = apiErr.Code()
-								}
-								p.emit(PolicyDecision{
-									Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
-									TenantID: identity.TenantID, KeyID: identity.KeyID,
-									Model: served, ErrorCode: code, Reason: "stale_model_not_allowed",
-								})
-							} else {
-								cacheHit = true
-								cachedEntry = entry
-								savedCostEstimate = p.savedCostEstimate(served, entry.Usage, cost)
-								p.emit(PolicyDecision{
-									Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
-									TenantID: identity.TenantID, KeyID: identity.KeyID,
-									Provider: decision.Provider, Model: served,
-									PolicyVersion: decision.PolicyVersion, PricingVersion: p.pricing.Version(),
-									CostMicros: 0, ActualCostMicros: 0,
-									SavedCostEstimateMicros: savedCostEstimate, Reason: "exact_hit",
-								})
-							}
-						}
-					}
-				}
-			}
-			if !cacheHit && p.semantic != nil && identity.Tenant.Cache.SemanticEnabled {
-				reqInput, eligible, inputErr := semantic.BuildRequestInput(identity.TenantID, epoch, requestedModel, req)
-				if inputErr != nil {
+				cacheTTL = cacheDecision.TTL
+				key, keyErr := exact.BuildKeyFromRequest(identity.TenantID, epoch, requestedModel, decision.PolicyVersion, req)
+				if keyErr != nil {
+					p.cacheMetrics.Skip(identity.TenantID, "key_error")
 					if p.logger != nil {
-						p.logger.Debug("semantic cache partition build failed", "err", inputErr)
+						p.logger.Debug("cache key build failed", "err", keyErr)
 					}
-				} else if eligible {
-					partitionHash := reqInput.Partition.Hash()
-					lookupInput := semantic.LookupInput{
-						TenantID:       identity.TenantID,
-						CacheEpoch:     epoch,
-						RequestedModel: requestedModel,
-						PartitionHash:  partitionHash,
-						FinalUserText:  reqInput.FinalUserText,
-						Threshold:      identity.Tenant.Cache.SemanticThreshold,
-						TTL:            cacheTTL,
-					}
-					var (
-						vector           []float32
-						embeddingModel   string
-						embeddingVersion string
-					)
+				} else {
+					cacheKey = key
+					cacheWrite = cacheDecision.Populate
 					if cacheDecision.Lookup {
-						result := p.semantic.Lookup(ctx, lookupInput)
-						embedUs := durationMicros(result.EmbedLatency)
-						searchUs := durationMicros(result.SearchLatency)
-						totalUs := durationMicros(result.TotalLatency)
-						if len(result.Vector) == semantic.EmbeddingDim {
-							vector = result.Vector
-							embeddingModel = result.EmbeddingModelName
-							embeddingVersion = result.EmbeddingModelVersion
+						entry, ok := p.cache.Get(ctx, key)
+						if !ok {
+							p.cacheMetrics.Miss(identity.TenantID, "exact", "miss")
 						}
-						if result.Hit && result.Entry != nil {
-							served := servedModelOf(result.Entry)
+						if ok {
+							served := servedModelOf(entry)
 							if served != "" {
 								if recheckErr := authorization.AuthorizeModel(identity, served); recheckErr != nil {
 									code := "model_not_allowed"
@@ -795,6 +924,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 									if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
 										code = apiErr.Code()
 									}
+									p.cacheMetrics.Miss(identity.TenantID, "exact", "stale_model_not_allowed")
 									p.emit(PolicyDecision{
 										Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
 										TenantID: identity.TenantID, KeyID: identity.KeyID,
@@ -802,59 +932,145 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 									})
 								} else {
 									cacheHit = true
-									cachedEntry = result.Entry
-									savedCostEstimate = p.savedCostEstimate(served, result.Entry.Usage, cost)
+									cachedEntry = entry
+									savedCostEstimate = p.savedCostEstimate(served, entry.Usage, cost)
+									p.cacheMetrics.Hit(identity.TenantID, "exact")
+									p.cacheMetrics.SavedCost(identity.TenantID, savedCostEstimate)
 									p.emit(PolicyDecision{
 										Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
 										TenantID: identity.TenantID, KeyID: identity.KeyID,
 										Provider: decision.Provider, Model: served,
 										PolicyVersion: decision.PolicyVersion, PricingVersion: p.pricing.Version(),
 										CostMicros: 0, ActualCostMicros: 0,
-										SavedCostEstimateMicros: savedCostEstimate, Reason: "semantic_hit",
+										SavedCostEstimateMicros: savedCostEstimate, Reason: "exact_hit",
+									})
+								}
+							} else {
+								p.cacheMetrics.Miss(identity.TenantID, "exact", "missing_model")
+							}
+						}
+					}
+					if !cacheHit && p.semantic != nil && identity.Tenant.Cache.SemanticEnabled {
+						reqInput, eligible, inputErr := semantic.BuildRequestInput(identity.TenantID, epoch, requestedModel, req)
+						if inputErr != nil {
+							if p.logger != nil {
+								p.logger.Debug("semantic cache partition build failed", "err", inputErr)
+							}
+						} else if eligible {
+							partitionHash := reqInput.Partition.Hash()
+							lookupInput := semantic.LookupInput{
+								TenantID:       identity.TenantID,
+								CacheEpoch:     epoch,
+								RequestedModel: requestedModel,
+								PartitionHash:  partitionHash,
+								FinalUserText:  reqInput.FinalUserText,
+								Threshold:      identity.Tenant.Cache.SemanticThreshold,
+								TTL:            cacheTTL,
+							}
+							var (
+								vector           []float32
+								embeddingModel   string
+								embeddingVersion string
+							)
+							if cacheDecision.Lookup {
+								result := p.semantic.Lookup(ctx, lookupInput)
+								embedUs := durationMicros(result.EmbedLatency)
+								searchUs := durationMicros(result.SearchLatency)
+								totalUs := durationMicros(result.TotalLatency)
+								if len(result.Vector) == semantic.EmbeddingDim {
+									vector = result.Vector
+									embeddingModel = result.EmbeddingModelName
+									embeddingVersion = result.EmbeddingModelVersion
+								}
+								if result.Hit && result.Entry != nil {
+									served := servedModelOf(result.Entry)
+									if served != "" {
+										if recheckErr := authorization.AuthorizeModel(identity, served); recheckErr != nil {
+											code := "model_not_allowed"
+											var apiErr *authorization.APIError
+											if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
+												code = apiErr.Code()
+											}
+											p.cacheMetrics.Miss(identity.TenantID, "semantic", "stale_model_not_allowed")
+											p.emit(PolicyDecision{
+												Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
+												TenantID: identity.TenantID, KeyID: identity.KeyID,
+												Model: served, ErrorCode: code, Reason: "stale_model_not_allowed",
+											})
+										} else {
+											cacheHit = true
+											cachedEntry = result.Entry
+											savedCostEstimate = p.savedCostEstimate(served, result.Entry.Usage, cost)
+											p.cacheMetrics.Hit(identity.TenantID, "semantic")
+											p.cacheMetrics.SavedCost(identity.TenantID, savedCostEstimate)
+											p.emit(PolicyDecision{
+												Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
+												TenantID: identity.TenantID, KeyID: identity.KeyID,
+												Provider: decision.Provider, Model: served,
+												PolicyVersion: decision.PolicyVersion, PricingVersion: p.pricing.Version(),
+												CostMicros: 0, ActualCostMicros: 0,
+												SavedCostEstimateMicros: savedCostEstimate, Reason: "semantic_hit",
+												SemanticEmbedLatencyUs: embedUs, SemanticSearchLatencyUs: searchUs, SemanticTotalLatencyUs: totalUs,
+											})
+										}
+									} else {
+										p.cacheMetrics.Miss(identity.TenantID, "semantic", "missing_model")
+									}
+								}
+								if !cacheHit {
+									reason := result.Reason
+									if result.Hit {
+										reason = "stale_model_not_allowed"
+									}
+									p.cacheMetrics.Miss(identity.TenantID, "semantic", reason)
+									p.emit(PolicyDecision{
+										Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
+										TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
+										Reason:                 reason,
 										SemanticEmbedLatencyUs: embedUs, SemanticSearchLatencyUs: searchUs, SemanticTotalLatencyUs: totalUs,
 									})
 								}
+							} else if cacheDecision.Populate {
+								embedding, embedLatency, reason := p.semantic.EmbedText(ctx, reqInput.FinalUserText)
+								embedUs := durationMicros(embedLatency)
+								if reason != "" {
+									p.emit(PolicyDecision{
+										Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
+										TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
+										Reason: reason, SemanticEmbedLatencyUs: embedUs, SemanticTotalLatencyUs: embedUs,
+									})
+								} else {
+									vector = embedding.Values
+									embeddingModel = embedding.ModelName
+									embeddingVersion = embedding.ModelVersion
+								}
 							}
-						}
-						if !cacheHit {
-							p.emit(PolicyDecision{
-								Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
-								TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
-								Reason:                 result.Reason,
-								SemanticEmbedLatencyUs: embedUs, SemanticSearchLatencyUs: searchUs, SemanticTotalLatencyUs: totalUs,
-							})
-						}
-					} else if cacheDecision.Populate {
-						embedding, embedLatency, reason := p.semantic.EmbedText(ctx, reqInput.FinalUserText)
-						embedUs := durationMicros(embedLatency)
-						if reason != "" {
-							p.emit(PolicyDecision{
-								Stage: "semantic_lookup", Allowed: false, RequestID: meta.RequestID,
-								TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel,
-								Reason: reason, SemanticEmbedLatencyUs: embedUs, SemanticTotalLatencyUs: embedUs,
-							})
-						} else {
-							vector = embedding.Values
-							embeddingModel = embedding.ModelName
-							embeddingVersion = embedding.ModelVersion
-						}
-					}
-					if !cacheHit && cacheDecision.Populate && len(vector) == semantic.EmbeddingDim &&
-						embeddingModel != "" && embeddingVersion != "" {
-						semanticPopulate = &semantic.PopulateInput{
-							TenantID:              identity.TenantID,
-							CacheEpoch:            epoch,
-							PartitionHash:         partitionHash,
-							Embedding:             append([]float32(nil), vector...),
-							EmbeddingModelName:    embeddingModel,
-							EmbeddingModelVersion: embeddingVersion,
-							TTL:                   cacheTTL,
+							if !cacheHit && cacheDecision.Populate && len(vector) == semantic.EmbeddingDim &&
+								embeddingModel != "" && embeddingVersion != "" {
+								semanticPopulate = &semantic.PopulateInput{
+									TenantID:              identity.TenantID,
+									CacheEpoch:            epoch,
+									PartitionHash:         partitionHash,
+									Embedding:             append([]float32(nil), vector...),
+									EmbeddingModelName:    embeddingModel,
+									EmbeddingModelVersion: embeddingVersion,
+									TTL:                   cacheTTL,
+								}
+							}
 						}
 					}
 				}
 			}
-		} else if p.logger != nil {
-			p.logger.Debug("cache skipped", "reason", cacheDecision.Reason)
+		} else if cacheDecision.Bypass {
+			p.cacheMetrics.Bypass(identity.TenantID, cacheDecision.Reason)
+			if p.logger != nil {
+				p.logger.Debug("cache skipped", "reason", cacheDecision.Reason)
+			}
+		} else {
+			p.cacheMetrics.Skip(identity.TenantID, cacheDecision.Reason)
+			if p.logger != nil {
+				p.logger.Debug("cache skipped", "reason", cacheDecision.Reason)
+			}
 		}
 	}
 	if cacheHit {
