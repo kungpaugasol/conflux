@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
@@ -12,8 +13,29 @@ import (
 
 const statusClientClosedRequest = 499
 
-// WriteProviderError maps a provider failure to an OpenAI error envelope.
+// WriteProviderError maps a provider or governance failure to an OpenAI error
+// envelope.
 func WriteProviderError(w http.ResponseWriter, err error, logger *slog.Logger) {
+	var governanceErr interface {
+		HTTPStatus() int
+		Type() string
+		Code() string
+	}
+	if errors.As(err, &governanceErr) {
+		status := governanceErr.HTTPStatus()
+		if status == 0 {
+			status = http.StatusInternalServerError
+		}
+		var retryAfter interface{ RetryAfterSeconds() int }
+		if errors.As(err, &retryAfter) {
+			w.Header().Set("Retry-After", strconv.Itoa(retryAfter.RetryAfterSeconds()))
+		}
+		if logger != nil {
+			logger.Warn("governance request rejected", "status", status, "code", governanceErr.Code())
+		}
+		apierror.Write(w, status, err.Error(), governanceErr.Type(), governanceErr.Code())
+		return
+	}
 	if errors.Is(err, engine.ErrQueueTimeout) {
 		if logger != nil {
 			logger.Warn("request rejected: queue wait timeout exceeded", "status", http.StatusTooManyRequests)

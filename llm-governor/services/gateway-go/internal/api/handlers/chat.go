@@ -15,6 +15,8 @@ import (
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/pipeline"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intake/metadata"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/mock"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
@@ -165,9 +167,10 @@ var validRoles = map[string]struct{}{
 
 // ChatOptions configures the provider-backed chat handler.
 type ChatOptions struct {
-	Engine   *engine.Engine
-	Registry *registry.Registry
-	Logger   *slog.Logger
+	Engine     *engine.Engine
+	Registry   *registry.Registry
+	Governance *pipeline.Pipeline
+	Logger     *slog.Logger
 }
 
 // ChatCompletions handles POST /v1/chat/completions using the default offline engine.
@@ -178,7 +181,11 @@ func ChatCompletions(w http.ResponseWriter, r *http.Request) {
 // NewChat builds a provider-backed POST /v1/chat/completions handler.
 func NewChat(opts ChatOptions) http.HandlerFunc {
 	if opts.Engine == nil && opts.Registry != nil {
-		if eng, err := engine.New(engine.Options{Resolver: opts.Registry, Logger: opts.Logger}); err == nil {
+		engOpts := engine.Options{Resolver: opts.Registry, Logger: opts.Logger}
+		if opts.Governance != nil {
+			engOpts.Governance = opts.Governance
+		}
+		if eng, err := engine.New(engOpts); err == nil {
 			opts.Engine = eng
 		}
 	}
@@ -243,9 +250,19 @@ func handleChat(w http.ResponseWriter, r *http.Request, opts ChatOptions) {
 	}
 	providerReq := toProviderRequest(&req)
 	clientTimeout := parseClientTimeout(r)
+	reqCtx := r.Context()
+	if opts.Governance != nil {
+		facts := metadata.RequestFacts{
+			Model:        req.Model,
+			Stream:       req.Stream,
+			MaxTokens:    req.MaxTokens,
+			MessageCount: len(req.Messages),
+		}
+		reqCtx = pipeline.WithRequestContext(reqCtx, r, facts)
+	}
 
 	if req.Stream {
-		err := eng.RunStream(r.Context(), providerReq, clientTimeout, &httpStreamWriter{w: w})
+		err := eng.RunStream(reqCtx, providerReq, clientTimeout, &httpStreamWriter{w: w})
 		if err != nil {
 			var streamErr *engine.StreamError
 			if errors.As(err, &streamErr) && streamErr.Committed {
@@ -260,7 +277,7 @@ func handleChat(w http.ResponseWriter, r *http.Request, opts ChatOptions) {
 		return
 	}
 
-	resp, err := eng.Run(r.Context(), providerReq, clientTimeout)
+	resp, err := eng.Run(reqCtx, providerReq, clientTimeout)
 	if err != nil {
 		if errors.Is(err, registry.ErrUnknownModel) {
 			writeUnknownModel(w, req.Model)

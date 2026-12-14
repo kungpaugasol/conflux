@@ -9,6 +9,7 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/pipeline"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
 )
 
@@ -19,6 +20,7 @@ type Options struct {
 	ReadyCheckers []handlers.Checker
 	Registry      *registry.Registry
 	Engine        *engine.Engine
+	Governance    *pipeline.Pipeline
 }
 
 // New builds the gateway HTTP handler with all routes and middleware.
@@ -37,11 +39,23 @@ func New(opts Options) http.Handler {
 	if opts.Registry != nil {
 		modelsHandler = handlers.ModelsWithRegistry(opts.Registry)
 	}
-	chatHandler := handlers.NewChat(handlers.ChatOptions{Engine: opts.Engine, Registry: opts.Registry, Logger: logger})
+	engineForChat := opts.Engine
+	if engineForChat == nil && opts.Governance != nil && opts.Registry != nil {
+		engOpts := engine.Options{Resolver: opts.Registry, Logger: logger}
+		engOpts.Governance = opts.Governance
+		if eng, err := engine.New(engOpts); err == nil {
+			engineForChat = eng
+		}
+	}
+	chatHandler := handlers.NewChat(handlers.ChatOptions{Engine: engineForChat, Registry: opts.Registry, Governance: opts.Governance, Logger: logger})
 	mux.HandleFunc("GET /v1/models", modelsHandler)
 	mux.HandleFunc("/v1/models", methodNotAllowed(http.MethodGet))
 	mux.HandleFunc("POST /v1/chat/completions", chatHandler)
 	mux.HandleFunc("/v1/chat/completions", methodNotAllowed(http.MethodPost))
+	if opts.Governance != nil {
+		mux.HandleFunc("POST /admin/policy/evaluate", handlers.PolicyEvaluate(opts.Governance))
+		mux.HandleFunc("/admin/policy/evaluate", methodNotAllowed(http.MethodPost))
+	}
 	mux.HandleFunc("/", notFound)
 
 	var handler http.Handler = mux

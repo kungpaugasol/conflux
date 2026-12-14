@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -98,6 +99,7 @@ type Options struct {
 	MaxInflight      int
 	QueueWaitTimeout time.Duration
 	PreExecute       PreExecuteHook
+	Governance       GovernanceHook
 	Observer         Observer
 	Logger           *slog.Logger
 }
@@ -109,6 +111,7 @@ type Engine struct {
 	queueWaitTimeout time.Duration
 	sem              chan struct{}
 	preExecute       PreExecuteHook
+	governance       GovernanceHook
 	observer         Observer
 	logger           *slog.Logger
 	inflight         atomic.Int64
@@ -145,6 +148,15 @@ func New(opts Options) (*Engine, error) {
 	if preExecute == nil {
 		preExecute = noopPreExecuteHook{}
 	}
+	governance := opts.Governance
+	if isNilHook(governance) {
+		governance = nil
+	}
+	if governance == nil {
+		if hook, ok := preExecute.(GovernanceHook); ok && !isNilHook(hook) {
+			governance = hook
+		}
+	}
 	observer := opts.Observer
 	if observer == nil {
 		observer = noopObserver{}
@@ -155,11 +167,25 @@ func New(opts Options) (*Engine, error) {
 		queueWaitTimeout: queueWaitTimeout,
 		sem:              make(chan struct{}, maxInflight),
 		preExecute:       preExecute,
+		governance:       governance,
 		observer:         observer,
 		logger:           opts.Logger,
 	}
 	e.bufferPool.New = func() any { return bytes.NewBuffer(make([]byte, 0, 1024)) }
 	return e, nil
+}
+
+func isNilHook(hook GovernanceHook) bool {
+	if hook == nil {
+		return true
+	}
+	value := reflect.ValueOf(hook)
+	switch value.Kind() {
+	case reflect.Ptr, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func:
+		return value.IsNil()
+	default:
+		return false
+	}
 }
 
 // Inflight returns the current number of slots in use.
@@ -245,6 +271,9 @@ func (e *Engine) releaseSlot() {
 
 // Run executes a non-streaming completion.
 func (e *Engine) Run(ctx context.Context, req *interfaces.Request, clientTimeout time.Duration) (*interfaces.Response, error) {
+	if e.governance != nil {
+		return e.runGoverned(ctx, req, clientTimeout)
+	}
 	if req == nil {
 		req = &interfaces.Request{}
 	}
@@ -312,6 +341,9 @@ func (e *Engine) RunStream(ctx context.Context, req *interfaces.Request, clientT
 	}
 	if w == nil {
 		return &StreamError{Err: &interfaces.ProviderError{Kind: interfaces.ErrorNetwork, Message: "stream writer is nil"}}
+	}
+	if e.governance != nil {
+		return e.runStreamGoverned(ctx, req, clientTimeout, w)
 	}
 	start := time.Now()
 	outcome := Outcome{Model: req.Model, Stream: true}

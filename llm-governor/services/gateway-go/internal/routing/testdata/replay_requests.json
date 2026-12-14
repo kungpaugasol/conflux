@@ -1,0 +1,529 @@
+{
+  "requests": [
+    {
+      "name": "static mapped standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 2,
+      "estimated_prompt_tokens": 100,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ]
+    },
+    {
+      "name": "requested model big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 1,
+      "estimated_prompt_tokens": 100,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ]
+    },
+    {
+      "name": "open primary shifts to fallback",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 1,
+      "estimated_prompt_tokens": 100,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ]
+    },
+    {
+      "name": "context filter excludes small windows",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 4,
+      "estimated_prompt_tokens": 5000,
+      "estimated_completion_tokens": 4000,
+      "allowed_models": [
+        "*"
+      ]
+    },
+    {
+      "name": "tenant allow-list cheap",
+      "tenant_id": "tenant-limited",
+      "model": "cheap",
+      "message_count": 1,
+      "estimated_prompt_tokens": 100,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ]
+    },
+    {
+      "name": "tenant allow-list excludes fast",
+      "tenant_id": "tenant-limited",
+      "model": "fast",
+      "message_count": 1,
+      "estimated_prompt_tokens": 100,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ]
+    },
+    {
+      "name": "open big falls back",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 1,
+      "estimated_prompt_tokens": 100,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/big"
+      ]
+    },
+    {
+      "name": "open cheap falls back",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 1,
+      "estimated_prompt_tokens": 100,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p2/cheap"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "static",
+      "policy": {
+        "version": "policy-static-v1",
+        "strategy": "static",
+        "static_map": {
+          "standard": "fast"
+        },
+        "fallback_chain": [
+          "cheap",
+          "big",
+          "fast"
+        ],
+        "tenant_allow_lists": {
+          "tenant-limited": [
+            "cheap",
+            "big"
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "context_window": 8192,
+          "input_microdollars_per_million_tokens": 1000000,
+          "output_microdollars_per_million_tokens": 2000000
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "context_window": 4096,
+          "input_microdollars_per_million_tokens": 500000,
+          "output_microdollars_per_million_tokens": 1000000
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "context_window": 128000,
+          "input_microdollars_per_million_tokens": 3000000,
+          "output_microdollars_per_million_tokens": 6000000
+        }
+      ],
+      "expected": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cheapest",
+      "policy": {
+        "version": "policy-cheapest-v1",
+        "strategy": "cheapest_eligible",
+        "fallback_chain": [
+          "fast",
+          "cheap",
+          "big"
+        ],
+        "tenant_allow_lists": {
+          "tenant-limited": [
+            "cheap",
+            "big"
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "context_window": 8192,
+          "input_microdollars_per_million_tokens": 1000000,
+          "output_microdollars_per_million_tokens": 2000000
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "context_window": 4096,
+          "input_microdollars_per_million_tokens": 500000,
+          "output_microdollars_per_million_tokens": 1000000
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "context_window": 128000,
+          "input_microdollars_per_million_tokens": 3000000,
+          "output_microdollars_per_million_tokens": 6000000
+        }
+      ],
+      "expected": [
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "fixed-fallback",
+      "policy": {
+        "version": "policy-chain-v1",
+        "strategy": "fixed_fallback_chain",
+        "fallback_chain": [
+          "big",
+          "cheap",
+          "fast"
+        ],
+        "tenant_allow_lists": {
+          "tenant-limited": [
+            "cheap",
+            "big"
+          ]
+        }
+      },
+      "candidates": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "context_window": 8192,
+          "input_microdollars_per_million_tokens": 1000000,
+          "output_microdollars_per_million_tokens": 2000000
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "context_window": 4096,
+          "input_microdollars_per_million_tokens": 500000,
+          "output_microdollars_per_million_tokens": 1000000
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "context_window": 128000,
+          "input_microdollars_per_million_tokens": 3000000,
+          "output_microdollars_per_million_tokens": 6000000
+        }
+      ],
+      "expected": [
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1"
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

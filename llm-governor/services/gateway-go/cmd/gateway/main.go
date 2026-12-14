@@ -13,13 +13,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/accounting/pricing"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/routes"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/config"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/authorization"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/pipeline"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/mock"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/openai"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing"
 )
 
 func main() {
@@ -54,23 +58,41 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	eng, err := engine.New(engine.Options{
+	gov, err := buildGovernance(logger)
+	if err != nil {
+		return nil, err
+	}
+	engOpts := engine.Options{
 		Resolver:         reg,
 		RequestTimeout:   cfg.RequestTimeout,
 		MaxInflight:      cfg.MaxInflight,
 		QueueWaitTimeout: cfg.QueueWaitTimeout,
 		Logger:           logger,
-	})
+	}
+	if gov != nil {
+		engOpts.Governance = gov
+	}
+	eng, err := engine.New(engOpts)
 	if err != nil {
 		return nil, err
 	}
 	return &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng}),
+		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov}),
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,
 	}, nil
+}
+
+func buildGovernance(logger *slog.Logger) (*pipeline.Pipeline, error) {
+	tenantsPath := strings.TrimSpace(os.Getenv(authorization.EnvTenantsPath))
+	pricingPath := strings.TrimSpace(os.Getenv(pricing.EnvPricingPath))
+	policyPath := strings.TrimSpace(os.Getenv(routing.EnvPolicyPath))
+	if tenantsPath == "" && pricingPath == "" && policyPath == "" {
+		return nil, nil
+	}
+	return pipeline.BuildFromEnv(logger)
 }
 
 func buildRegistry(cfg config.Config) (*registry.Registry, error) {

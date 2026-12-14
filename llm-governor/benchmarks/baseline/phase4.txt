@@ -1,0 +1,24 @@
+goos: linux
+goarch: amd64
+pkg: github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers
+cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+BenchmarkGatewayNonStreamOverhead-8   	   56527	     20400 ns/op	    2967 B/op	      40 allocs/op
+BenchmarkStreamTimeToFirstChunk-8     	   71026	     17215 ns/op	    3152 B/op	      50 allocs/op
+BenchmarkStreamPerChunk-8             	   26720	     39755 ns/op	         2.242 allocs/chunk	        33.00 chunks/op	      1203 ns/chunk	    4245 B/op	      74 allocs/op
+BenchmarkChatCompletions-8            	   42237	     31192 ns/op	    9480 B/op	      59 allocs/op
+PASS
+ok  	github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers	5.920s
+goos: linux
+goarch: amd64
+pkg: github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/routes
+cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+BenchmarkGovernancePipelineNonStreamOverhead-8   	   14794	     92098 ns/op	    6511 B/op	      84 allocs/op
+PASS
+ok  	github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/routes	2.199s
+goos: linux
+goarch: amd64
+pkg: github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing
+cpu: Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz
+BenchmarkRoute-8   	  569526	      2550 ns/op	     880 B/op	      11 allocs/op
+PASS
+ok  	github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing	1.485s
