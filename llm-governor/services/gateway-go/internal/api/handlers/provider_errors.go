@@ -1,0 +1,65 @@
+package handlers
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
+)
+
+const statusClientClosedRequest = 499
+
+// WriteProviderError maps a provider failure to an OpenAI error envelope.
+func WriteProviderError(w http.ResponseWriter, err error, logger *slog.Logger) {
+	pe := interfaces.NormalizeError(nil, err)
+	status, message, errType, code := providerErrorDetails(pe)
+	if logger != nil {
+		logger.Warn("provider request failed",
+			"kind", pe.Kind,
+			"status", status,
+			"retryable", pe.Retryable,
+			"message", message,
+		)
+	}
+	apierror.Write(w, status, message, errType, code)
+}
+
+func providerErrorDetails(err error) (status int, message, errType, code string) {
+	var pe *interfaces.ProviderError
+	if errors.As(err, &pe) && pe != nil {
+		switch pe.Kind {
+		case interfaces.ErrorTimeout:
+			return http.StatusGatewayTimeout, fallbackMessage(pe.Message, "upstream request timed out"), "server_error", "upstream_timeout"
+		case interfaces.ErrorCanceled:
+			return statusClientClosedRequest, fallbackMessage(pe.Message, "request canceled"), "server_error", "request_canceled"
+		case interfaces.ErrorUpstream4xx:
+			status := pe.Status
+			if status < 400 || status >= 500 {
+				status = http.StatusBadRequest
+			}
+			return status, fallbackMessage(pe.Message, "upstream rejected request"), "invalid_request_error", "upstream_error"
+		case interfaces.ErrorUpstream5xx:
+			return http.StatusBadGateway, fallbackMessage(pe.Message, "upstream request failed"), "server_error", "upstream_error"
+		case interfaces.ErrorRateLimited:
+			return http.StatusTooManyRequests, fallbackMessage(pe.Message, "upstream rate limit exceeded"), "rate_limit_error", "rate_limit_exceeded"
+		case interfaces.ErrorNetwork:
+			return http.StatusBadGateway, fallbackMessage(pe.Message, "upstream network error"), "server_error", "upstream_network_error"
+		default:
+			return http.StatusBadGateway, fallbackMessage(pe.Message, "upstream request failed"), "server_error", "upstream_error"
+		}
+	}
+	msg := "upstream request failed"
+	if err != nil && err.Error() != "" {
+		msg = err.Error()
+	}
+	return http.StatusBadGateway, msg, "server_error", "upstream_error"
+}
+
+func fallbackMessage(message, fallback string) string {
+	if message == "" {
+		return fallback
+	}
+	return message
+}

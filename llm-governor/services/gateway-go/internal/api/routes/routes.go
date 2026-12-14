@@ -8,6 +8,7 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
 )
 
 // Options configures the gateway router.
@@ -15,6 +16,7 @@ type Options struct {
 	Logger        *slog.Logger
 	MaxBodyBytes  int64
 	ReadyCheckers []handlers.Checker
+	Registry      *registry.Registry
 }
 
 // New builds the gateway HTTP handler with all routes and middleware.
@@ -29,9 +31,15 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("/healthz", methodNotAllowed(http.MethodGet))
 	mux.HandleFunc("GET /readyz", handlers.Readyz(opts.ReadyCheckers))
 	mux.HandleFunc("/readyz", methodNotAllowed(http.MethodGet))
-	mux.HandleFunc("GET /v1/models", handlers.Models)
+	modelsHandler := handlers.Models
+	chatHandler := handlers.ChatCompletions
+	if opts.Registry != nil {
+		modelsHandler = handlers.ModelsWithRegistry(opts.Registry)
+		chatHandler = handlers.NewChat(handlers.ChatOptions{Registry: opts.Registry, Logger: logger})
+	}
+	mux.HandleFunc("GET /v1/models", modelsHandler)
 	mux.HandleFunc("/v1/models", methodNotAllowed(http.MethodGet))
-	mux.HandleFunc("POST /v1/chat/completions", handlers.ChatCompletions)
+	mux.HandleFunc("POST /v1/chat/completions", chatHandler)
 	mux.HandleFunc("/v1/chat/completions", methodNotAllowed(http.MethodPost))
 	mux.HandleFunc("/", notFound)
 

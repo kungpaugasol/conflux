@@ -15,6 +15,10 @@ import (
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/routes"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/config"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/mock"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/openai"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
 )
 
 func main() {
@@ -44,18 +48,56 @@ func main() {
 	}
 }
 
-func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
+func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
+	reg, err := buildRegistry(cfg)
+	if err != nil {
+		return nil, err
+	}
 	return &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes}),
+		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg}),
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,
+	}, nil
+}
+
+func buildRegistry(cfg config.Config) (*registry.Registry, error) {
+	if len(cfg.Providers) == 0 && len(cfg.ModelMap) == 0 {
+		return nil, nil
 	}
+	providers := make(map[string]interfaces.Provider, len(cfg.Providers)+1)
+	for name, providerCfg := range cfg.Providers {
+		if name == "mock" {
+			providers[name] = mock.New(mock.Config{Name: name})
+			continue
+		}
+		provider, err := openai.New(openai.Config{
+			Name:    name,
+			BaseURL: providerCfg.BaseURL,
+			APIKey:  providerCfg.APIKey,
+			Timeout: providerCfg.Timeout,
+		})
+		if err != nil {
+			return nil, err
+		}
+		providers[name] = provider
+	}
+	for _, target := range cfg.ModelMap {
+		if target == "mock" {
+			if _, ok := providers["mock"]; !ok {
+				providers["mock"] = mock.New(mock.Config{Name: "mock"})
+			}
+		}
+	}
+	return registry.New(providers, cfg.ModelMap)
 }
 
 func serve(ctx context.Context, ln net.Listener, cfg config.Config, logger *slog.Logger) error {
-	srv := newServer(cfg, logger)
+	srv, err := newServer(cfg, logger)
+	if err != nil {
+		return err
+	}
 	errCh := make(chan error, 1)
 	go func() {
 		errCh <- srv.Serve(ln)
