@@ -1,0 +1,161 @@
+{
+  "schema": "phase8-optimization-history-v1",
+  "environment": {
+    "collected_at": "2026-12-14T23:50:37.096203+00:00",
+    "git_commit": "c881a76a31207cb7ebe4799c3455c0219ccde9f4",
+    "git_tracked_dirty": false,
+    "gateway_go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "python_version": "3.14.10",
+    "python_pinned": "3.11",
+    "kernel": "7.3.7-2-cachyos",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "cpu_cores": 8,
+    "ram_bytes": 33303982080,
+    "cpu_governor": {
+      "status": "available",
+      "values": [
+        "powersave"
+      ]
+    },
+    "docker_version": "Docker version 29.10.1, build c48360f51c",
+    "docker_compose_version": "Docker Compose version 5.8.1",
+    "isolation": {
+      "method": "docker cpuset for services, taskset for loadgen",
+      "cpus": {
+        "loadgen": "0",
+        "gateway": "1,2",
+        "mock_upstream": "3",
+        "redis": "4",
+        "postgres": "5",
+        "intelligence_python": "6,7"
+      },
+      "container_limits": {
+        "gateway": {
+          "cpuset": "1,2",
+          "memory_limit": "unlimited",
+          "max_inflight": 256,
+          "queue_wait_timeout": "250ms"
+        },
+        "mock_upstream": {
+          "cpuset": "3",
+          "memory_limit": "unlimited"
+        },
+        "redis": {
+          "cpuset": "4",
+          "memory_limit": "unlimited"
+        },
+        "postgres": {
+          "cpuset": "5",
+          "memory_limit": "unlimited"
+        },
+        "intelligence_python": {
+          "cpuset": "6,7",
+          "memory_limit": "unlimited"
+        }
+      },
+      "background_load": "existing compose stack stopped before benchmark runs"
+    },
+    "mock": {
+      "latency_mode": "fixed",
+      "latency_ms": 10.0,
+      "chunk_delay_ms": 1.0,
+      "default_completion_tokens": 16,
+      "seed": 42
+    },
+    "gateway_preset": {
+      "log_level": "error",
+      "otel_tracing": "disabled (no collector)",
+      "metrics": "prometheus /metrics enabled",
+      "admin_api_key_configured": true,
+      "audit_failure_mode": "degrade"
+    }
+  },
+  "baseline_commit": "05109b8108353551566281d85f6f3728b1c5c7cd",
+  "baseline_note": "Pre-optimization C1 W1 matched-RPS sweep at 1s measurement / 0.25s warmup, 5 runs per RPS cell; external paired vs C0.",
+  "baseline_before_optimization": {
+    "external_p50_ms": 1.096,
+    "external_p99_ms": 5.92,
+    "internal_p50_ms": 0.3962,
+    "internal_p99_ms": 4.9992,
+    "per_rps": [
+      {
+        "rps": 250,
+        "external_p50_ms": 0.872,
+        "external_p99_ms": 1.072,
+        "internal_p50_ms": 0.31,
+        "internal_p99_ms": 0.9314
+      },
+      {
+        "rps": 500,
+        "external_p50_ms": 0.824,
+        "external_p99_ms": 1.912,
+        "internal_p50_ms": 0.3277,
+        "internal_p99_ms": 1.665
+      },
+      {
+        "rps": 1000,
+        "external_p50_ms": 1.096,
+        "external_p99_ms": 5.92,
+        "internal_p50_ms": 0.3962,
+        "internal_p99_ms": 4.9992
+      },
+      {
+        "rps": 2000,
+        "external_p50_ms": 3.504,
+        "external_p99_ms": 23.44,
+        "internal_p50_ms": 2.235,
+        "internal_p99_ms": 24.1007
+      },
+      {
+        "rps": 4000,
+        "external_p50_ms": 616.36,
+        "external_p99_ms": 1110.768,
+        "internal_p50_ms": 182.1085,
+        "internal_p99_ms": 482.96
+      }
+    ]
+  },
+  "optimizations": [
+    {
+      "hotspot": "MemoryBreaker.Record rolling window scan (C1 CPU pprof 41.38% flat, 54.48% cum)",
+      "commit": "f085a78",
+      "change": "Replace per-request full-window slice scan and failure loop with head index and maintained failure count, compacting amortized.",
+      "before": {
+        "external_p50_ms": 1.096,
+        "external_p99_ms": 5.92,
+        "internal_p50_ms": 0.3962,
+        "internal_p99_ms": 4.9992
+      },
+      "after": {
+        "external_p50_ms": 0.944,
+        "external_p99_ms": 2.544,
+        "internal_p50_ms": 0.303,
+        "internal_p99_ms": 0.923
+      }
+    },
+    {
+      "hotspot": "Sink.enqueueNormalized Event heap escape (C1 alloc pprof 308.19MB flat, 8.62% alloc_space)",
+      "commit": "d78702d",
+      "change": "Queue normalized Event by value with hasEvent flag instead of taking address of stack copy, preserving Sync queueItem behavior.",
+      "before": {
+        "external_p50_ms": 0.944,
+        "external_p99_ms": 2.544,
+        "internal_p50_ms": 0.303,
+        "internal_p99_ms": 0.923
+      },
+      "after": {
+        "external_p50_ms": 0.76,
+        "external_p99_ms": 1.672,
+        "internal_p50_ms": 0.296,
+        "internal_p99_ms": 0.933
+      }
+    }
+  ],
+  "final_full_benchmark": {
+    "external_p50_ms": 0.608,
+    "external_p99_ms": 1.504,
+    "internal_p50_ms": 0.2753,
+    "internal_p99_ms": 0.9314,
+    "cells": "benchmarks/results/2026-12-14-perf/C1-W1-rps*.json"
+  }
+}

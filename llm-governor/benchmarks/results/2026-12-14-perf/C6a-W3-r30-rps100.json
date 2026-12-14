@@ -1,0 +1,1612 @@
+{
+  "schema": "phase8-benchmark-cell-v1",
+  "config": "C6a",
+  "profile": "c6a",
+  "config_description": "C5 with INTEL_ENABLED=false (Python running)",
+  "config_env_preset": {
+    "CACHE_ENABLED": "true",
+    "SEMANTIC_ENABLED": "true",
+    "SEMANTIC_EMBED_TIMEOUT": "50ms",
+    "INTEL_ENABLED": "false",
+    "EMBED_BACKEND": "real",
+    "policy": "policy-ml.json",
+    "python": "running"
+  },
+  "workload": "W3-r30",
+  "workload_title": "W3 replay mix, 30% exact repeats",
+  "target_rps": 100.0,
+  "runs_count": 5,
+  "environment": {
+    "collected_at": "2026-12-14T23:40:04.510299+00:00",
+    "git_commit": "0e75c24183bf1491b8c5316c2083d2d9a7fce38b",
+    "git_tracked_dirty": false,
+    "gateway_go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "python_version": "3.14.10",
+    "python_pinned": "3.11",
+    "kernel": "7.3.7-2-cachyos",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "cpu_cores": 8,
+    "ram_bytes": 33303982080,
+    "cpu_governor": {
+      "status": "available",
+      "values": [
+        "powersave"
+      ]
+    },
+    "docker_version": "Docker version 29.10.1, build c48360f51c",
+    "docker_compose_version": "Docker Compose version 5.8.1",
+    "isolation": {
+      "method": "docker cpuset for services, taskset for loadgen",
+      "cpus": {
+        "loadgen": "0",
+        "gateway": "1,2",
+        "mock_upstream": "3",
+        "redis": "4",
+        "postgres": "5",
+        "intelligence_python": "6,7"
+      },
+      "container_limits": {
+        "gateway": {
+          "cpuset": "1,2",
+          "memory_limit": "unlimited",
+          "max_inflight": 256,
+          "queue_wait_timeout": "250ms"
+        },
+        "mock_upstream": {
+          "cpuset": "3",
+          "memory_limit": "unlimited"
+        },
+        "redis": {
+          "cpuset": "4",
+          "memory_limit": "unlimited"
+        },
+        "postgres": {
+          "cpuset": "5",
+          "memory_limit": "unlimited"
+        },
+        "intelligence_python": {
+          "cpuset": "6,7",
+          "memory_limit": "unlimited"
+        }
+      },
+      "background_load": "existing compose stack stopped before benchmark runs"
+    },
+    "mock": {
+      "latency_mode": "fixed",
+      "latency_ms": 10.0,
+      "chunk_delay_ms": 1.0,
+      "default_completion_tokens": 16,
+      "seed": 42
+    },
+    "gateway_preset": {
+      "log_level": "error",
+      "otel_tracing": "disabled (no collector)",
+      "metrics": "prometheus /metrics enabled",
+      "admin_api_key_configured": true,
+      "audit_failure_mode": "degrade"
+    }
+  },
+  "summary": {
+    "latency_ms": {
+      "p50_ms": {
+        "median": 13.215,
+        "min": 12.959,
+        "max": 13.375,
+        "n": 5
+      },
+      "p90_ms": {
+        "median": 14.679,
+        "min": 14.463,
+        "max": 15.679,
+        "n": 5
+      },
+      "p99_ms": {
+        "median": 17.375,
+        "min": 15.311,
+        "max": 17.583,
+        "n": 5
+      },
+      "p999_ms": {
+        "median": 17.615,
+        "min": 15.583,
+        "max": 18.879,
+        "n": 5
+      }
+    },
+    "ttft_ms": {
+      "p50_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p90_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p99_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p999_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      }
+    },
+    "inter_chunk_gap_ms": {
+      "p50_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p90_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p99_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p999_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      }
+    },
+    "gateway_internal_overhead_ms": {
+      "p50_ms": {
+        "median": 1.3136,
+        "min": 0.8958,
+        "max": 1.4965,
+        "n": 5
+      },
+      "p99_ms": {
+        "median": 4.5792,
+        "min": 4.1583,
+        "max": 4.6844,
+        "n": 5
+      }
+    },
+    "gateway_internal_ttft_ms": {
+      "p50_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p99_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      }
+    },
+    "achieved_rps": {
+      "median": 100.0,
+      "min": 100.0,
+      "max": 100.0,
+      "n": 5
+    },
+    "completed_per_wall_second": {
+      "median": 99.972,
+      "min": 99.967,
+      "max": 99.983,
+      "n": 5
+    },
+    "request_error_rate": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 5
+    },
+    "drop_rate": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 5
+    },
+    "loss_rate": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 5
+    },
+    "scheduled_arrivals": {
+      "median": 100,
+      "min": 100,
+      "max": 100,
+      "n": 5
+    },
+    "completed_requests": {
+      "median": 100,
+      "min": 100,
+      "max": 100,
+      "n": 5
+    },
+    "dropped_arrivals": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 5
+    },
+    "queued_arrivals": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 5
+    },
+    "observed_repeat_fraction": {
+      "median": 0.3,
+      "min": 0.3,
+      "max": 0.3,
+      "n": 5
+    },
+    "runtime": {
+      "goroutines": {
+        "median": 63,
+        "min": 63,
+        "max": 63,
+        "n": 5
+      },
+      "gc_pause_p99_ms": {
+        "median": 1.3753,
+        "min": 0.8326,
+        "max": 1.729,
+        "n": 5
+      },
+      "heap_alloc_bytes": {
+        "median": 11799856,
+        "min": 8654048,
+        "max": 14331040,
+        "n": 5
+      }
+    },
+    "docker_stats": {
+      "gateway-c6a": {
+        "cpu_percent": {
+          "median": 25.7,
+          "min": 23.26,
+          "max": 30.09,
+          "n": 5
+        },
+        "mem_bytes": {
+          "median": 39363543,
+          "min": 38482739,
+          "max": 39887831,
+          "n": 5
+        }
+      },
+      "intelligence-python": {
+        "cpu_percent": {
+          "median": 22.71,
+          "min": 0.26,
+          "max": 37.41,
+          "n": 5
+        },
+        "mem_bytes": {
+          "median": 383569100,
+          "min": 383359385,
+          "max": 390175129,
+          "n": 5
+        }
+      },
+      "mock": {
+        "cpu_percent": {
+          "median": 1.84,
+          "min": 1.3,
+          "max": 2.04,
+          "n": 5
+        },
+        "mem_bytes": {
+          "median": 11848908,
+          "min": 11723079,
+          "max": 12016680,
+          "n": 5
+        }
+      },
+      "postgres": {
+        "cpu_percent": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.12,
+          "n": 5
+        },
+        "mem_bytes": {
+          "median": 32390512,
+          "min": 32359055,
+          "max": 32883343,
+          "n": 5
+        }
+      },
+      "redis": {
+        "cpu_percent": {
+          "median": 2.41,
+          "min": 2.09,
+          "max": 2.71,
+          "n": 5
+        },
+        "mem_bytes": {
+          "median": 9736028,
+          "min": 9408872,
+          "max": 10030678,
+          "n": 5
+        }
+      }
+    },
+    "cache_hit_rates_by_layer": {
+      "exact": {
+        "median": 0.3,
+        "min": 0.29,
+        "max": 0.3,
+        "n": 5
+      },
+      "semantic": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "n": 5
+      }
+    },
+    "cache_hits_total": {
+      "exact": {
+        "median": 30.0,
+        "min": 29.0,
+        "max": 30.0,
+        "n": 5
+      },
+      "semantic": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      }
+    },
+    "cache_misses_total": {
+      "exact": {
+        "median": 70.0,
+        "min": 70.0,
+        "max": 71.0,
+        "n": 5
+      },
+      "semantic": {
+        "median": 70.0,
+        "min": 70.0,
+        "max": 71.0,
+        "n": 5
+      }
+    },
+    "intelligence_fallbacks_total": {},
+    "intelligence_fallback_count": {
+      "median": 0,
+      "min": 0,
+      "max": 0,
+      "n": 5
+    },
+    "intelligence_fallback_rate": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 5
+    },
+    "intelligence_embed": {
+      "p50_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "p99_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "mean_ms": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "ok_count": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      },
+      "fallback_count": {
+        "median": null,
+        "min": null,
+        "max": null,
+        "n": 0
+      }
+    },
+    "stability": {
+      "metric": "latency_ms.p50_ms",
+      "cv_percent": 1.2289,
+      "threshold_percent": 10.0,
+      "unstable": false
+    },
+    "error_taxonomy": {},
+    "drop_reasons": {},
+    "responses_by_status": {
+      "200": 500
+    },
+    "model_counts": {
+      "big": 167,
+      "cheap": 162,
+      "standard": 171
+    }
+  },
+  "runs": [
+    {
+      "run_index": 0,
+      "seed": 11614,
+      "elapsed_wall_seconds": 1.007,
+      "loadgen": {
+        "achieved_rps": 100,
+        "arrival_mode": "constant",
+        "bytes_read": 34497,
+        "completed_per_wall_second": 99.967,
+        "completed_requests": 100,
+        "concurrency_limit": 512,
+        "drop_rate": 0,
+        "drop_reasons": {},
+        "dropped_arrivals": 0,
+        "duration_seconds": 1,
+        "error_taxonomy": {},
+        "failed_responses": 0,
+        "finished_at": "2026-12-14T23:43:12.18947812Z",
+        "inter_chunk_gap_ms": {
+          "count": 0
+        },
+        "label": "C6a-W3-r30-rps100.0-run0",
+        "latency_ms": {
+          "count": 100,
+          "max_ms": 15.583,
+          "mean_ms": 10.3632,
+          "min_ms": 1.523,
+          "p50_ms": 13.239,
+          "p90_ms": 14.463,
+          "p999_ms": 15.583,
+          "p99_ms": 15.311
+        },
+        "loss_rate": 0,
+        "max_queue": 2048,
+        "model_counts": {
+          "big": 32,
+          "cheap": 29,
+          "standard": 39
+        },
+        "models": [
+          "standard",
+          "cheap",
+          "big"
+        ],
+        "observed_repeat_fraction": 0.3,
+        "queue_timeout_ms": 2000,
+        "queue_wait_ms": {
+          "count": 100,
+          "max_ms": 1.106,
+          "mean_ms": 0.6064,
+          "min_ms": 0.014,
+          "p50_ms": 0.615,
+          "p90_ms": 0.981,
+          "p999_ms": 1.106,
+          "p99_ms": 1.088
+        },
+        "queued_arrivals": 0,
+        "repeat_rate_target": 0.3,
+        "request_error_rate": 0,
+        "responses_by_status": {
+          "200": 100
+        },
+        "scheduled_arrivals": 100,
+        "seed": 11614,
+        "started_at": "2026-12-14T23:43:11.189147812Z",
+        "started_requests": 100,
+        "successful_responses": 100,
+        "target_rps": 100,
+        "target_url": "http://127.0.0.1:18080/v1/chat/completions",
+        "tool": "loadgen",
+        "ttft_ms": {
+          "count": 0
+        },
+        "version": "phase8-v1",
+        "warmup_seconds": 0,
+        "workload": "w3"
+      },
+      "gateway_internal": {
+        "gateway_overhead_seconds": {
+          "count": 101.0,
+          "sum": 0.1309275029999957,
+          "quantiles": {
+            "p50_ms": 1.4965,
+            "p90_ms": 2.35,
+            "p99_ms": 4.1583,
+            "p999_ms": 4.9158
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "provider": "mbig"
+              },
+              "count": 32.0,
+              "sum": 0.04012834099999729
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "provider": "mcheap"
+              },
+              "count": 29.0,
+              "sum": 0.03599818300000024
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "provider": "mfast"
+              },
+              "count": 39.0,
+              "sum": 0.051861356999998165
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.002939622000000003
+            }
+          ]
+        },
+        "request_duration_seconds": {
+          "count": 101.0,
+          "sum": 0.9026153429999941,
+          "quantiles": {
+            "p50_ms": 14.1786,
+            "p90_ms": 22.8357,
+            "p99_ms": 24.7836,
+            "p999_ms": 24.9784
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "outcome": "ok",
+                "provider": "mbig"
+              },
+              "count": 32.0,
+              "sum": 0.2950337410000543
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "outcome": "ok",
+                "provider": "mcheap"
+              },
+              "count": 29.0,
+              "sum": 0.2897118270000192
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "outcome": "ok",
+                "provider": "mfast"
+              },
+              "count": 39.0,
+              "sum": 0.31493015299992067
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "outcome": "ok",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.002939622000000003
+            }
+          ]
+        },
+        "intelligence_fallbacks_total": {},
+        "governance_rejections_total": {},
+        "requests_total_by_outcome": {
+          "ok": 101.0
+        },
+        "cache_hits_total": {
+          "exact": 30.0
+        },
+        "cache_misses_total": {
+          "exact": 70.0,
+          "semantic": 70.0
+        },
+        "cache_skips_total": {},
+        "cache_saved_micro_usd_total": 2572.0,
+        "cache_hit_rates_by_layer": {
+          "exact": 0.3,
+          "semantic": 0.0
+        },
+        "breaker_state_max": 0.0,
+        "event_queue_depth_max": 0.0,
+        "wal_bytes_max": 0.0
+      },
+      "runtime": {
+        "goroutines": 63,
+        "gomaxprocs": 2,
+        "heap_alloc_bytes": 11799856,
+        "heap_inuse_bytes": 14155776,
+        "sys_bytes": 44144904,
+        "gc_pause_p99_ms": 0.8326,
+        "gc_pause_max_ms": 0.8326,
+        "gc_collections": 18
+      },
+      "docker_stats": {
+        "mock": {
+          "cpu_percent": 1.84,
+          "mem_bytes": 11869880,
+          "mem_usage": "11.32MiB / 31.02GiB"
+        },
+        "gateway-c6a": {
+          "cpu_percent": 30.09,
+          "mem_bytes": 38755368,
+          "mem_usage": "36.96MiB / 31.02GiB"
+        },
+        "redis": {
+          "cpu_percent": 2.41,
+          "mem_bytes": 9510584,
+          "mem_usage": "9.07MiB / 31.02GiB"
+        },
+        "postgres": {
+          "cpu_percent": 0.0,
+          "mem_bytes": 32380026,
+          "mem_usage": "30.88MiB / 31.02GiB"
+        },
+        "intelligence-python": {
+          "cpu_percent": 0.26,
+          "mem_bytes": 383569100,
+          "mem_usage": "365.8MiB / 31.02GiB"
+        }
+      }
+    },
+    {
+      "run_index": 1,
+      "seed": 19533,
+      "elapsed_wall_seconds": 1.007,
+      "loadgen": {
+        "achieved_rps": 100,
+        "arrival_mode": "constant",
+        "bytes_read": 34495,
+        "completed_per_wall_second": 99.972,
+        "completed_requests": 100,
+        "concurrency_limit": 512,
+        "drop_rate": 0,
+        "drop_reasons": {},
+        "dropped_arrivals": 0,
+        "duration_seconds": 1,
+        "error_taxonomy": {},
+        "failed_responses": 0,
+        "finished_at": "2026-12-14T23:43:14.251509294Z",
+        "inter_chunk_gap_ms": {
+          "count": 0
+        },
+        "label": "C6a-W3-r30-rps100.0-run1",
+        "latency_ms": {
+          "count": 100,
+          "max_ms": 16.735,
+          "mean_ms": 10.2021,
+          "min_ms": 1.111,
+          "p50_ms": 12.959,
+          "p90_ms": 14.599,
+          "p999_ms": 16.735,
+          "p99_ms": 16.207
+        },
+        "loss_rate": 0,
+        "max_queue": 2048,
+        "model_counts": {
+          "big": 34,
+          "cheap": 29,
+          "standard": 37
+        },
+        "models": [
+          "standard",
+          "cheap",
+          "big"
+        ],
+        "observed_repeat_fraction": 0.3,
+        "queue_timeout_ms": 2000,
+        "queue_wait_ms": {
+          "count": 100,
+          "max_ms": 1.67,
+          "mean_ms": 0.6204,
+          "min_ms": 0.018,
+          "p50_ms": 0.644,
+          "p90_ms": 0.959,
+          "p999_ms": 1.67,
+          "p99_ms": 1.052
+        },
+        "queued_arrivals": 0,
+        "repeat_rate_target": 0.3,
+        "request_error_rate": 0,
+        "responses_by_status": {
+          "200": 100
+        },
+        "scheduled_arrivals": 100,
+        "seed": 19533,
+        "started_at": "2026-12-14T23:43:13.25122821Z",
+        "started_requests": 100,
+        "successful_responses": 100,
+        "target_rps": 100,
+        "target_url": "http://127.0.0.1:18080/v1/chat/completions",
+        "tool": "loadgen",
+        "ttft_ms": {
+          "count": 0
+        },
+        "version": "phase8-v1",
+        "warmup_seconds": 0,
+        "workload": "w3"
+      },
+      "gateway_internal": {
+        "gateway_overhead_seconds": {
+          "count": 101.0,
+          "sum": 0.11364673599999969,
+          "quantiles": {
+            "p50_ms": 0.8958,
+            "p90_ms": 2.3078,
+            "p99_ms": 4.5792,
+            "p999_ms": 4.9579
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "provider": "mbig"
+              },
+              "count": 34.0,
+              "sum": 0.03824959500000169
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "provider": "mcheap"
+              },
+              "count": 29.0,
+              "sum": 0.03139410300000023
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "provider": "mfast"
+              },
+              "count": 37.0,
+              "sum": 0.04225816199999777
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.0017448760000000063
+            }
+          ]
+        },
+        "request_duration_seconds": {
+          "count": 101.0,
+          "sum": 0.8899838190000899,
+          "quantiles": {
+            "p50_ms": 14.1786,
+            "p90_ms": 22.8357,
+            "p99_ms": 24.7836,
+            "p999_ms": 24.9784
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "outcome": "ok",
+                "provider": "mbig"
+              },
+              "count": 34.0,
+              "sum": 0.2946389390000377
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "outcome": "ok",
+                "provider": "mcheap"
+              },
+              "count": 29.0,
+              "sum": 0.28591850500004057
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "outcome": "ok",
+                "provider": "mfast"
+              },
+              "count": 37.0,
+              "sum": 0.3076814990000116
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "outcome": "ok",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.0017448760000000063
+            }
+          ]
+        },
+        "intelligence_fallbacks_total": {},
+        "governance_rejections_total": {},
+        "requests_total_by_outcome": {
+          "ok": 101.0
+        },
+        "cache_hits_total": {
+          "exact": 30.0
+        },
+        "cache_misses_total": {
+          "exact": 70.0,
+          "semantic": 70.0
+        },
+        "cache_skips_total": {},
+        "cache_saved_micro_usd_total": 2738.0,
+        "cache_hit_rates_by_layer": {
+          "exact": 0.3,
+          "semantic": 0.0
+        },
+        "breaker_state_max": 0.0,
+        "event_queue_depth_max": 0.0,
+        "wal_bytes_max": 0.0
+      },
+      "runtime": {
+        "goroutines": 63,
+        "gomaxprocs": 2,
+        "heap_alloc_bytes": 12624896,
+        "heap_inuse_bytes": 14942208,
+        "sys_bytes": 44144904,
+        "gc_pause_p99_ms": 1.2624,
+        "gc_pause_max_ms": 1.2624,
+        "gc_collections": 18
+      },
+      "docker_stats": {
+        "mock": {
+          "cpu_percent": 1.85,
+          "mem_bytes": 12016680,
+          "mem_usage": "11.46MiB / 31.02GiB"
+        },
+        "gateway-c6a": {
+          "cpu_percent": 23.7,
+          "mem_bytes": 39887831,
+          "mem_usage": "38.04MiB / 31.02GiB"
+        },
+        "redis": {
+          "cpu_percent": 2.45,
+          "mem_bytes": 10023337,
+          "mem_usage": "9.559MiB / 31.02GiB"
+        },
+        "postgres": {
+          "cpu_percent": 0.12,
+          "mem_bytes": 32883343,
+          "mem_usage": "31.36MiB / 31.02GiB"
+        },
+        "intelligence-python": {
+          "cpu_percent": 22.71,
+          "mem_bytes": 383359385,
+          "mem_usage": "365.6MiB / 31.02GiB"
+        }
+      }
+    },
+    {
+      "run_index": 2,
+      "seed": 27452,
+      "elapsed_wall_seconds": 1.009,
+      "loadgen": {
+        "achieved_rps": 100,
+        "arrival_mode": "constant",
+        "bytes_read": 34507,
+        "completed_per_wall_second": 99.972,
+        "completed_requests": 100,
+        "concurrency_limit": 512,
+        "drop_rate": 0,
+        "drop_reasons": {},
+        "dropped_arrivals": 0,
+        "duration_seconds": 1,
+        "error_taxonomy": {},
+        "failed_responses": 0,
+        "finished_at": "2026-12-14T23:43:16.201110052Z",
+        "inter_chunk_gap_ms": {
+          "count": 0
+        },
+        "label": "C6a-W3-r30-rps100.0-run2",
+        "latency_ms": {
+          "count": 100,
+          "max_ms": 17.999,
+          "mean_ms": 10.2715,
+          "min_ms": 1.46,
+          "p50_ms": 13.063,
+          "p90_ms": 14.679,
+          "p999_ms": 17.999,
+          "p99_ms": 17.375
+        },
+        "loss_rate": 0,
+        "max_queue": 2048,
+        "model_counts": {
+          "big": 32,
+          "cheap": 39,
+          "standard": 29
+        },
+        "models": [
+          "standard",
+          "cheap",
+          "big"
+        ],
+        "observed_repeat_fraction": 0.3,
+        "queue_timeout_ms": 2000,
+        "queue_wait_ms": {
+          "count": 100,
+          "max_ms": 1.937,
+          "mean_ms": 0.5584,
+          "min_ms": 0.02,
+          "p50_ms": 0.561,
+          "p90_ms": 0.951,
+          "p999_ms": 1.937,
+          "p99_ms": 1.67
+        },
+        "queued_arrivals": 0,
+        "repeat_rate_target": 0.3,
+        "request_error_rate": 0,
+        "responses_by_status": {
+          "200": 100
+        },
+        "scheduled_arrivals": 100,
+        "seed": 27452,
+        "started_at": "2026-12-14T23:43:15.200830254Z",
+        "started_requests": 100,
+        "successful_responses": 100,
+        "target_rps": 100,
+        "target_url": "http://127.0.0.1:18080/v1/chat/completions",
+        "tool": "loadgen",
+        "ttft_ms": {
+          "count": 0
+        },
+        "version": "phase8-v1",
+        "warmup_seconds": 0,
+        "workload": "w3"
+      },
+      "gateway_internal": {
+        "gateway_overhead_seconds": {
+          "count": 101.0,
+          "sum": 0.11950618599999707,
+          "quantiles": {
+            "p50_ms": 1.3026,
+            "p90_ms": 2.3658,
+            "p99_ms": 4.495,
+            "p999_ms": 4.9495
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "provider": "mbig"
+              },
+              "count": 32.0,
+              "sum": 0.04330101900000116
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "provider": "mcheap"
+              },
+              "count": 39.0,
+              "sum": 0.040901019999997956
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "provider": "mfast"
+              },
+              "count": 29.0,
+              "sum": 0.03388783399999795
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.0014163130000000024
+            }
+          ]
+        },
+        "request_duration_seconds": {
+          "count": 101.0,
+          "sum": 0.9010691190001197,
+          "quantiles": {
+            "p50_ms": 14.1786,
+            "p90_ms": 22.8357,
+            "p99_ms": 24.7836,
+            "p999_ms": 24.9784
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "outcome": "ok",
+                "provider": "mbig"
+              },
+              "count": 32.0,
+              "sum": 0.29954480700001795
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "outcome": "ok",
+                "provider": "mcheap"
+              },
+              "count": 39.0,
+              "sum": 0.30005138900003203
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "outcome": "ok",
+                "provider": "mfast"
+              },
+              "count": 29.0,
+              "sum": 0.30005661000006967
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "outcome": "ok",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.0014163130000000024
+            }
+          ]
+        },
+        "intelligence_fallbacks_total": {},
+        "governance_rejections_total": {},
+        "requests_total_by_outcome": {
+          "ok": 101.0
+        },
+        "cache_hits_total": {
+          "exact": 30.0
+        },
+        "cache_misses_total": {
+          "exact": 70.0,
+          "semantic": 70.0
+        },
+        "cache_skips_total": {},
+        "cache_saved_micro_usd_total": 1927.0,
+        "cache_hit_rates_by_layer": {
+          "exact": 0.3,
+          "semantic": 0.0
+        },
+        "breaker_state_max": 0.0,
+        "event_queue_depth_max": 0.0,
+        "wal_bytes_max": 0.0
+      },
+      "runtime": {
+        "goroutines": 63,
+        "gomaxprocs": 2,
+        "heap_alloc_bytes": 14331040,
+        "heap_inuse_bytes": 16629760,
+        "sys_bytes": 44144904,
+        "gc_pause_p99_ms": 1.3753,
+        "gc_pause_max_ms": 1.3753,
+        "gc_collections": 17
+      },
+      "docker_stats": {
+        "mock": {
+          "cpu_percent": 1.3,
+          "mem_bytes": 11848908,
+          "mem_usage": "11.3MiB / 31.02GiB"
+        },
+        "gateway-c6a": {
+          "cpu_percent": 23.26,
+          "mem_bytes": 39363543,
+          "mem_usage": "37.54MiB / 31.02GiB"
+        },
+        "redis": {
+          "cpu_percent": 2.26,
+          "mem_bytes": 10030678,
+          "mem_usage": "9.566MiB / 31.02GiB"
+        },
+        "postgres": {
+          "cpu_percent": 0.0,
+          "mem_bytes": 32359055,
+          "mem_usage": "30.86MiB / 31.02GiB"
+        },
+        "intelligence-python": {
+          "cpu_percent": 37.41,
+          "mem_bytes": 383464243,
+          "mem_usage": "365.7MiB / 31.02GiB"
+        }
+      }
+    },
+    {
+      "run_index": 3,
+      "seed": 35371,
+      "elapsed_wall_seconds": 1.009,
+      "loadgen": {
+        "achieved_rps": 100,
+        "arrival_mode": "constant",
+        "bytes_read": 34502,
+        "completed_per_wall_second": 99.974,
+        "completed_requests": 100,
+        "concurrency_limit": 512,
+        "drop_rate": 0,
+        "drop_reasons": {},
+        "dropped_arrivals": 0,
+        "duration_seconds": 1,
+        "error_taxonomy": {},
+        "failed_responses": 0,
+        "finished_at": "2026-12-14T23:43:18.307469487Z",
+        "inter_chunk_gap_ms": {
+          "count": 0
+        },
+        "label": "C6a-W3-r30-rps100.0-run3",
+        "latency_ms": {
+          "count": 100,
+          "max_ms": 18.879,
+          "mean_ms": 10.7029,
+          "min_ms": 1.635,
+          "p50_ms": 13.375,
+          "p90_ms": 14.967,
+          "p999_ms": 18.879,
+          "p99_ms": 17.583
+        },
+        "loss_rate": 0,
+        "max_queue": 2048,
+        "model_counts": {
+          "big": 34,
+          "cheap": 36,
+          "standard": 30
+        },
+        "models": [
+          "standard",
+          "cheap",
+          "big"
+        ],
+        "observed_repeat_fraction": 0.3,
+        "queue_timeout_ms": 2000,
+        "queue_wait_ms": {
+          "count": 100,
+          "max_ms": 2.137,
+          "mean_ms": 0.6536,
+          "min_ms": 0.026,
+          "p50_ms": 0.652,
+          "p90_ms": 1.05,
+          "p999_ms": 2.137,
+          "p99_ms": 2.008
+        },
+        "queued_arrivals": 0,
+        "repeat_rate_target": 0.3,
+        "request_error_rate": 0,
+        "responses_by_status": {
+          "200": 100
+        },
+        "scheduled_arrivals": 100,
+        "seed": 35371,
+        "started_at": "2026-12-14T23:43:17.307210015Z",
+        "started_requests": 100,
+        "successful_responses": 100,
+        "target_rps": 100,
+        "target_url": "http://127.0.0.1:18080/v1/chat/completions",
+        "tool": "loadgen",
+        "ttft_ms": {
+          "count": 0
+        },
+        "version": "phase8-v1",
+        "warmup_seconds": 0,
+        "workload": "w3"
+      },
+      "gateway_internal": {
+        "gateway_overhead_seconds": {
+          "count": 101.0,
+          "sum": 0.1375644520000006,
+          "quantiles": {
+            "p50_ms": 1.4718,
+            "p90_ms": 2.4492,
+            "p99_ms": 4.6844,
+            "p999_ms": 4.9684
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "provider": "mbig"
+              },
+              "count": 34.0,
+              "sum": 0.04449456999999768
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "provider": "mcheap"
+              },
+              "count": 36.0,
+              "sum": 0.051459766000000684
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "provider": "mfast"
+              },
+              "count": 30.0,
+              "sum": 0.04007747600000222
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.0015326400000000018
+            }
+          ]
+        },
+        "request_duration_seconds": {
+          "count": 101.0,
+          "sum": 0.9285020029997846,
+          "quantiles": {
+            "p50_ms": 14.1786,
+            "p90_ms": 22.8357,
+            "p99_ms": 24.7836,
+            "p999_ms": 24.9784
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "outcome": "ok",
+                "provider": "mbig"
+              },
+              "count": 34.0,
+              "sum": 0.3009163140000055
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "outcome": "ok",
+                "provider": "mcheap"
+              },
+              "count": 36.0,
+              "sum": 0.30975723499966534
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "outcome": "ok",
+                "provider": "mfast"
+              },
+              "count": 30.0,
+              "sum": 0.31629581400011375
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "outcome": "ok",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.0015326400000000018
+            }
+          ]
+        },
+        "intelligence_fallbacks_total": {},
+        "governance_rejections_total": {},
+        "requests_total_by_outcome": {
+          "ok": 101.0
+        },
+        "cache_hits_total": {
+          "exact": 30.0
+        },
+        "cache_misses_total": {
+          "exact": 70.0,
+          "semantic": 70.0
+        },
+        "cache_skips_total": {},
+        "cache_saved_micro_usd_total": 2273.0,
+        "cache_hit_rates_by_layer": {
+          "exact": 0.3,
+          "semantic": 0.0
+        },
+        "breaker_state_max": 0.0,
+        "event_queue_depth_max": 0.0,
+        "wal_bytes_max": 0.0
+      },
+      "runtime": {
+        "goroutines": 63,
+        "gomaxprocs": 2,
+        "heap_alloc_bytes": 8654048,
+        "heap_inuse_bytes": 11091968,
+        "sys_bytes": 44144904,
+        "gc_pause_p99_ms": 1.729,
+        "gc_pause_max_ms": 1.729,
+        "gc_collections": 19
+      },
+      "docker_stats": {
+        "mock": {
+          "cpu_percent": 2.04,
+          "mem_bytes": 11765022,
+          "mem_usage": "11.22MiB / 31.02GiB"
+        },
+        "gateway-c6a": {
+          "cpu_percent": 30.07,
+          "mem_bytes": 39447429,
+          "mem_usage": "37.62MiB / 31.02GiB"
+        },
+        "redis": {
+          "cpu_percent": 2.71,
+          "mem_bytes": 9736028,
+          "mem_usage": "9.285MiB / 31.02GiB"
+        },
+        "postgres": {
+          "cpu_percent": 0.0,
+          "mem_bytes": 32390512,
+          "mem_usage": "30.89MiB / 31.02GiB"
+        },
+        "intelligence-python": {
+          "cpu_percent": 33.66,
+          "mem_bytes": 383569100,
+          "mem_usage": "365.8MiB / 31.02GiB"
+        }
+      }
+    },
+    {
+      "run_index": 4,
+      "seed": 43290,
+      "elapsed_wall_seconds": 1.008,
+      "loadgen": {
+        "achieved_rps": 100,
+        "arrival_mode": "constant",
+        "bytes_read": 34494,
+        "completed_per_wall_second": 99.983,
+        "completed_requests": 100,
+        "concurrency_limit": 512,
+        "drop_rate": 0,
+        "drop_reasons": {},
+        "dropped_arrivals": 0,
+        "duration_seconds": 1,
+        "error_taxonomy": {},
+        "failed_responses": 0,
+        "finished_at": "2026-12-14T23:43:20.29323289Z",
+        "inter_chunk_gap_ms": {
+          "count": 0
+        },
+        "label": "C6a-W3-r30-rps100.0-run4",
+        "latency_ms": {
+          "count": 100,
+          "max_ms": 17.615,
+          "mean_ms": 10.6725,
+          "min_ms": 1.286,
+          "p50_ms": 13.215,
+          "p90_ms": 15.679,
+          "p999_ms": 17.615,
+          "p99_ms": 17.455
+        },
+        "loss_rate": 0,
+        "max_queue": 2048,
+        "model_counts": {
+          "big": 35,
+          "cheap": 29,
+          "standard": 36
+        },
+        "models": [
+          "standard",
+          "cheap",
+          "big"
+        ],
+        "observed_repeat_fraction": 0.3,
+        "queue_timeout_ms": 2000,
+        "queue_wait_ms": {
+          "count": 100,
+          "max_ms": 1.593,
+          "mean_ms": 0.6129,
+          "min_ms": 0.023,
+          "p50_ms": 0.638,
+          "p90_ms": 0.98,
+          "p999_ms": 1.593,
+          "p99_ms": 1.056
+        },
+        "queued_arrivals": 0,
+        "repeat_rate_target": 0.3,
+        "request_error_rate": 0,
+        "responses_by_status": {
+          "200": 100
+        },
+        "scheduled_arrivals": 100,
+        "seed": 43290,
+        "started_at": "2026-12-14T23:43:19.293061146Z",
+        "started_requests": 100,
+        "successful_responses": 100,
+        "target_rps": 100,
+        "target_url": "http://127.0.0.1:18080/v1/chat/completions",
+        "tool": "loadgen",
+        "ttft_ms": {
+          "count": 0
+        },
+        "version": "phase8-v1",
+        "warmup_seconds": 0,
+        "workload": "w3"
+      },
+      "gateway_internal": {
+        "gateway_overhead_seconds": {
+          "count": 101.0,
+          "sum": 0.13023256999999325,
+          "quantiles": {
+            "p50_ms": 1.3136,
+            "p90_ms": 2.4155,
+            "p99_ms": 4.6393,
+            "p999_ms": 4.9639
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "provider": "mbig"
+              },
+              "count": 35.0,
+              "sum": 0.04467958199999167
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "provider": "mcheap"
+              },
+              "count": 29.0,
+              "sum": 0.0344651650000003
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "provider": "mfast"
+              },
+              "count": 36.0,
+              "sum": 0.04960321600000128
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.001484606999999999
+            }
+          ]
+        },
+        "request_duration_seconds": {
+          "count": 101.0,
+          "sum": 0.9237389149997081,
+          "quantiles": {
+            "p50_ms": 14.331,
+            "p90_ms": 22.8662,
+            "p99_ms": 24.7866,
+            "p999_ms": 24.9787
+          },
+          "series": [
+            {
+              "labels": {
+                "model": "big",
+                "outcome": "ok",
+                "provider": "mbig"
+              },
+              "count": 35.0,
+              "sum": 0.2996563199998832
+            },
+            {
+              "labels": {
+                "model": "cheap",
+                "outcome": "ok",
+                "provider": "mcheap"
+              },
+              "count": 29.0,
+              "sum": 0.2904469489999997
+            },
+            {
+              "labels": {
+                "model": "fast",
+                "outcome": "ok",
+                "provider": "mfast"
+              },
+              "count": 36.0,
+              "sum": 0.33215103899982523
+            },
+            {
+              "labels": {
+                "model": "unknown",
+                "outcome": "ok",
+                "provider": "unknown"
+              },
+              "count": 1.0,
+              "sum": 0.001484606999999999
+            }
+          ]
+        },
+        "intelligence_fallbacks_total": {},
+        "governance_rejections_total": {},
+        "requests_total_by_outcome": {
+          "ok": 101.0
+        },
+        "cache_hits_total": {
+          "exact": 29.0
+        },
+        "cache_misses_total": {
+          "exact": 71.0,
+          "semantic": 71.0
+        },
+        "cache_skips_total": {},
+        "cache_saved_micro_usd_total": 2689.0,
+        "cache_hit_rates_by_layer": {
+          "exact": 0.29,
+          "semantic": 0.0
+        },
+        "breaker_state_max": 0.0,
+        "event_queue_depth_max": 0.0,
+        "wal_bytes_max": 0.0
+      },
+      "runtime": {
+        "goroutines": 63,
+        "gomaxprocs": 2,
+        "heap_alloc_bytes": 10897384,
+        "heap_inuse_bytes": 13254656,
+        "sys_bytes": 44144904,
+        "gc_pause_p99_ms": 1.3785,
+        "gc_pause_max_ms": 1.3785,
+        "gc_collections": 19
+      },
+      "docker_stats": {
+        "mock": {
+          "cpu_percent": 1.67,
+          "mem_bytes": 11723079,
+          "mem_usage": "11.18MiB / 31.02GiB"
+        },
+        "gateway-c6a": {
+          "cpu_percent": 25.7,
+          "mem_bytes": 38482739,
+          "mem_usage": "36.7MiB / 31.02GiB"
+        },
+        "redis": {
+          "cpu_percent": 2.09,
+          "mem_bytes": 9408872,
+          "mem_usage": "8.973MiB / 31.02GiB"
+        },
+        "postgres": {
+          "cpu_percent": 0.0,
+          "mem_bytes": 32537313,
+          "mem_usage": "31.03MiB / 31.02GiB"
+        },
+        "intelligence-python": {
+          "cpu_percent": 11.46,
+          "mem_bytes": 390175129,
+          "mem_usage": "372.1MiB / 31.02GiB"
+        }
+      }
+    }
+  ],
+  "saturation": {
+    "saturated": false,
+    "knee_rps": null,
+    "criterion": "drop_rate>0 or loss_rate>1% or error_rate>0.5% or intelligence_fallback_rate>5% or achieved<90% target or p99>max(5*min_p50,50ms)"
+  },
+  "gateway_overhead_external_ms": {
+    "matched": false
+  }
+}

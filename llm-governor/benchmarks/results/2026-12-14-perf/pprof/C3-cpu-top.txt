@@ -1,0 +1,23 @@
+File: gateway
+Build ID: 0156672debe66901c9fc0c89d11a0640b5793618
+Type: cpu
+Time: 2026-12-14 18:29:14 EST
+Duration: 7s, Total samples = 940ms (13.43%)
+Showing nodes accounting for 530ms, 56.38% of 940ms total
+Showing top 15 nodes out of 297
+      flat  flat%   sum%        cum   cum%
+     140ms 14.89% 14.89%      260ms 27.66%  runtime.scanObject
+      90ms  9.57% 24.47%       90ms  9.57%  internal/runtime/syscall/linux.Syscall6
+      50ms  5.32% 29.79%       50ms  5.32%  runtime.typePointers.next
+      30ms  3.19% 32.98%       30ms  3.19%  runtime.tryDeferToSpanScan
+      20ms  2.13% 35.11%       20ms  2.13%  compress/flate.(*huffmanEncoder).bitCounts
+      20ms  2.13% 37.23%      130ms 13.83%  encoding/json/v2.Marshal
+      20ms  2.13% 39.36%       50ms  5.32%  encoding/json/v2.makeStructArshaler.func2
+      20ms  2.13% 41.49%       50ms  5.32%  runtime.findObject
+      20ms  2.13% 43.62%       20ms  2.13%  runtime.futex
+      20ms  2.13% 45.74%       20ms  2.13%  runtime.lock2
+      20ms  2.13% 47.87%       20ms  2.13%  runtime.memclrNoHeapPointers
+      20ms  2.13% 50.00%       20ms  2.13%  runtime.memmove
+      20ms  2.13% 52.13%       30ms  3.19%  runtime.scanblock
+      20ms  2.13% 54.26%       30ms  3.19%  runtime.spanOf (inline)
+      20ms  2.13% 56.38%       20ms  2.13%  runtime.typePointers.nextFast (inline)

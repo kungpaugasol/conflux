@@ -1,0 +1,24 @@
+File: gateway
+Build ID: 0156672debe66901c9fc0c89d11a0640b5793618
+Type: cpu
+Time: 2026-12-14 18:49:47 EST
+Duration: 7s, Total samples = 6.05s (86.42%)
+Showing nodes accounting for 2.45s, 40.50% of 6.05s total
+Dropped 488 nodes (cum <= 0.03s)
+Showing top 15 nodes out of 250
+      flat  flat%   sum%        cum   cum%
+     0.97s 16.03% 16.03%      0.97s 16.03%  internal/runtime/syscall/linux.Syscall6
+     0.48s  7.93% 23.97%      1.16s 19.17%  encoding/json/v2.makeStructArshaler.func2
+     0.13s  2.15% 26.12%      0.13s  2.15%  runtime.memmove
+     0.12s  1.98% 28.10%      0.24s  3.97%  runtime.scanObject
+     0.11s  1.82% 29.92%      0.22s  3.64%  encoding/json/v2.makeStringArshaler.func1
+     0.09s  1.49% 31.40%      0.09s  1.49%  encoding/json/internal/jsonwire.AppendQuote
+     0.08s  1.32% 32.73%      0.08s  1.32%  runtime.futex
+     0.07s  1.16% 33.88%      0.07s  1.16%  encoding/json/internal/jsonwire.ConsumeSimpleString (inline)
+     0.07s  1.16% 35.04%      0.11s  1.82%  internal/runtime/maps.(*Map).getWithoutKeySmallFastStr
+     0.07s  1.16% 36.20%      0.10s  1.65%  reflect.Value.Field
+     0.06s  0.99% 37.19%      0.12s  1.98%  runtime.wbBufFlush1
+     0.05s  0.83% 38.02%      0.09s  1.49%  encoding/json/jsontext.(*encoderState).WriteToken
+     0.05s  0.83% 38.84%      0.29s  4.79%  encoding/json/v2.makeStructArshaler.func3
+     0.05s  0.83% 39.67%      0.44s  7.27%  runtime.mallocgc
+     0.05s  0.83% 40.50%      0.18s  2.98%  runtime.selectgo

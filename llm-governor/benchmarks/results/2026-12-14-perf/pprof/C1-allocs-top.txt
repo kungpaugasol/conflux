@@ -1,0 +1,23 @@
+File: gateway
+Build ID: 0156672debe66901c9fc0c89d11a0640b5793618
+Type: alloc_space
+Time: 2026-12-14 18:49:54 EST
+Showing nodes accounting for 2155.86MB, 68.31% of 3155.93MB total
+Dropped 198 nodes (cum <= 15.78MB)
+Showing top 15 nodes out of 146
+      flat  flat%   sum%        cum   cum%
+  759.16MB 24.06% 24.06%   759.16MB 24.06%  bytes.Clone (inline)
+  328.69MB 10.41% 34.47%   328.69MB 10.41%  reflect.unsafe_New
+  311.69MB  9.88% 44.35%  1550.05MB 49.12%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events.(*WAL).AppendEvent
+  160.04MB  5.07% 49.42%   209.04MB  6.62%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events.(*Sink).drop
+   70.01MB  2.22% 51.64%    70.01MB  2.22%  go.opentelemetry.io/otel/attribute.computeDataFixed (inline)
+   66.52MB  2.11% 53.74%    67.02MB  2.12%  net/textproto.MIMEHeader.Set
+   66.51MB  2.11% 55.85%   104.51MB  3.31%  fmt.errorf
+   55.51MB  1.76% 57.61%    55.51MB  1.76%  net/http.Header.Clone
+   55.01MB  1.74% 59.35%    55.01MB  1.74%  net/textproto.readMIMEHeader
+   55.01MB  1.74% 61.10%    55.01MB  1.74%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/audit/persistence.(*Recorder).toEvent
+   49.01MB  1.55% 62.65%    62.01MB  1.96%  context.(*cancelCtx).propagateCancel
+   48.03MB  1.52% 64.17%   316.59MB 10.03%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/pipeline.(*Pipeline).Begin
+   48.02MB  1.52% 65.69%    48.02MB  1.52%  encoding/json/jsontext.(*decoderState).fetch
+   43.01MB  1.36% 67.06%    43.01MB  1.36%  reflect.mapassign_faststr0
+   39.63MB  1.26% 68.31%    39.63MB  1.26%  bufio.NewWriterSize

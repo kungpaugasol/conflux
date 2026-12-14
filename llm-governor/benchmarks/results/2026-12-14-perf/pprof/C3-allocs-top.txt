@@ -1,0 +1,23 @@
+File: gateway
+Build ID: 0156672debe66901c9fc0c89d11a0640b5793618
+Type: alloc_space
+Time: 2026-12-14 18:29:22 EST
+Showing nodes accounting for 444.58MB, 94.84% of 468.76MB total
+Dropped 208 nodes (cum <= 2.34MB)
+Showing top 15 nodes out of 51
+      flat  flat%   sum%        cum   cum%
+  169.45MB 36.15% 36.15%   169.45MB 36.15%  compress/flate.(*fastGen).addBlock
+  146.55MB 31.26% 67.41%   265.20MB 56.58%  compress/flate.NewWriter
+   79.14MB 16.88% 84.29%    79.14MB 16.88%  compress/flate.newFastEnc (inline)
+   33.51MB  7.15% 91.44%   118.66MB 25.31%  compress/flate.(*compressor).init
+    5.51MB  1.18% 92.62%     5.51MB  1.18%  compress/flate.newHuffmanEncoder (inline)
+    3.42MB  0.73% 93.35%     3.42MB  0.73%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events.NewSink
+       3MB  0.64% 93.99%        3MB  0.64%  bytes.Clone (inline)
+       2MB  0.43% 94.41%     2.50MB  0.53%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events.(*Sink).drop
+       1MB  0.21% 94.63%     7.51MB  1.60%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events.(*WAL).AppendEvent
+    0.50MB  0.11% 94.73%     6.01MB  1.28%  compress/flate.newHuffmanBitWriter
+    0.50MB  0.11% 94.84%        9MB  1.92%  github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/pipeline.(*Pipeline).Begin
+         0     0% 94.84%   169.45MB 36.15%  compress/flate.(*Writer).Close
+         0     0% 94.84%   169.45MB 36.15%  compress/flate.(*compressor).close
+         0     0% 94.84%   169.45MB 36.15%  compress/flate.(*compressor).deflateFast
+         0     0% 94.84%   169.45MB 36.15%  compress/flate.(*fastEncL1).encode
