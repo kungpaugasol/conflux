@@ -103,3 +103,15 @@ make up / make down        # start/stop the compose stack
 Configuration is environment-variable driven with per-service prefixes
 (`GATEWAY_*`, `INTEL_*`). See [`docs/deployment/configuration.md`](docs/deployment/configuration.md).
 CI runs `go vet/build/test` and `ruff`/`pytest` on every push and pull request.
+
+## Gateway: run/test
+
+```bash
+cd services/gateway-go
+go test ./...                              # unit, handler and shutdown tests
+go test -bench=BenchmarkChatCompletions -benchmem ./internal/api/handlers
+go run ./cmd/gateway                       # serves on GATEWAY_ADDR or GATEWAY_PORT (default :8080)
+```
+
+Endpoints: `GET /healthz`, `GET /readyz`, `GET /v1/models`, `POST /v1/chat/completions`.
+Configure `GATEWAY_LOG_LEVEL`, timeouts and `GATEWAY_MAX_BODY_BYTES` via environment.

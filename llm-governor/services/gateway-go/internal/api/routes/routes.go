@@ -1,0 +1,55 @@
+// Package routes wires gateway HTTP handlers and middleware.
+package routes
+
+import (
+	"log/slog"
+	"net/http"
+
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/middleware"
+)
+
+// Options configures the gateway router.
+type Options struct {
+	Logger        *slog.Logger
+	MaxBodyBytes  int64
+	ReadyCheckers []handlers.Checker
+}
+
+// New builds the gateway HTTP handler with all routes and middleware.
+func New(opts Options) http.Handler {
+	logger := opts.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", handlers.Healthz)
+	mux.HandleFunc("/healthz", methodNotAllowed(http.MethodGet))
+	mux.HandleFunc("GET /readyz", handlers.Readyz(opts.ReadyCheckers))
+	mux.HandleFunc("/readyz", methodNotAllowed(http.MethodGet))
+	mux.HandleFunc("GET /v1/models", handlers.Models)
+	mux.HandleFunc("/v1/models", methodNotAllowed(http.MethodGet))
+	mux.HandleFunc("POST /v1/chat/completions", handlers.ChatCompletions)
+	mux.HandleFunc("/v1/chat/completions", methodNotAllowed(http.MethodPost))
+	mux.HandleFunc("/", notFound)
+
+	var handler http.Handler = mux
+	handler = middleware.BodyLimit(opts.MaxBodyBytes)(handler)
+	handler = middleware.Recovery(logger)(handler)
+	handler = middleware.AccessLog(logger)(handler)
+	handler = middleware.RequestID(handler)
+	return handler
+}
+
+func methodNotAllowed(allow string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Allow", allow)
+		apierror.MethodNotAllowed(w)
+	}
+}
+
+func notFound(w http.ResponseWriter, _ *http.Request) {
+	apierror.NotFound(w)
+}
