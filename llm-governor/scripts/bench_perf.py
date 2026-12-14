@@ -2000,12 +2000,19 @@ def main():
                     cells[cfg][wl_key] = cell_list
                     apply_overheads(cells, cfg)
                     if (not args.skip_profile) and args.mode == "perf" and cfg in ("C1", "C3") and wl_key == "W1":
-                        achieved_vals = [
+                        stable_vals = [
                             c["summary"]["achieved_rps"]["median"]
                             for c in cell_list
-                            if c["summary"]["achieved_rps"]["median"] is not None
+                            if not c.get("saturation", {}).get("saturated")
+                            and c["summary"]["achieved_rps"]["median"] is not None
                         ]
-                        sat_basis = max(achieved_vals) if achieved_vals else None
+                        if not stable_vals:
+                            stable_vals = [
+                                c["summary"]["achieved_rps"]["median"]
+                                for c in cell_list
+                                if c["summary"]["achieved_rps"]["median"] is not None
+                            ]
+                        sat_basis = max(stable_vals) if stable_vals else None
                         profiles[cfg] = profiling_run(loadgen_bin, cfg, sat_basis, results_dir, tmpdir, env)
                     apply_overheads(cells, cfg)
             finally:
