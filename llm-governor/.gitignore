@@ -18,6 +18,9 @@ dist/
 .ruff_cache/
 .mypy_cache/
 
+# Local pinned toolchain
+.tools/
+
 # Generated protobuf stubs
 services/intelligence-python/*/v1/*_pb2.py
 services/intelligence-python/*/v1/*_pb2_grpc.py

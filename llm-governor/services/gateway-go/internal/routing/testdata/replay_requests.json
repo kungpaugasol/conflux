@@ -1,101 +1,3608 @@
 {
   "requests": [
     {
-      "name": "static mapped standard",
-      "tenant_id": "tenant-a",
+      "name": "request-000-tenant-limited-standard",
+      "tenant_id": "tenant-limited",
       "model": "standard",
-      "message_count": 2,
-      "estimated_prompt_tokens": 100,
-      "estimated_completion_tokens": 200,
-      "allowed_models": [
-        "*"
-      ]
-    },
-    {
-      "name": "requested model big",
-      "tenant_id": "tenant-a",
-      "model": "big",
       "message_count": 1,
-      "estimated_prompt_tokens": 100,
-      "estimated_completion_tokens": 200,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 30,
       "allowed_models": [
         "*"
-      ]
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 100,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 50,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 300,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
     },
     {
-      "name": "open primary shifts to fallback",
+      "name": "request-001-tenant-a-fast",
       "tenant_id": "tenant-a",
       "model": "fast",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 180,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 90,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 540,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-002-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 460,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 230,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1380,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-003-tenant-limited-big",
+      "tenant_id": "tenant-limited",
+      "model": "big",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1260,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 630,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 3780,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-004-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3060,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1530,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 9180,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-005-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8060,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4030,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 24180,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-006-tenant-limited-cheap",
+      "tenant_id": "tenant-limited",
+      "model": "cheap",
       "message_count": 1,
-      "estimated_prompt_tokens": 100,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 100,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-007-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 280,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 140,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 840,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-008-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 560,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 280,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1680,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-009-tenant-limited-fast",
+      "tenant_id": "tenant-limited",
+      "model": "fast",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1360,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 680,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 4080,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-010-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3160,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1580,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 9480,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-011-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8160,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4080,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 24480,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-012-tenant-limited-standard",
+      "tenant_id": "tenant-limited",
+      "model": "standard",
+      "message_count": 1,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 440,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 220,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1320,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-013-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 520,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 260,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1560,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-014-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
       "estimated_completion_tokens": 200,
       "allowed_models": [
         "*"
       ],
       "open_breakers": [
         "p1/fast"
-      ]
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 800,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 400,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 2400,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
     },
     {
-      "name": "context filter excludes small windows",
-      "tenant_id": "tenant-a",
-      "model": "standard",
+      "name": "request-015-tenant-limited-big",
+      "tenant_id": "tenant-limited",
+      "model": "big",
       "message_count": 4,
-      "estimated_prompt_tokens": 5000,
-      "estimated_completion_tokens": 4000,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 200,
       "allowed_models": [
         "*"
-      ]
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1600,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 800,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 4800,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          }
+        ]
+      }
     },
     {
-      "name": "tenant allow-list cheap",
+      "name": "request-016-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1700,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 10200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-017-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4200,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 25200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1"
+      }
+    },
+    {
+      "name": "request-018-tenant-limited-cheap",
       "tenant_id": "tenant-limited",
       "model": "cheap",
       "message_count": 1,
-      "estimated_prompt_tokens": 100,
-      "estimated_completion_tokens": 200,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 600,
       "allowed_models": [
         "*"
-      ]
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1240,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 620,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 3720,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
     },
     {
-      "name": "tenant allow-list excludes fast",
-      "tenant_id": "tenant-limited",
-      "model": "fast",
-      "message_count": 1,
-      "estimated_prompt_tokens": 100,
-      "estimated_completion_tokens": 200,
-      "allowed_models": [
-        "*"
-      ]
-    },
-    {
-      "name": "open big falls back",
+      "name": "request-019-tenant-a-big",
       "tenant_id": "tenant-a",
       "model": "big",
-      "message_count": 1,
-      "estimated_prompt_tokens": 100,
-      "estimated_completion_tokens": 200,
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1320,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 660,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 3960,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-020-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1600,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 800,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 4800,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-021-tenant-limited-fast",
+      "tenant_id": "tenant-limited",
+      "model": "fast",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 2400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1200,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 7200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-022-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 600,
       "allowed_models": [
         "*"
       ],
       "open_breakers": [
         "p1/big"
-      ]
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 4200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 2100,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 12600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
     },
     {
-      "name": "open cheap falls back",
+      "name": "request-023-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 9200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4600,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 27600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1"
+      }
+    },
+    {
+      "name": "request-024-tenant-limited-standard",
+      "tenant_id": "tenant-limited",
+      "model": "standard",
+      "message_count": 1,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 1500,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 1500,
+        "completion_tokens_upper_bound": 1628,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3040,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1520,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 9120,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-025-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 1500,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 1500,
+        "completion_tokens_upper_bound": 1628,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3120,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1560,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 9360,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-026-tenant-a-cheap",
       "tenant_id": "tenant-a",
       "model": "cheap",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 1500,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 1500,
+        "completion_tokens_upper_bound": 1628,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1700,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 10200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-027-tenant-limited-big",
+      "tenant_id": "tenant-limited",
+      "model": "big",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 1500,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 1500,
+        "completion_tokens_upper_bound": 1628,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 4200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 2100,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 12600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-028-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 1500,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 1500,
+        "completion_tokens_upper_bound": 1628,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 6000,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 3000,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 18000,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1"
+      }
+    },
+    {
+      "name": "request-029-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 1500,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 1500,
+        "completion_tokens_upper_bound": 1628,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 11000,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 5500,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 33000,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1"
+      }
+    },
+    {
+      "name": "request-030-tenant-limited-cheap",
+      "tenant_id": "tenant-limited",
+      "model": "cheap",
       "message_count": 1,
-      "estimated_prompt_tokens": 100,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 4000,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 4000,
+        "completion_tokens_upper_bound": 4128,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8040,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4020,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 24120,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-031-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 4000,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 4000,
+        "completion_tokens_upper_bound": 4128,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8120,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4060,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 24360,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-032-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 4000,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 4000,
+        "completion_tokens_upper_bound": 4128,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4200,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 25200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-033-tenant-limited-fast",
+      "tenant_id": "tenant-limited",
+      "model": "fast",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 4000,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 4000,
+        "completion_tokens_upper_bound": 4128,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 9200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4600,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 27600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1"
+      }
+    },
+    {
+      "name": "request-034-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 4000,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 4000,
+        "completion_tokens_upper_bound": 4128,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 11000,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 5500,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 33000,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-035-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 4000,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 4000,
+        "completion_tokens_upper_bound": 4128,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 16000,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 8000,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 48000,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1"
+      }
+    },
+    {
+      "name": "request-036-tenant-limited-standard",
+      "tenant_id": "tenant-limited",
+      "model": "standard",
+      "message_count": 1,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 100,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 50,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 300,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-037-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 180,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 90,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 540,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-038-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 460,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 230,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1380,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-039-tenant-limited-big",
+      "tenant_id": "tenant-limited",
+      "model": "big",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1260,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 630,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 3780,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-040-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3060,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1530,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 9180,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-041-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 30,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 30,
+        "completion_tokens_upper_bound": 158,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8060,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4030,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 24180,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-042-tenant-limited-cheap",
+      "tenant_id": "tenant-limited",
+      "model": "cheap",
+      "message_count": 1,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 100,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-043-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 280,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 140,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 840,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-044-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/big"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 560,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 280,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1680,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-045-tenant-limited-fast",
+      "tenant_id": "tenant-limited",
+      "model": "fast",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1360,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 680,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 4080,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-046-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3160,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1580,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 9480,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-047-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 80,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 80,
+        "completion_tokens_upper_bound": 208,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8160,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4080,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 24480,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-048-tenant-limited-standard",
+      "tenant_id": "tenant-limited",
+      "model": "standard",
+      "message_count": 1,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 440,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 220,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1320,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-049-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
       "estimated_completion_tokens": 200,
       "allowed_models": [
         "*"
       ],
       "open_breakers": [
-        "p2/cheap"
-      ]
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 520,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 260,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 1560,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-050-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 800,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 400,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 2400,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-051-tenant-limited-big",
+      "tenant_id": "tenant-limited",
+      "model": "big",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1600,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 800,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 4800,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-052-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 3400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1700,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 10200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "fast",
+        "reason": "static_map",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p2",
+            "model": "cheap"
+          },
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-053-tenant-a-fast",
+      "tenant_id": "tenant-a",
+      "model": "fast",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 200,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 200,
+        "completion_tokens_upper_bound": 328,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 8400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4200,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 25200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1"
+      }
+    },
+    {
+      "name": "request-054-tenant-limited-cheap",
+      "tenant_id": "tenant-limited",
+      "model": "cheap",
+      "message_count": 1,
+      "estimated_prompt_tokens": 40,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 40,
+        "prompt_tokens_upper_bound": 168,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 1,
+        "has_code": true,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_EN",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1240,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 620,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 3720,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-055-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 2,
+      "estimated_prompt_tokens": 120,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/big"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 120,
+        "prompt_tokens_upper_bound": 248,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 2,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_GO",
+        "length_bucket": "LENGTH_BUCKET_SHORT",
+        "tenant_tags": [
+          "cohort:0",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1320,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 660,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 3960,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-056-tenant-a-standard",
+      "tenant_id": "tenant-a",
+      "model": "standard",
+      "message_count": 3,
+      "estimated_prompt_tokens": 400,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "open_breakers": [
+        "p1/fast"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 400,
+        "prompt_tokens_upper_bound": 528,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 3,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_PYTHON",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:1",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 1600,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 800,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 4800,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-057-tenant-limited-fast",
+      "tenant_id": "tenant-limited",
+      "model": "fast",
+      "message_count": 4,
+      "estimated_prompt_tokens": 1200,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 1200,
+        "prompt_tokens_upper_bound": 1328,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 4,
+        "has_code": true,
+        "has_tools": true,
+        "language_hint": "LANGUAGE_HINT_JAVASCRIPT",
+        "length_bucket": "LENGTH_BUCKET_MEDIUM",
+        "tenant_tags": [
+          "cohort:2",
+          "tier:limited"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 2400,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 1200,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 7200,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "fallback_chain",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-058-tenant-a-cheap",
+      "tenant_id": "tenant-a",
+      "model": "cheap",
+      "message_count": 5,
+      "estimated_prompt_tokens": 3000,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 3000,
+        "prompt_tokens_upper_bound": 3128,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 5,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_OTHER",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:3",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 4200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 2100,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 12600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p2",
+        "model": "cheap",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1",
+        "fallbacks": [
+          {
+            "provider": "p1",
+            "model": "big"
+          },
+          {
+            "provider": "p1",
+            "model": "fast"
+          }
+        ]
+      }
+    },
+    {
+      "name": "request-059-tenant-a-big",
+      "tenant_id": "tenant-a",
+      "model": "big",
+      "message_count": 6,
+      "estimated_prompt_tokens": 8000,
+      "estimated_completion_tokens": 600,
+      "allowed_models": [
+        "*"
+      ],
+      "features": {
+        "feature_schema_version": 1,
+        "prompt_tokens_lower_bound": 8000,
+        "prompt_tokens_upper_bound": 8128,
+        "completion_tokens_lower_bound": 600,
+        "completion_tokens_upper_bound": 728,
+        "message_count": 6,
+        "has_code": false,
+        "has_tools": false,
+        "language_hint": "LANGUAGE_HINT_UNKNOWN",
+        "length_bucket": "LENGTH_BUCKET_LONG",
+        "tenant_tags": [
+          "cohort:4",
+          "tier:standard"
+        ]
+      },
+      "candidate_set": [
+        {
+          "provider": "p1",
+          "model": "fast",
+          "est_cost_micro_usd": 9200,
+          "context_limit": 8192
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "est_cost_micro_usd": 4600,
+          "context_limit": 4096
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "est_cost_micro_usd": 27600,
+          "context_limit": 128000
+        }
+      ],
+      "deterministic_choice": {
+        "provider": "p1",
+        "model": "big",
+        "reason": "requested_model",
+        "policy_version": "policy-static-v1"
+      }
     }
   ],
   "scenarios": [
@@ -144,6 +3651,62 @@
       ],
       "expected": [
         {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
           "provider": "p1",
           "model": "fast",
           "reason": "static_map",
@@ -153,6 +3716,184 @@
               "provider": "p2",
               "model": "cheap"
             },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
             {
               "provider": "p1",
               "model": "big"
@@ -176,11 +3917,405 @@
           ]
         },
         {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
           "provider": "p2",
           "model": "cheap",
           "reason": "fallback_chain",
           "policy_version": "policy-static-v1",
           "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1"
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1"
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            },
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "static_map",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p2",
+              "model": "cheap"
+            },
             {
               "provider": "p1",
               "model": "big"
@@ -213,6 +4348,18 @@
           "fallbacks": [
             {
               "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fallback_chain",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
               "model": "big"
             }
           ]
@@ -225,6 +4372,22 @@
           "fallbacks": [
             {
               "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            },
+            {
+              "provider": "p1",
               "model": "fast"
             }
           ]
@@ -232,14 +4395,8 @@
         {
           "provider": "p1",
           "model": "big",
-          "reason": "fallback_chain",
-          "policy_version": "policy-static-v1",
-          "fallbacks": [
-            {
-              "provider": "p1",
-              "model": "fast"
-            }
-          ]
+          "reason": "requested_model",
+          "policy_version": "policy-static-v1"
         }
       ]
     },
@@ -292,6 +4449,330 @@
           "fallbacks": [
             {
               "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
               "model": "fast"
             },
             {
@@ -335,6 +4816,236 @@
           "policy_version": "policy-cheapest-v1"
         },
         {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
           "provider": "p2",
           "model": "cheap",
           "reason": "cheapest_eligible",
@@ -367,12 +5078,16 @@
             {
               "provider": "p1",
               "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
             }
           ]
         },
         {
-          "provider": "p1",
-          "model": "fast",
+          "provider": "p2",
+          "model": "cheap",
           "reason": "cheapest_eligible",
           "policy_version": "policy-cheapest-v1",
           "fallbacks": [
@@ -381,18 +5096,110 @@
               "model": "big"
             }
           ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "cheapest_eligible",
+          "policy_version": "policy-cheapest-v1"
         }
       ]
     },
     {
-      "name": "fixed-fallback",
+      "name": "chain",
       "policy": {
         "version": "policy-chain-v1",
         "strategy": "fixed_fallback_chain",
         "fallback_chain": [
-          "big",
           "cheap",
-          "fast"
+          "fast",
+          "big"
         ],
         "tenant_allow_lists": {
           "tenant-limited": [
@@ -403,18 +5210,18 @@
       },
       "candidates": [
         {
-          "provider": "p1",
-          "model": "fast",
-          "context_window": 8192,
-          "input_microdollars_per_million_tokens": 1000000,
-          "output_microdollars_per_million_tokens": 2000000
-        },
-        {
           "provider": "p2",
           "model": "cheap",
           "context_window": 4096,
           "input_microdollars_per_million_tokens": 500000,
           "output_microdollars_per_million_tokens": 1000000
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "context_window": 8192,
+          "input_microdollars_per_million_tokens": 1000000,
+          "output_microdollars_per_million_tokens": 2000000
         },
         {
           "provider": "p1",
@@ -426,15 +5233,305 @@
       ],
       "expected": [
         {
-          "provider": "p1",
-          "model": "big",
+          "provider": "p2",
+          "model": "cheap",
           "reason": "fixed_fallback_chain",
           "policy_version": "policy-chain-v1",
           "fallbacks": [
             {
-              "provider": "p2",
-              "model": "cheap"
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
             },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
             {
               "provider": "p1",
               "model": "fast"
@@ -445,27 +5542,61 @@
           "provider": "p1",
           "model": "big",
           "reason": "fixed_fallback_chain",
-          "policy_version": "policy-chain-v1",
-          "fallbacks": [
-            {
-              "provider": "p2",
-              "model": "cheap"
-            },
-            {
-              "provider": "p1",
-              "model": "fast"
-            }
-          ]
+          "policy_version": "policy-chain-v1"
         },
         {
-          "provider": "p1",
-          "model": "big",
+          "provider": "p2",
+          "model": "cheap",
           "reason": "fixed_fallback_chain",
           "policy_version": "policy-chain-v1",
           "fallbacks": [
             {
-              "provider": "p2",
-              "model": "cheap"
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
             }
           ]
         },
@@ -479,11 +5610,41 @@
           "provider": "p1",
           "model": "big",
           "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
           "policy_version": "policy-chain-v1",
           "fallbacks": [
             {
-              "provider": "p2",
-              "model": "cheap"
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
             }
           ]
         },
@@ -491,11 +5652,135 @@
           "provider": "p1",
           "model": "big",
           "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1"
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "fixed_fallback_chain",
           "policy_version": "policy-chain-v1",
           "fallbacks": [
             {
-              "provider": "p2",
-              "model": "cheap"
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
             }
           ]
         },
@@ -512,8 +5797,134 @@
           ]
         },
         {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "fast",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
           "provider": "p1",
           "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1"
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
           "reason": "fixed_fallback_chain",
           "policy_version": "policy-chain-v1",
           "fallbacks": [
@@ -522,6 +5933,52 @@
               "model": "fast"
             }
           ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p2",
+          "model": "cheap",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1",
+          "fallbacks": [
+            {
+              "provider": "p1",
+              "model": "fast"
+            },
+            {
+              "provider": "p1",
+              "model": "big"
+            }
+          ]
+        },
+        {
+          "provider": "p1",
+          "model": "big",
+          "reason": "fixed_fallback_chain",
+          "policy_version": "policy-chain-v1"
         }
       ]
     }

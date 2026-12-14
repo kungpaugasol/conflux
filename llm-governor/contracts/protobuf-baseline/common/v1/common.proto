@@ -1,0 +1,38 @@
+// Append-only contract rules: never renumber or reuse field numbers; removed
+// fields must be marked reserved; enums must start with *_UNSPECIFIED = 0;
+// new fields are only appended.
+syntax = "proto3";
+
+package conflux.common.v1;
+
+option go_package = "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/pkg/contracts/common/commonv1;commonv1";
+
+// Metadata carries governance and attribution context for every request.
+message Metadata {
+  // Tenant identifier owning the request.
+  string tenant_id = 1;
+  // User identifier within the tenant.
+  string user_id = 2;
+  // Workspace identifier within the tenant.
+  string workspace_id = 3;
+  // Policy identifier applied to the request.
+  string policy_id = 4;
+  // Arbitrary attribution labels.
+  map<string, string> labels = 5;
+}
+
+// CorrelationContext links a request across gateway and intelligence calls.
+message CorrelationContext {
+  // Caller-supplied request identifier.
+  string request_id = 1;
+  // Tenant identifier owning the request.
+  string tenant_id = 2;
+}
+
+// ModelVersion identifies a model and its immutable version.
+message ModelVersion {
+  // Model name.
+  string name = 1;
+  // Model version or revision identifier.
+  string version = 2;
+}

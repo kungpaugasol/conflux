@@ -3,30 +3,68 @@ SHELL := /usr/bin/env bash
 GO_DIR    := services/gateway-go
 PY_DIR    := services/intelligence-python
 PROTO_DIR := contracts/protobuf
+PROTO_BASELINE := contracts/protobuf-baseline
+TOOL_BIN  := $(CURDIR)/.tools/bin
 
-.PHONY: help proto uv-lock build test lint check go-check py-check bench fmt up down
+# Pinned toolchain versions.
+BUF_VERSION                := v1.47.2
+PROTOC_VERSION             := 36.1
+PROTOC_GEN_GO_VERSION      := v1.36.12
+PROTOC_GEN_GO_GRPC_VERSION := v1.5.1
+GRPCIO_TOOLS_VERSION       := 1.86.0
+
+BUF               ?= $(TOOL_BIN)/buf
+PROTOC            ?= protoc
+PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
+PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
+GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
+
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check bench fmt up down
 
 help:
-	@echo "targets: proto uv-lock build test lint check bench fmt up down"
+	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
 
-# Regenerate Python gRPC stubs from contracts/protobuf.
-proto:
-	cd $(PY_DIR) && uv run --extra dev python -m grpc_tools.protoc \
+proto-tools:
+	@mkdir -p $(TOOL_BIN)
+	@test -x $(TOOL_BIN)/buf || GOBIN=$(TOOL_BIN) go install github.com/bufbuild/buf/cmd/buf@$(BUF_VERSION)
+	@test -x $(TOOL_BIN)/protoc-gen-go || GOBIN=$(TOOL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN_GO_VERSION)
+	@test -x $(TOOL_BIN)/protoc-gen-go-grpc || GOBIN=$(TOOL_BIN) go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$(PROTOC_GEN_GO_GRPC_VERSION)
+
+# Generate committed Go code and build-time Python gRPC stubs.
+proto: proto-go proto-py
+
+proto-go: proto-tools
+	@test "$$($(PROTOC) --version | awk '{print $$2}')" = "$(PROTOC_VERSION)" || { echo "protoc $(PROTOC_VERSION) required"; exit 1; }
+	@mkdir -p $(GO_DIR)/pkg/contracts/common/commonv1 $(GO_DIR)/internal/intelligence/contracts
+	cd $(PROTO_DIR) && $(PROTOC) -I . \
+		--plugin=protoc-gen-go=$(PROTOC_GEN_GO) \
+		--plugin=protoc-gen-go-grpc=$(PROTOC_GEN_GO_GRPC) \
+		--go_out=../../$(GO_DIR) --go_opt=module=$(GO_MODULE) \
+		--go-grpc_out=../../$(GO_DIR) --go-grpc_opt=module=$(GO_MODULE) \
+		common/v1/common.proto intelligence/v1/intelligence.proto
+
+proto-py:
+	@mkdir -p $(PY_DIR)/common/v1 $(PY_DIR)/intelligence/v1
+	cd $(PY_DIR) && uv run --extra dev --with grpcio-tools==$(GRPCIO_TOOLS_VERSION) python -m grpc_tools.protoc \
 		-I ../../$(PROTO_DIR) \
 		--python_out=. --grpc_python_out=. \
 		intelligence/v1/intelligence.proto \
 		common/v1/common.proto
 
+proto-check: proto-tools
+	cd $(PROTO_DIR) && $(BUF) lint
+	cd $(PROTO_DIR) && $(BUF) breaking --against ../protobuf-baseline
+
 # Refresh the committed lockfile after editing pyproject.toml.
 uv-lock:
 	cd $(PY_DIR) && uv lock
 
-build:
+build: proto-py
 	cd $(GO_DIR) && go build ./...
 	cd $(PY_DIR) && uv run python -m compileall -q \
-		app embeddings routing optimization training evaluation
+		app embeddings routing optimization training evaluation common intelligence
 
-test:
+test: proto-py
 	cd $(GO_DIR) && go test ./...
 	cd $(PY_DIR) && uv run --extra dev pytest -q
 
@@ -37,11 +75,11 @@ lint:
 go-check:
 	cd $(GO_DIR) && go vet ./... && go build ./... && go test ./...
 
-py-check:
+py-check: proto-py
 	cd $(PY_DIR) && uv run --extra dev ruff check . && uv run --extra dev pytest -q
 
 # Acceptance gate: must pass before any change is dispatched.
-check: go-check py-check
+check: proto-check go-check py-check
 
 bench:
 	cd $(GO_DIR) && go test -run '^$$' -bench=. -benchmem -count=1 ./internal/api/handlers | tee ../../benchmarks/baseline/phase3.txt

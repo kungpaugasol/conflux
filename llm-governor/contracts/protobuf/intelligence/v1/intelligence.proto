@@ -1,3 +1,6 @@
+// Append-only contract rules: never renumber or reuse field numbers; removed
+// fields must be marked reserved; enums must start with *_UNSPECIFIED = 0;
+// new fields are only appended. Prompt text is only permitted in EmbedRequest.
 syntax = "proto3";
 
 package conflux.intelligence.v1;
@@ -6,46 +9,159 @@ import "common/v1/common.proto";
 
 option go_package = "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intelligence/contracts;intelligencev1";
 
-// IntelligenceService provides ML-backed routing and optimization decisions
-// consumed by the Go gateway over gRPC.
+// IntelligenceService provides advisory embeddings and routing intelligence.
 service IntelligenceService {
-  // Route scores candidate models for a prompt and returns a ranked decision.
-  rpc Route(RouteRequest) returns (RouteResponse);
-
-  // Optimize compresses/normalizes a context payload before execution.
-  rpc Optimize(OptimizeRequest) returns (OptimizeResponse);
+  // Embed converts input texts into dense vectors.
+  rpc Embed(EmbedRequest) returns (EmbedResponse);
+  // RecommendRoute scores a candidate set using typed request features.
+  rpc RecommendRoute(RouteRequest) returns (RouteResponse);
+  // Health reports service readiness.
+  rpc Health(HealthRequest) returns (HealthResponse);
 }
 
+// EmbedRequest carries texts for vector embedding.
+message EmbedRequest {
+  // Correlation context for the request.
+  conflux.common.v1.CorrelationContext ctx = 1;
+  // Input texts to embed.
+  repeated string texts = 2;
+  // Whether to L2-normalize returned vectors.
+  bool normalize = 3;
+}
+
+// Vector is a dense embedding vector.
+message Vector {
+  // Float vector components.
+  repeated float values = 1;
+}
+
+// EmbedResponse returns vectors aligned with request texts.
+message EmbedResponse {
+  // Embedding vectors in request order.
+  repeated Vector vectors = 1;
+  // Vector dimensionality.
+  uint32 dim = 2;
+  // Embedding model version.
+  conflux.common.v1.ModelVersion model_version = 3;
+}
+
+// LanguageHint describes the detected prompt language.
+enum LanguageHint {
+  // Language was not specified.
+  LANGUAGE_HINT_UNSPECIFIED = 0;
+  // Language could not be determined.
+  LANGUAGE_HINT_UNKNOWN = 1;
+  // English.
+  LANGUAGE_HINT_EN = 2;
+  // Go source code.
+  LANGUAGE_HINT_GO = 3;
+  // Python source code.
+  LANGUAGE_HINT_PYTHON = 4;
+  // JavaScript or TypeScript source code.
+  LANGUAGE_HINT_JAVASCRIPT = 5;
+  // Other language.
+  LANGUAGE_HINT_OTHER = 6;
+}
+
+// LengthBucket describes the coarse prompt length range.
+enum LengthBucket {
+  // Length bucket was not specified.
+  LENGTH_BUCKET_UNSPECIFIED = 0;
+  // Short prompts.
+  LENGTH_BUCKET_SHORT = 1;
+  // Medium prompts.
+  LENGTH_BUCKET_MEDIUM = 2;
+  // Long prompts.
+  LENGTH_BUCKET_LONG = 3;
+  // Extended prompts.
+  LENGTH_BUCKET_EXTENDED = 4;
+}
+
+// Features holds typed, prompt-free request features for routing.
+message Features {
+  // Schema version; must be non-zero.
+  uint32 feature_schema_version = 1;
+  // Lower bound of prompt token count.
+  uint32 prompt_tokens_lower_bound = 2;
+  // Upper bound of prompt token count.
+  uint32 prompt_tokens_upper_bound = 3;
+  // Lower bound of completion token count.
+  uint32 completion_tokens_lower_bound = 4;
+  // Upper bound of completion token count.
+  uint32 completion_tokens_upper_bound = 5;
+  // Number of messages in the request.
+  uint32 message_count = 6;
+  // Whether the request contains code.
+  bool has_code = 7;
+  // Whether the request exposes tools.
+  bool has_tools = 8;
+  // Detected prompt language hint.
+  LanguageHint language_hint = 9;
+  // Coarse prompt length bucket.
+  LengthBucket length_bucket = 10;
+  // Tenant-defined routing tags.
+  repeated string tenant_tags = 11;
+}
+
+// Candidate is one routable provider model option.
+message Candidate {
+  // Provider identifier.
+  string provider = 1;
+  // Model identifier.
+  string model = 2;
+  // Estimated cost in micro-dollars for this request.
+  int64 est_cost_micro_usd = 3;
+  // Maximum context window in tokens.
+  uint32 context_limit = 4;
+}
+
+// RouteRequest carries only typed features and candidates, never prompt text.
 message RouteRequest {
-  string request_id = 1;
-  conflux.common.v1.Metadata metadata = 2;
-  string prompt = 3;
-  repeated string candidate_models = 4;
-  int32 token_budget = 5;
+  // Correlation context for the request.
+  conflux.common.v1.CorrelationContext ctx = 1;
+  // Typed request features.
+  Features features = 2;
+  // Candidate models to score.
+  repeated Candidate candidates = 3;
+  // Version of the routing policy applied.
+  string policy_version = 4;
 }
 
-message RouteResponse {
-  string request_id = 1;
-  string selected_model = 2;
-  double confidence = 3;
-  repeated CandidateScore candidates = 4;
-}
-
-message CandidateScore {
-  string model = 1;
+// Recommendation is one scored candidate.
+message Recommendation {
+  // Index into RouteRequest.candidates.
+  uint32 candidate_index = 1;
+  // Overall routing score.
   double score = 2;
-  int64 estimated_cost_micros = 3;
+  // Confidence in the recommendation.
+  double confidence = 3;
+  // Estimated cost in micro-dollars.
+  int64 est_cost_micro_usd = 4;
+  // Estimated quality score.
+  double est_quality = 5;
 }
 
-message OptimizeRequest {
-  string request_id = 1;
-  string payload = 2;
-  int32 target_tokens = 3;
+// RouteResponse returns ranked recommendations from the advisory model.
+message RouteResponse {
+  // Ranked recommendations.
+  repeated Recommendation recommendations = 1;
+  // Routing model version.
+  conflux.common.v1.ModelVersion model_version = 2;
+  // Feature schema version used for scoring.
+  uint32 feature_schema_version = 3;
+  // Routing policy version applied.
+  string policy_version = 4;
 }
 
-message OptimizeResponse {
-  string request_id = 1;
-  string payload = 2;
-  int32 original_tokens = 3;
-  int32 optimized_tokens = 4;
+// HealthRequest requests service health status.
+message HealthRequest {}
+
+// HealthResponse reports service health status.
+message HealthResponse {
+  // Whether the service is healthy.
+  bool healthy = 1;
+  // Human-readable status.
+  string status = 2;
+  // Service model version.
+  conflux.common.v1.ModelVersion model_version = 3;
 }
