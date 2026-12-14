@@ -106,7 +106,7 @@ func TestChatCompletionsErrors(t *testing.T) {
 		{name: "missing model", body: `{"messages":[{"role":"user","content":"hi"}]}`, wantStatus: http.StatusBadRequest},
 		{name: "empty messages", body: `{"model":"m","messages":[]}`, wantStatus: http.StatusBadRequest},
 		{name: "invalid role", body: `{"model":"m","messages":[{"role":"wizard","content":"hi"}]}`, wantStatus: http.StatusBadRequest},
-		{name: "stream not implemented", body: `{"model":"m","messages":[{"role":"user","content":"hi"}],"stream":true}`, wantStatus: http.StatusNotImplemented},
+		{name: "unknown model stream", body: `{"model":"m","messages":[{"role":"user","content":"hi"}],"stream":true}`, wantStatus: http.StatusNotFound},
 	}
 
 	for _, tc := range tests {

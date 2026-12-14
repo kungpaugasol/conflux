@@ -24,6 +24,9 @@ const (
 	defaultShutdownTimeout  = 10 * time.Second
 	defaultMaxBodyBytes     = 1 << 20
 	defaultProviderTimeout  = 30 * time.Second
+	defaultRequestTimeout   = 30 * time.Second
+	defaultMaxInflight      = 256
+	defaultQueueWaitTimeout = 250 * time.Millisecond
 
 	providerEnvPrefix = "GATEWAY_PROVIDER_"
 )
@@ -47,6 +50,9 @@ type Config struct {
 	IdleTimeout          time.Duration
 	ShutdownTimeout      time.Duration
 	MaxBodyBytes         int64
+	RequestTimeout       time.Duration
+	MaxInflight          int
+	QueueWaitTimeout     time.Duration
 	Providers            map[string]ProviderConfig
 	ModelMap             map[string]string
 }
@@ -107,6 +113,24 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("invalid GATEWAY_MAX_BODY_BYTES %d: must be positive", maxBodyBytes)
 	}
 	cfg.MaxBodyBytes = maxBodyBytes
+
+	cfg.RequestTimeout, err = durationEnv("GATEWAY_REQUEST_TIMEOUT", defaultRequestTimeout)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.QueueWaitTimeout, err = durationEnv("GATEWAY_QUEUE_WAIT_TIMEOUT", defaultQueueWaitTimeout)
+	if err != nil {
+		return Config{}, err
+	}
+	maxInflightStr := getenv("GATEWAY_MAX_INFLIGHT", strconv.Itoa(defaultMaxInflight))
+	maxInflight, err := strconv.Atoi(maxInflightStr)
+	if err != nil {
+		return Config{}, fmt.Errorf("invalid GATEWAY_MAX_INFLIGHT %q: %w", maxInflightStr, err)
+	}
+	if maxInflight <= 0 {
+		return Config{}, fmt.Errorf("invalid GATEWAY_MAX_INFLIGHT %d: must be positive", maxInflight)
+	}
+	cfg.MaxInflight = maxInflight
 
 	cfg.Providers, err = loadProviders()
 	if err != nil {

@@ -170,11 +170,15 @@ func TestExecuteMalformedResponse(t *testing.T) {
 
 func TestStreamSuccess(t *testing.T) {
 	var gotStream bool
+	var gotIncludeUsage bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload map[string]any
 		body, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(body, &payload)
 		gotStream, _ = payload["stream"].(bool)
+		if streamOptions, ok := payload["stream_options"].(map[string]any); ok {
+			gotIncludeUsage, _ = streamOptions["include_usage"].(bool)
+		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		flusher, _ := w.(http.Flusher)
 		events := []string{
@@ -207,6 +211,9 @@ func TestStreamSuccess(t *testing.T) {
 	defer stream.Close()
 	if !gotStream {
 		t.Fatal("upstream request did not set stream=true")
+	}
+	if !gotIncludeUsage {
+		t.Fatal("upstream request did not set stream_options.include_usage=true")
 	}
 
 	var content string

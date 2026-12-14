@@ -244,6 +244,15 @@ func marshalRequest(req *interfaces.Request, stream bool) ([]byte, error) {
 	payload["messages"] = req.Messages
 	if stream {
 		payload["stream"] = true
+		streamOptions := map[string]any{"include_usage": true}
+		if rawOptions, ok := req.Raw["stream_options"]; ok && len(rawOptions) > 0 {
+			var decoded map[string]any
+			if err := json.Unmarshal(rawOptions, &decoded); err == nil && decoded != nil {
+				streamOptions = decoded
+				streamOptions["include_usage"] = true
+			}
+		}
+		payload["stream_options"] = streamOptions
 	}
 	if req.Params.Temperature != nil {
 		payload["temperature"] = *req.Params.Temperature

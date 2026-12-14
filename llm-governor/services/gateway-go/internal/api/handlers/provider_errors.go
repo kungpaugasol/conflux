@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
 )
 
@@ -13,6 +14,13 @@ const statusClientClosedRequest = 499
 
 // WriteProviderError maps a provider failure to an OpenAI error envelope.
 func WriteProviderError(w http.ResponseWriter, err error, logger *slog.Logger) {
+	if errors.Is(err, engine.ErrQueueTimeout) {
+		if logger != nil {
+			logger.Warn("request rejected: queue wait timeout exceeded", "status", http.StatusTooManyRequests)
+		}
+		apierror.Write(w, http.StatusTooManyRequests, "queue wait timeout exceeded", "rate_limit_error", "queue_timeout")
+		return
+	}
 	pe := interfaces.NormalizeError(nil, err)
 	status, message, errType, code := providerErrorDetails(pe)
 	if logger != nil {
@@ -27,6 +35,9 @@ func WriteProviderError(w http.ResponseWriter, err error, logger *slog.Logger) {
 }
 
 func providerErrorDetails(err error) (status int, message, errType, code string) {
+	if errors.Is(err, engine.ErrQueueTimeout) {
+		return http.StatusTooManyRequests, "queue wait timeout exceeded", "rate_limit_error", "queue_timeout"
+	}
 	var pe *interfaces.ProviderError
 	if errors.As(err, &pe) && pe != nil {
 		switch pe.Kind {

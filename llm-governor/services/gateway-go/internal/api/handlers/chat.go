@@ -6,14 +6,22 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/mock"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/registry"
 )
+
+// ClientTimeoutHeader carries an optional per-request timeout in milliseconds.
+const ClientTimeoutHeader = "X-Request-Timeout-Ms"
 
 // ChatMessage is one chat message in a completion request.
 type ChatMessage struct {
@@ -124,6 +132,29 @@ type ChatCompletionResponse struct {
 	Usage   ChatUsage    `json:"usage"`
 }
 
+// ChatChunkDelta is one streamed delta.
+type ChatChunkDelta struct {
+	Role    string `json:"role,omitempty"`
+	Content string `json:"content,omitempty"`
+}
+
+// ChatChunkChoice is one streamed choice.
+type ChatChunkChoice struct {
+	Index        int            `json:"index"`
+	Delta        ChatChunkDelta `json:"delta"`
+	FinishReason string         `json:"finish_reason"`
+}
+
+// ChatCompletionChunk is the OpenAI-format stream chunk envelope.
+type ChatCompletionChunk struct {
+	ID      string            `json:"id,omitempty"`
+	Object  string            `json:"object"`
+	Created int64             `json:"created,omitempty"`
+	Model   string            `json:"model,omitempty"`
+	Choices []ChatChunkChoice `json:"choices"`
+	Usage   *ChatUsage        `json:"usage,omitempty"`
+}
+
 var validRoles = map[string]struct{}{
 	"system":    {},
 	"user":      {},
@@ -134,20 +165,50 @@ var validRoles = map[string]struct{}{
 
 // ChatOptions configures the provider-backed chat handler.
 type ChatOptions struct {
+	Engine   *engine.Engine
 	Registry *registry.Registry
 	Logger   *slog.Logger
 }
 
-// ChatCompletions handles POST /v1/chat/completions with a static mock.
+// ChatCompletions handles POST /v1/chat/completions using the default offline engine.
 func ChatCompletions(w http.ResponseWriter, r *http.Request) {
 	handleChat(w, r, ChatOptions{})
 }
 
 // NewChat builds a provider-backed POST /v1/chat/completions handler.
 func NewChat(opts ChatOptions) http.HandlerFunc {
+	if opts.Engine == nil && opts.Registry != nil {
+		if eng, err := engine.New(engine.Options{Resolver: opts.Registry, Logger: opts.Logger}); err == nil {
+			opts.Engine = eng
+		}
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		handleChat(w, r, opts)
 	}
+}
+
+var (
+	defaultEngineOnce sync.Once
+	defaultEngine     *engine.Engine
+	defaultEngineErr  error
+)
+
+func defaultChatEngine() (*engine.Engine, error) {
+	defaultEngineOnce.Do(func() {
+		reg, err := registry.New(
+			map[string]interfaces.Provider{"mock": mock.New(mock.Config{})},
+			map[string]string{
+				"mock-gpt-4o":      "mock",
+				"mock-gpt-4o-mini": "mock",
+			},
+		)
+		if err != nil {
+			defaultEngineErr = err
+			return
+		}
+		defaultEngine, defaultEngineErr = engine.New(engine.Options{Resolver: reg})
+	})
+	return defaultEngine, defaultEngineErr
 }
 
 func handleChat(w http.ResponseWriter, r *http.Request, opts ChatOptions) {
@@ -172,60 +233,73 @@ func handleChat(w http.ResponseWriter, r *http.Request, opts ChatOptions) {
 		return
 	}
 
-	if opts.Registry == nil {
-		handleLegacyChat(w, req)
-		return
-	}
-
-	provider, err := opts.Registry.ProviderForModel(req.Model)
-	if err != nil {
-		if errors.Is(err, registry.ErrUnknownModel) {
-			apierror.Write(w, http.StatusNotFound, fmt.Sprintf("The model %q does not exist", req.Model), "invalid_request_error", "model_not_found")
+	eng := opts.Engine
+	if eng == nil {
+		eng, err = defaultChatEngine()
+		if err != nil {
+			apierror.Internal(w)
 			return
 		}
-		apierror.Internal(w)
+	}
+	providerReq := toProviderRequest(&req)
+	clientTimeout := parseClientTimeout(r)
+
+	if req.Stream {
+		err := eng.RunStream(r.Context(), providerReq, clientTimeout, &httpStreamWriter{w: w})
+		if err != nil {
+			var streamErr *engine.StreamError
+			if errors.As(err, &streamErr) && streamErr.Committed {
+				return
+			}
+			if errors.Is(err, registry.ErrUnknownModel) {
+				writeUnknownModel(w, req.Model)
+				return
+			}
+			WriteProviderError(w, err, opts.Logger)
+		}
 		return
 	}
 
-	providerReq := toProviderRequest(&req)
-	if req.Stream {
-		handleProviderStream(w, r, provider, providerReq, req.Model, opts.Logger)
-		return
-	}
-	resp, err := provider.Execute(r.Context(), providerReq)
+	resp, err := eng.Run(r.Context(), providerReq, clientTimeout)
 	if err != nil {
+		if errors.Is(err, registry.ErrUnknownModel) {
+			writeUnknownModel(w, req.Model)
+			return
+		}
 		WriteProviderError(w, err, opts.Logger)
 		return
 	}
 	writeJSON(w, http.StatusOK, toChatResponse(resp, req.Model))
 }
 
-func handleLegacyChat(w http.ResponseWriter, req ChatCompletionRequest) {
-	if req.Stream {
-		apierror.NotImplemented(w, "streaming responses are not implemented")
-		return
+func writeUnknownModel(w http.ResponseWriter, model string) {
+	apierror.Write(w, http.StatusNotFound, fmt.Sprintf("The model %q does not exist", model), "invalid_request_error", "model_not_found")
+}
+
+func parseClientTimeout(r *http.Request) time.Duration {
+	raw := strings.TrimSpace(r.Header.Get(ClientTimeoutHeader))
+	if raw == "" {
+		return 0
 	}
-	writeJSON(w, http.StatusOK, ChatCompletionResponse{
-		ID:      "chatcmpl-mock",
-		Object:  "chat.completion",
-		Created: time.Now().Unix(),
-		Model:   req.Model,
-		Choices: []ChatChoice{
-			{
-				Index: 0,
-				Message: ChatResponseMessage{
-					Role:    "assistant",
-					Content: "This is a mock response from LLM Governor.",
-				},
-				FinishReason: "stop",
-			},
-		},
-		Usage: ChatUsage{
-			PromptTokens:     10,
-			CompletionTokens: 8,
-			TotalTokens:      18,
-		},
-	})
+	ms, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || ms <= 0 {
+		return 0
+	}
+	if ms > math.MaxInt64/int64(time.Millisecond) {
+		return 0
+	}
+	return time.Duration(ms) * time.Millisecond
+}
+
+type httpStreamWriter struct {
+	w http.ResponseWriter
+}
+
+func (s *httpStreamWriter) Header() http.Header         { return s.w.Header() }
+func (s *httpStreamWriter) WriteHeader(statusCode int)  { s.w.WriteHeader(statusCode) }
+func (s *httpStreamWriter) Write(p []byte) (int, error) { return s.w.Write(p) }
+func (s *httpStreamWriter) Flush() {
+	_ = http.NewResponseController(s.w).Flush()
 }
 
 func toProviderRequest(req *ChatCompletionRequest) *interfaces.Request {
@@ -311,171 +385,6 @@ func toChatResponse(resp *interfaces.Response, fallbackModel string) ChatComplet
 			CompletionTokens: resp.Usage.CompletionTokens,
 			TotalTokens:      resp.Usage.TotalTokens,
 		},
-	}
-}
-
-type streamState struct {
-	w         http.ResponseWriter
-	flusher   http.Flusher
-	committed bool
-	model     string
-}
-
-func newStreamState(w http.ResponseWriter, model string) *streamState {
-	flusher, _ := w.(http.Flusher)
-	return &streamState{w: w, flusher: flusher, model: model}
-}
-
-func (s *streamState) commit() {
-	if s.committed {
-		return
-	}
-	s.w.Header().Set("Content-Type", "text/event-stream")
-	s.w.Header().Set("Cache-Control", "no-cache")
-	s.w.Header().Set("Connection", "keep-alive")
-	s.w.Header().Set("X-Accel-Buffering", "no")
-	s.w.WriteHeader(http.StatusOK)
-	s.committed = true
-	s.flush()
-}
-
-func (s *streamState) flush() {
-	if s.flusher != nil {
-		s.flusher.Flush()
-	}
-}
-
-type ChatChunkDelta struct {
-	Role    string `json:"role,omitempty"`
-	Content string `json:"content,omitempty"`
-}
-
-type ChatChunkChoice struct {
-	Index        int            `json:"index"`
-	Delta        ChatChunkDelta `json:"delta"`
-	FinishReason string         `json:"finish_reason"`
-}
-
-type ChatCompletionChunk struct {
-	ID      string            `json:"id,omitempty"`
-	Object  string            `json:"object"`
-	Created int64             `json:"created,omitempty"`
-	Model   string            `json:"model,omitempty"`
-	Choices []ChatChunkChoice `json:"choices"`
-	Usage   *ChatUsage        `json:"usage,omitempty"`
-}
-
-func (s *streamState) writeChunk(chunk interfaces.Chunk) error {
-	s.commit()
-	id := chunk.ID
-	if id == "" {
-		id = "chatcmpl"
-	}
-	object := chunk.Object
-	if object == "" {
-		object = "chat.completion.chunk"
-	}
-	created := chunk.Created
-	if created == 0 {
-		created = time.Now().Unix()
-	}
-	model := chunk.Model
-	if model == "" {
-		model = s.model
-	}
-	out := ChatCompletionChunk{
-		ID:      id,
-		Object:  object,
-		Created: created,
-		Model:   model,
-		Choices: make([]ChatChunkChoice, 0, 1),
-	}
-	if chunk.Usage != nil {
-		out.Usage = &ChatUsage{
-			PromptTokens:     chunk.Usage.PromptTokens,
-			CompletionTokens: chunk.Usage.CompletionTokens,
-			TotalTokens:      chunk.Usage.TotalTokens,
-		}
-	} else {
-		out.Choices = append(out.Choices, ChatChunkChoice{
-			Index: 0,
-			Delta: ChatChunkDelta{
-				Role:    chunk.Role,
-				Content: chunk.Content,
-			},
-			FinishReason: chunk.FinishReason,
-		})
-	}
-	payload, err := json.Marshal(out)
-	if err != nil {
-		return err
-	}
-	if _, err := fmt.Fprintf(s.w, "data: %s\n\n", payload); err != nil {
-		return err
-	}
-	s.flush()
-	return nil
-}
-
-func (s *streamState) writeDone() {
-	s.commit()
-	_, _ = io.WriteString(s.w, "data: [DONE]\n\n")
-	s.flush()
-}
-
-func (s *streamState) writeError(message, errType, code string) {
-	if !s.committed {
-		return
-	}
-	payload, _ := json.Marshal(apierror.Envelope{
-		Error: apierror.Body{Message: message, Type: errType, Code: code},
-	})
-	_, _ = fmt.Fprintf(s.w, "data: %s\n\n", payload)
-	s.flush()
-}
-
-func handleProviderStream(w http.ResponseWriter, r *http.Request, provider interfaces.Provider, req *interfaces.Request, model string, logger *slog.Logger) {
-	stream, err := provider.Stream(r.Context(), req)
-	if err != nil {
-		WriteProviderError(w, err, logger)
-		return
-	}
-	defer stream.Close()
-
-	state := newStreamState(w, model)
-	for {
-		chunk, err := stream.Next()
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				if !state.committed {
-					state.commit()
-				}
-				state.writeDone()
-				return
-			}
-			pe := interfaces.NormalizeError(r.Context(), err)
-			if !state.committed {
-				WriteProviderError(w, pe, logger)
-				return
-			}
-			status, message, errType, code := providerErrorDetails(pe)
-			if logger != nil {
-				logger.Warn("provider stream failed mid-stream",
-					"kind", pe.Kind,
-					"status", status,
-					"retryable", pe.Retryable,
-					"message", message,
-				)
-			}
-			state.writeError(message, errType, code)
-			return
-		}
-		if err := state.writeChunk(chunk); err != nil {
-			if logger != nil {
-				logger.Warn("failed to write stream chunk", "err", err)
-			}
-			return
-		}
 	}
 }
 

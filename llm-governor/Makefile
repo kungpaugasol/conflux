@@ -4,10 +4,10 @@ GO_DIR    := services/gateway-go
 PY_DIR    := services/intelligence-python
 PROTO_DIR := contracts/protobuf
 
-.PHONY: help proto uv-lock build test lint check go-check py-check fmt up down
+.PHONY: help proto uv-lock build test lint check go-check py-check bench fmt up down
 
 help:
-	@echo "targets: proto uv-lock build test lint check fmt up down"
+	@echo "targets: proto uv-lock build test lint check bench fmt up down"
 
 # Regenerate Python gRPC stubs from contracts/protobuf.
 proto:
@@ -42,6 +42,9 @@ py-check:
 
 # Acceptance gate: must pass before any change is dispatched.
 check: go-check py-check
+
+bench:
+	cd $(GO_DIR) && go test -run '^$$' -bench=. -benchmem -count=1 ./internal/api/handlers | tee ../../benchmarks/baseline/phase3.txt
 
 fmt:
 	cd $(GO_DIR) && gofmt -w .

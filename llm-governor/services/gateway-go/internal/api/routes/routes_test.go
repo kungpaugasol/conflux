@@ -58,12 +58,11 @@ func TestRoutesTableDriven(t *testing.T) {
 			wantEnvelope: true,
 		},
 		{
-			name:         "stream true",
-			method:       http.MethodPost,
-			path:         "/v1/chat/completions",
-			body:         `{"model":"m","messages":[{"role":"user","content":"hi"}],"stream":true}`,
-			wantStatus:   http.StatusNotImplemented,
-			wantEnvelope: true,
+			name:       "stream true",
+			method:     http.MethodPost,
+			path:       "/v1/chat/completions",
+			body:       `{"model":"mock-gpt-4o","messages":[{"role":"user","content":"hi"}],"stream":true}`,
+			wantStatus: http.StatusOK,
 		},
 		{
 			name:         "unknown route",
@@ -131,7 +130,7 @@ func TestRoutesOpenAIErrors(t *testing.T) {
 		{name: "method not allowed healthz", method: http.MethodDelete, path: "/healthz", wantStatus: http.StatusMethodNotAllowed},
 		{name: "method not allowed chat", method: http.MethodGet, path: "/v1/chat/completions", wantStatus: http.StatusMethodNotAllowed},
 		{name: "payload too large", method: http.MethodPost, path: "/v1/chat/completions", body: strings.Repeat("x", 128), wantStatus: http.StatusRequestEntityTooLarge},
-		{name: "not implemented", method: http.MethodPost, path: "/v1/chat/completions", body: `{"model":"m","messages":[{"role":"user","content":"hi"}],"stream":true}`, wantStatus: http.StatusNotImplemented},
+		{name: "unknown model", method: http.MethodPost, path: "/v1/chat/completions", body: `{"model":"m","messages":[{"role":"user","content":"hi"}],"stream":true}`, wantStatus: http.StatusNotFound},
 	}
 
 	for _, tc := range tests {

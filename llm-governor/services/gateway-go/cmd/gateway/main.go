@@ -15,6 +15,7 @@ import (
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/routes"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/config"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/execution/engine"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/interfaces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/mock"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/providers/openai"
@@ -53,9 +54,19 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	eng, err := engine.New(engine.Options{
+		Resolver:         reg,
+		RequestTimeout:   cfg.RequestTimeout,
+		MaxInflight:      cfg.MaxInflight,
+		QueueWaitTimeout: cfg.QueueWaitTimeout,
+		Logger:           logger,
+	})
+	if err != nil {
+		return nil, err
+	}
 	return &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg}),
+		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng}),
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,
@@ -64,7 +75,12 @@ func newServer(cfg config.Config, logger *slog.Logger) (*http.Server, error) {
 
 func buildRegistry(cfg config.Config) (*registry.Registry, error) {
 	if len(cfg.Providers) == 0 && len(cfg.ModelMap) == 0 {
-		return nil, nil
+		providers := map[string]interfaces.Provider{"mock": mock.New(mock.Config{Name: "mock"})}
+		models := map[string]string{
+			"mock-gpt-4o":      "mock",
+			"mock-gpt-4o-mini": "mock",
+		}
+		return registry.New(providers, models)
 	}
 	providers := make(map[string]interfaces.Provider, len(cfg.Providers)+1)
 	for name, providerCfg := range cfg.Providers {
