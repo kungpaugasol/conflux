@@ -168,7 +168,7 @@ SEMANTIC_CACHE_CONFIGS = {"C3", "C4", "C5", "C6a", "C6b"}
 PYTHON_STOPPED_CONFIGS = {"C6b"}
 
 PERF_WORKLOAD_KEYS = list(WORKLOADS.keys())
-QUICK_WORKLOAD_KEYS = ["W1", "W2"]
+QUICK_WORKLOAD_KEYS = ["W1"]
 
 QUANTILES = ["p50_ms", "p90_ms", "p99_ms", "p999_ms"]
 
@@ -1962,7 +1962,7 @@ def main():
     if args.workloads:
         workloads = [w.strip() for w in args.workloads.split(",") if w.strip()]
     elif args.mode == "quick":
-        workloads = ["W1", "W2"]
+        workloads = ["W1"]
     else:
         workloads = PERF_WORKLOAD_KEYS
     for c in configs:
@@ -1998,9 +1998,12 @@ def main():
             profile = CONFIG_PROFILES[cfg]
             log(f"=== starting config {cfg} (profile {profile}) ===")
             cmap = start_stack(cfg)
+            cfg_workloads = list(workloads)
+            if args.mode == "quick" and not args.workloads and cfg in ("C0", "C1", "C3") and "W2" not in cfg_workloads:
+                cfg_workloads.append("W2")
             try:
                 seeded_w4 = False
-                for wl_key in workloads:
+                for wl_key in cfg_workloads:
                     if wl_key == "W4" and not seeded_w4:
                         if cfg in ("C3", "C4", "C5", "C6b"):
                             restart_gateway(cfg, cmap)
