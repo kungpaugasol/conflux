@@ -765,7 +765,22 @@ def summarize_cell(cfg: str, wl_key: str, rps: float, runs: list, env: dict) -> 
             [nested_get(r, ("gateway_internal", "ttft_seconds", "quantiles", "p99_ms")) for r in runs]
         ),
     }
-    summary["achieved_rps"] = median_min_max([r["loadgen"].get("achieved_rps") for r in runs])
+    def run_achieved(r):
+        lg = r.get("loadgen") or {}
+        dur = lg.get("duration_seconds") or 0
+        completed = lg.get("completed_requests")
+        if dur and completed is not None:
+            return completed / dur
+        return lg.get("achieved_rps")
+
+    summary["achieved_rps"] = median_min_max([run_achieved(r) for r in runs])
+    summary["completed_per_wall_second"] = median_min_max(
+        [
+            (r.get("loadgen") or {}).get("completed_per_wall_second")
+            or (r.get("loadgen") or {}).get("achieved_rps")
+            for r in runs
+        ]
+    )
     summary["request_error_rate"] = median_min_max([r["loadgen"].get("request_error_rate") for r in runs])
     summary["drop_rate"] = median_min_max([r["loadgen"].get("drop_rate") for r in runs])
     summary["loss_rate"] = median_min_max([r["loadgen"].get("loss_rate") for r in runs])
@@ -773,6 +788,7 @@ def summarize_cell(cfg: str, wl_key: str, rps: float, runs: list, env: dict) -> 
     summary["completed_requests"] = median_min_max([r["loadgen"].get("completed_requests") for r in runs])
     summary["dropped_arrivals"] = median_min_max([r["loadgen"].get("dropped_arrivals") for r in runs])
     summary["queued_arrivals"] = median_min_max([r["loadgen"].get("queued_arrivals") for r in runs])
+    summary["observed_repeat_fraction"] = median_min_max([r["loadgen"].get("observed_repeat_fraction") for r in runs])
     summary["runtime"] = {
         "goroutines": median_min_max([nested_get(r, ("runtime", "goroutines")) for r in runs]),
         "gc_pause_p99_ms": median_min_max([nested_get(r, ("runtime", "gc_pause_p99_ms")) for r in runs]),
@@ -818,7 +834,7 @@ def summarize_cell(cfg: str, wl_key: str, rps: float, runs: list, env: dict) -> 
         reasons_map = nested_get(r, ("gateway_internal", "intelligence_fallbacks_total")) or {}
         count = sum(v for k, v in reasons_map.items() if k != "none")
         fallback_counts.append(count)
-        completed = nested_get(r, "loadgen") or {}
+        completed = r.get("loadgen") or {}
         completed_n = completed.get("completed_requests") or 0
         if completed_n > 0:
             fallback_rates.append(count / completed_n)
@@ -1006,6 +1022,49 @@ def restart_gateway(cfg: str, cmap: dict):
     time.sleep(0.15)
 
 
+def flush_exact_cache(cfg: str):
+    if cfg not in ("C2", "C3", "C4", "C5", "C6a", "C6b"):
+        return
+    p = compose(
+        ["exec", "-T", "redis", "redis-cli", "--scan", "--pattern", "conflux:cache:exact:*"],
+        check=False,
+        timeout=30,
+    )
+    keys = [k.strip() for k in p.stdout.splitlines() if k.strip()]
+    if keys:
+        compose(["exec", "-T", "redis", "redis-cli", "del", *keys], check=False, timeout=30)
+
+
+def wait_semantic_rows(min_rows: int, timeout_s: float = 20.0):
+    deadline = time.time() + timeout_s
+    last = 0
+    while time.time() < deadline:
+        p = compose(
+            [
+                "exec",
+                "-T",
+                "postgres",
+                "psql",
+                "-U",
+                "conflux",
+                "-d",
+                "conflux",
+                "-tAc",
+                "SELECT count(*) FROM semantic_cache_entries",
+            ],
+            check=False,
+            timeout=20,
+        )
+        text = p.stdout.strip()
+        if text.isdigit():
+            last = int(text)
+            if last >= min_rows:
+                log(f"semantic cache seeded rows={last}")
+                return last
+        time.sleep(0.25)
+    raise RuntimeError(f"semantic cache seed timed out: rows={last}, expected>={min_rows}")
+
+
 def seed_w4(loadgen_bin: Path, cfg: str):
     if cfg not in SEMANTIC_CACHE_CONFIGS:
         return
@@ -1032,7 +1091,8 @@ def seed_w4(loadgen_bin: Path, cfg: str):
         "30s",
     ]
     run_cmd(cmd, cwd=ROOT, timeout=180)
-    time.sleep(1.5)
+    wait_semantic_rows(120)
+    flush_exact_cache(cfg)
 
 
 def warm_intelligence():
@@ -1089,6 +1149,7 @@ def run_cell(loadgen_bin: Path, cfg: str, wl_key: str, rps: float, duration: flo
                 tmpdir,
                 f"warm{i}",
             )
+            flush_exact_cache(cfg)
         metrics_before = None
         pprof_before = None
         if cfg != "C0":
@@ -1479,9 +1540,19 @@ def compute_targets(cells: dict, results_dir: Path):
             "Phase 6 SEMANTIC_EMBED_TIMEOUT default 23ms derived from Phase 5 real UDS p99 22.5327ms",
         ),
     }
+    env_commits = sorted(
+        {
+            (cell.get("environment") or {}).get("git_commit", "")
+            for cfg, wl_map in cells.items()
+            for cell_list in wl_map.values()
+            for cell in cell_list
+            if (cell.get("environment") or {}).get("git_commit")
+        }
+    )
     summary = {
         "schema": "phase8-summary-v1",
         "environment": cells["C1"]["W1"][0]["environment"] if cells.get("C1", {}).get("W1") else {},
+        "cell_environment_commits": env_commits,
         "targets": targets,
         "stability": {
             "threshold_cv_percent": 10.0,
@@ -1770,6 +1841,67 @@ def generate_report(cells: dict, summary: dict, results_dir: Path, profiles: dic
     docs_path.write_text("\n".join(lines) + "\n")
 
 
+def regenerate_results(results_dir: Path, args):
+    cells = {}
+    files = sorted(results_dir.glob("C*-*.json"))
+    for path in files:
+        try:
+            data = json.loads(path.read_text())
+        except Exception:  # noqa: BLE001
+            continue
+        if data.get("schema") != "phase8-benchmark-cell-v1":
+            continue
+        cfg = data.get("config")
+        wl = data.get("workload")
+        if cfg not in CONFIG_PROFILES or wl not in WORKLOADS:
+            continue
+        env = data.get("environment") or {}
+        runs = data.get("runs") or []
+        summary = summarize_cell(cfg, wl, data.get("target_rps"), runs, env)
+        refreshed = dict(data)
+        refreshed["summary"] = summary
+        refreshed.setdefault("config_env_preset", CONFIG_ENV_PRESETS.get(cfg, {}))
+        cells.setdefault(cfg, {}).setdefault(wl, []).append(refreshed)
+    if not cells:
+        raise RuntimeError(f"no cell JSON found in {results_dir}")
+    for cfg in list(cells.keys()):
+        for wl in list(cells[cfg].keys()):
+            cells[cfg][wl].sort(key=lambda c: c["target_rps"])
+            min_p50 = None
+            first_knee = None
+            for cell in cells[cfg][wl]:
+                p50 = cell["summary"]["latency_ms"]["p50_ms"]["median"]
+                if p50 is not None:
+                    min_p50 = p50 if min_p50 is None else min(min_p50, p50)
+                sat = saturation_state(cell["summary"], cell["target_rps"], min_p50)
+                if sat and first_knee is None:
+                    first_knee = cell["target_rps"]
+                cell["saturation"] = {
+                    "saturated": sat,
+                    "knee_rps": cell["target_rps"] if cell["target_rps"] == first_knee else None,
+                    "criterion": "drop_rate>0 or loss_rate>1% or error_rate>0.5% or intelligence_fallback_rate>5% or achieved<90% target or p99>max(5*min_p50,50ms)",
+                }
+    for cfg in CONFIG_PROFILES:
+        if cfg in cells:
+            apply_overheads(cells, cfg)
+    profiles = {}
+    pdir = results_dir / "pprof"
+    if pdir.exists():
+        for pfile in sorted(pdir.glob("*-profile.json")):
+            try:
+                meta = json.loads(pfile.read_text())
+                if meta.get("config"):
+                    profiles[meta["config"]] = meta
+            except Exception:  # noqa: BLE001
+                pass
+    summary = compute_targets(cells, results_dir)
+    write_cells(cells, results_dir)
+    (results_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    if not args.no_report:
+        generate_report(cells, summary, results_dir, profiles, args)
+    log(f"regenerated results from {results_dir}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["perf", "quick"], default="perf")
@@ -1785,7 +1917,15 @@ def main():
     ap.add_argument("--rebuild-images", action="store_true")
     ap.add_argument("--skip-profile", action="store_true")
     ap.add_argument("--no-report", action="store_true")
+    ap.add_argument("--regenerate-from", default=None, help="recompute summaries and report from existing cell JSON files")
     args = ap.parse_args()
+
+    if args.regenerate_from:
+        regen_dir = Path(args.regenerate_from)
+        if not regen_dir.is_absolute():
+            regen_dir = ROOT / regen_dir
+        regenerate_results(regen_dir, args)
+        return
 
     date = args.date or dt.date.today().isoformat()
     results_dir = Path(args.results_dir) if args.results_dir else ROOT / "benchmarks" / "results" / f"{date}-{args.mode}"

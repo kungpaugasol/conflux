@@ -275,8 +275,14 @@ func main() {
 	measure.mu.Lock()
 	diff := finished.Sub(started).Seconds()
 	achieved := 0.0
-	if diff > 0 {
+	wallThroughput := 0.0
+	if cfg.duration > 0 {
+		achieved = float64(measure.completed) / cfg.duration.Seconds()
+	} else if diff > 0 {
 		achieved = float64(measure.completed) / diff
+	}
+	if diff > 0 {
+		wallThroughput = float64(measure.completed) / diff
 	}
 	startedCount := measure.started
 	failed := measure.failed
@@ -309,6 +315,7 @@ func main() {
 	out["model_counts"] = copyIntMap(measure.models)
 	out["observed_repeat_fraction"] = round(repeatFrac, 4)
 	out["achieved_rps"] = round(achieved, 3)
+	out["completed_per_wall_second"] = round(wallThroughput, 3)
 	out["request_error_rate"] = round(reqErrRate, 6)
 	out["drop_rate"] = round(dropRate, 6)
 	out["loss_rate"] = round(lossRate, 6)
