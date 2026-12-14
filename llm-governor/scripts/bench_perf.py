@@ -1035,42 +1035,43 @@ def flush_exact_cache(cfg: str):
         compose(["exec", "-T", "redis", "redis-cli", "del", *keys], check=False, timeout=30)
 
 
+def semantic_row_count() -> int:
+    p = compose(
+        [
+            "exec",
+            "-T",
+            "postgres",
+            "psql",
+            "-U",
+            "conflux",
+            "-d",
+            "conflux",
+            "-tAc",
+            "SELECT count(*) FROM semantic_cache_entries",
+        ],
+        check=False,
+        timeout=20,
+    )
+    text = p.stdout.strip()
+    return int(text) if text.isdigit() else 0
+
+
 def wait_semantic_rows(min_rows: int, timeout_s: float = 20.0):
     deadline = time.time() + timeout_s
     last = 0
     while time.time() < deadline:
-        p = compose(
-            [
-                "exec",
-                "-T",
-                "postgres",
-                "psql",
-                "-U",
-                "conflux",
-                "-d",
-                "conflux",
-                "-tAc",
-                "SELECT count(*) FROM semantic_cache_entries",
-            ],
-            check=False,
-            timeout=20,
-        )
-        text = p.stdout.strip()
-        if text.isdigit():
-            last = int(text)
-            if last >= min_rows:
-                log(f"semantic cache seeded rows={last}")
-                return last
+        last = semantic_row_count()
+        if last >= min_rows:
+            log(f"semantic cache seeded rows={last}")
+            return last
         time.sleep(0.25)
     raise RuntimeError(f"semantic cache seed timed out: rows={last}, expected>={min_rows}")
 
 
 def seed_w4(loadgen_bin: Path, cfg: str):
-    if cfg not in SEMANTIC_CACHE_CONFIGS:
+    if cfg not in ("C3", "C4", "C5"):
         return
-    if cfg in PYTHON_STOPPED_CONFIGS:
-        log(f"{cfg}: skipping W4 base seed because Python is stopped")
-        return
+    before_rows = semantic_row_count()
     url = GATEWAY_URL + "/v1/chat/completions"
     cmd = [
         "taskset",
@@ -1091,7 +1092,7 @@ def seed_w4(loadgen_bin: Path, cfg: str):
         "30s",
     ]
     run_cmd(cmd, cwd=ROOT, timeout=180)
-    wait_semantic_rows(120)
+    wait_semantic_rows(before_rows + 120)
     flush_exact_cache(cfg)
 
 
