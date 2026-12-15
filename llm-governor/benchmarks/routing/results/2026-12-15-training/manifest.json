@@ -1,0 +1,38 @@
+{
+  "checker_labeled_rows": 915,
+  "dataset_sha256": "f17470d62de345a9c633fafefacbebc234dfa3995aa608179190ff791c041be9",
+  "environment": {
+    "commit_hash": "ecc48bb94fb747a2d5f4ac4a7dec468ab414ea65",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/home/kungpaugasol/Projects/conflux/llm-governor/services/intelligence-python/.venv/bin/python3",
+    "python_version": "3.11.11",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "feature_schema_version": 1,
+  "note": "routing_training_view-shaped snapshot exported from committed Session B raw results; features use the pinned typed feature extractor v1 only.",
+  "output": "benchmarks/routing/results/2026-12-15-training/routing_training_view.jsonl",
+  "output_sha256": "3086d874183b3291b0416cff66003b5bc9aa8eae4437b55fdbe25508ecf7e754",
+  "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1",
+  "result_kind": "routing_training_view_export",
+  "rows": 1005,
+  "source_commit": "ecc48bb94fb747a2d5f4ac4a7dec468ab414ea65",
+  "source_files": {
+    "benchmarks/config/quality-models.json": "04f8ee3aecf02844cbdaf4d68035487fb232bfa56c5914eea8c98ad69ff066ec",
+    "benchmarks/config/quality-pricing.json": "ee3a4059ce8a2cf315264c698265eb5a93dd569cb81b521f2ae8982a14bfb42f",
+    "benchmarks/results/2026-12-15-quality/quality_labels.jsonl": "218ac198d1d67ea60c3ee1b696ef9a4f33583116ec9d8c9b49b6d97307c4411d",
+    "benchmarks/routing/testdata/quality_tasks.jsonl": "f17470d62de345a9c633fafefacbebc234dfa3995aa608179190ff791c041be9"
+  }
+}

@@ -1,0 +1,3347 @@
+{
+  "artifact_path": "services/intelligence-python/routing/models/artifacts/ml-router-v1.json",
+  "artifact_training_data_sha256": "8083dac4cbaf3757e4a9bcf939be664d59ece442bc144f2952fc927d5a94c17c",
+  "calibration": {
+    "acceptable": false,
+    "criterion": 0.1,
+    "ece_by_role": {
+      "large": 0.236091,
+      "medium": 0.15222,
+      "small": 0.097796
+    },
+    "max_ece": 0.236091,
+    "note": "calibration fitted on validation split; ECE measured on the same validation split is optimistic",
+    "reliability_curves_source": "benchmarks/routing/results/2026-12-15-training/training_report.json"
+  },
+  "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+  "cost_synthetic": true,
+  "decision": "not_promoted",
+  "environment": {
+    "commit_hash": "ecc48bb94fb747a2d5f4ac4a7dec468ab414ea65",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/home/kungpaugasol/Projects/conflux/llm-governor/services/intelligence-python/.venv/bin/python3",
+    "python_version": "3.11.11",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "feature_schema_version": 1,
+  "limitations": [
+    "single machine",
+    "offline replay over authored checker tasks, not live traffic",
+    "local models with synthetic tier-proportional prices",
+    "ML strategy latency is derived from per-role Session B latency, not a live ML RTT"
+  ],
+  "model_version": "ml-router-v1",
+  "oracle": {
+    "accuracy": {
+      "high": 0.816055,
+      "low": 0.609527,
+      "rate": 0.724638,
+      "successes": 50,
+      "trials": 69
+    },
+    "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+    "cost_synthetic": true,
+    "definition": "per task, cheapest model whose checker score is 1; unsolved tasks have no correct model",
+    "per_task": [
+      {
+        "correct": 1,
+        "cost_micros": 20,
+        "role": "medium",
+        "task_id": "t1-004"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 22,
+        "role": "medium",
+        "task_id": "t1-009"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 21,
+        "role": "medium",
+        "task_id": "t1-013"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t1-017"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "medium",
+        "task_id": "t1-024"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 24,
+        "role": "medium",
+        "task_id": "t1-027"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 24,
+        "role": "medium",
+        "task_id": "t1-030"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "medium",
+        "task_id": "t1-033"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "medium",
+        "task_id": "t1-034"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "medium",
+        "task_id": "t1-038"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "medium",
+        "task_id": "t1-040"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 27,
+        "role": "large",
+        "task_id": "t1-042"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t1-043"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 21,
+        "role": "medium",
+        "task_id": "t1-049"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t1-050"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 22,
+        "role": "medium",
+        "task_id": "t1-056"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t1-060"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t1-061"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t1-066"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t1-070"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-002"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-006"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-007"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-008"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-010"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-013"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-016"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-018"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 28,
+        "role": "medium",
+        "task_id": "t2-026"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 30,
+        "role": "medium",
+        "task_id": "t2-036"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-041"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-044"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t2-050"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 26,
+        "role": "medium",
+        "task_id": "t2-065"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 26,
+        "role": "medium",
+        "task_id": "t2-068"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 26,
+        "role": "medium",
+        "task_id": "t2-072"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 26,
+        "role": "medium",
+        "task_id": "t2-078"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 55,
+        "role": "medium",
+        "task_id": "t3-005"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 56,
+        "role": "medium",
+        "task_id": "t3-008"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 56,
+        "role": "medium",
+        "task_id": "t3-012"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 56,
+        "role": "medium",
+        "task_id": "t3-013"
+      },
+      {
+        "correct": 0,
+        "cost_micros": null,
+        "role": null,
+        "task_id": "t3-017"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 57,
+        "role": "medium",
+        "task_id": "t3-019"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 57,
+        "role": "medium",
+        "task_id": "t3-020"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 48,
+        "role": "medium",
+        "task_id": "t3-026"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 47,
+        "role": "medium",
+        "task_id": "t3-031"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 48,
+        "role": "medium",
+        "task_id": "t3-032"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 47,
+        "role": "medium",
+        "task_id": "t3-034"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 48,
+        "role": "medium",
+        "task_id": "t3-039"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 48,
+        "role": "medium",
+        "task_id": "t3-048"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 48,
+        "role": "medium",
+        "task_id": "t3-052"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 48,
+        "role": "medium",
+        "task_id": "t3-055"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 59,
+        "role": "medium",
+        "task_id": "t3-066"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 115,
+        "role": "large",
+        "task_id": "t3-067"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 59,
+        "role": "medium",
+        "task_id": "t3-069"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 60,
+        "role": "medium",
+        "task_id": "t3-080"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "small",
+        "task_id": "t4-004"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "small",
+        "task_id": "t4-006"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "small",
+        "task_id": "t4-009"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 17,
+        "role": "small",
+        "task_id": "t4-012"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 23,
+        "role": "small",
+        "task_id": "t4-014"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 26,
+        "role": "small",
+        "task_id": "t4-031"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 37,
+        "role": "small",
+        "task_id": "t4-033"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 39,
+        "role": "small",
+        "task_id": "t4-034"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 28,
+        "role": "small",
+        "task_id": "t4-044"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 25,
+        "role": "small",
+        "task_id": "t4-049"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 33,
+        "role": "small",
+        "task_id": "t4-054"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 27,
+        "role": "small",
+        "task_id": "t4-060"
+      },
+      {
+        "correct": 1,
+        "cost_micros": 30,
+        "role": "small",
+        "task_id": "t4-065"
+      }
+    ],
+    "role_counts": {
+      "large": 2,
+      "medium": 35,
+      "small": 13
+    },
+    "solved": 50,
+    "strategy": "oracle",
+    "synthetic_cost_micros": 1824,
+    "synthetic_cost_per_solved_task_micros": 36.48,
+    "tasks": 69
+  },
+  "paired_comparison": {
+    "accuracy_difference": {
+      "ci95_high": 0.0,
+      "ci95_low": 0.0,
+      "definition": "ml-calibrated minus baseline per-task correctness",
+      "non_inferiority_pass": true,
+      "observed_mean": 0.0,
+      "test": "95% paired-bootstrap CI lower bound > predeclared margin"
+    },
+    "baseline_strategy": "always-medium",
+    "cost_difference_micro_usd": {
+      "ci95_high": 0.0,
+      "ci95_low": 0.0,
+      "ci_excludes_zero": false,
+      "cost_reduction_significant": false,
+      "definition": "ml-calibrated minus baseline per-task cost; negative favors ML",
+      "observed_mean": 0.0,
+      "observed_total": 0.0
+    },
+    "mcnemar": {
+      "discordant_pairs": 0,
+      "exact_two_sided_p_value": 1.0,
+      "method": "exact binomial test on discordant pairs",
+      "ml_correct_baseline_wrong": 0,
+      "ml_wrong_baseline_correct": 0
+    },
+    "method": "paired task-level bootstrap over replay tasks",
+    "predeclared_non_inferiority_margin_accuracy_delta": -0.02,
+    "resamples": 10000,
+    "seed": 20261215,
+    "tasks": 69
+  },
+  "predeclared_settings": {
+    "best_deterministic_baseline_rule": "highest validation accuracy, tie lowest validation cost",
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20261215,
+    "calibration_ece_criterion": 0.1,
+    "non_inferiority_margin_accuracy_delta": -0.02
+  },
+  "promotion_conditions": {
+    "calibration_acceptable": false,
+    "cost_reduction_ci_excludes_zero": false,
+    "non_inferiority_pass": true
+  },
+  "result_kind": "offline_router_replay_evaluation",
+  "selected_tau": 0.53,
+  "strategies": {
+    "always-large": {
+      "accuracy": {
+        "high": 0.607947,
+        "low": 0.378324,
+        "rate": 0.492754,
+        "successes": 34,
+        "trials": 69
+      },
+      "correct": 34,
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency": {
+        "method": "open-loop constant-arrival-rate at 4 rps, HDR base-2, warmup discarded, 5 runs",
+        "p50_ms_max": 1844.736,
+        "p50_ms_median": 316.288,
+        "p50_ms_min": 311.936,
+        "p99_ms_max": 4388.864,
+        "p99_ms_median": 1153.536,
+        "p99_ms_min": 1042.688,
+        "source": "benchmarks/results/2026-12-15-quality/baselines.json",
+        "unstable": true
+      },
+      "pareto": {
+        "dominated_by": [
+          "always-medium",
+          "cheapest-eligible",
+          "ml-calibrated"
+        ],
+        "oracle_dominates": true,
+        "pareto_frontier_among_strategies": false
+      },
+      "per_task": [
+        {
+          "correct": 0,
+          "cost_micros": 38,
+          "role": "large",
+          "task_id": "t1-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "large",
+          "task_id": "t1-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "large",
+          "task_id": "t1-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 28,
+          "role": "large",
+          "task_id": "t1-017"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "large",
+          "task_id": "t1-024"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 35,
+          "role": "large",
+          "task_id": "t1-027"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 35,
+          "role": "large",
+          "task_id": "t1-030"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "large",
+          "task_id": "t1-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "large",
+          "task_id": "t1-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "large",
+          "task_id": "t1-038"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "large",
+          "task_id": "t1-040"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 27,
+          "role": "large",
+          "task_id": "t1-042"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 30,
+          "role": "large",
+          "task_id": "t1-043"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 30,
+          "role": "large",
+          "task_id": "t1-049"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 26,
+          "role": "large",
+          "task_id": "t1-050"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "large",
+          "task_id": "t1-056"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 38,
+          "role": "large",
+          "task_id": "t1-060"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 93,
+          "role": "large",
+          "task_id": "t1-061"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 93,
+          "role": "large",
+          "task_id": "t1-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 93,
+          "role": "large",
+          "task_id": "t1-070"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 52,
+          "role": "large",
+          "task_id": "t2-002"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 52,
+          "role": "large",
+          "task_id": "t2-006"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 48,
+          "role": "large",
+          "task_id": "t2-007"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 52,
+          "role": "large",
+          "task_id": "t2-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 52,
+          "role": "large",
+          "task_id": "t2-010"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 52,
+          "role": "large",
+          "task_id": "t2-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 52,
+          "role": "large",
+          "task_id": "t2-016"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 52,
+          "role": "large",
+          "task_id": "t2-018"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 41,
+          "role": "large",
+          "task_id": "t2-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 44,
+          "role": "large",
+          "task_id": "t2-036"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 77,
+          "role": "large",
+          "task_id": "t2-041"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 77,
+          "role": "large",
+          "task_id": "t2-044"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 57,
+          "role": "large",
+          "task_id": "t2-050"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 98,
+          "role": "large",
+          "task_id": "t2-065"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 99,
+          "role": "large",
+          "task_id": "t2-068"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 98,
+          "role": "large",
+          "task_id": "t2-072"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 99,
+          "role": "large",
+          "task_id": "t2-078"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 293,
+          "role": "large",
+          "task_id": "t3-005"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 293,
+          "role": "large",
+          "task_id": "t3-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 293,
+          "role": "large",
+          "task_id": "t3-012"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 293,
+          "role": "large",
+          "task_id": "t3-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 293,
+          "role": "large",
+          "task_id": "t3-017"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 293,
+          "role": "large",
+          "task_id": "t3-019"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 269,
+          "role": "large",
+          "task_id": "t3-020"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 111,
+          "role": "large",
+          "task_id": "t3-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 104,
+          "role": "large",
+          "task_id": "t3-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 111,
+          "role": "large",
+          "task_id": "t3-032"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 104,
+          "role": "large",
+          "task_id": "t3-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 111,
+          "role": "large",
+          "task_id": "t3-039"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 292,
+          "role": "large",
+          "task_id": "t3-048"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 292,
+          "role": "large",
+          "task_id": "t3-052"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 292,
+          "role": "large",
+          "task_id": "t3-055"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 115,
+          "role": "large",
+          "task_id": "t3-066"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 115,
+          "role": "large",
+          "task_id": "t3-067"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 115,
+          "role": "large",
+          "task_id": "t3-069"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 113,
+          "role": "large",
+          "task_id": "t3-080"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-006"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 64,
+          "role": "large",
+          "task_id": "t4-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 64,
+          "role": "large",
+          "task_id": "t4-014"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 79,
+          "role": "large",
+          "task_id": "t4-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 85,
+          "role": "large",
+          "task_id": "t4-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 85,
+          "role": "large",
+          "task_id": "t4-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 96,
+          "role": "large",
+          "task_id": "t4-044"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 69,
+          "role": "large",
+          "task_id": "t4-049"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 95,
+          "role": "large",
+          "task_id": "t4-054"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 80,
+          "role": "large",
+          "task_id": "t4-060"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 89,
+          "role": "large",
+          "task_id": "t4-065"
+        }
+      ],
+      "role_counts": {
+        "large": 69,
+        "medium": 0,
+        "small": 0
+      },
+      "strategy": "always-large",
+      "synthetic_cost_micros": 6817,
+      "synthetic_cost_per_task_micros": 98.797,
+      "tasks": 69
+    },
+    "always-medium": {
+      "accuracy": {
+        "high": 0.791504,
+        "low": 0.579164,
+        "rate": 0.695652,
+        "successes": 48,
+        "trials": 69
+      },
+      "correct": 48,
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency": {
+        "method": "open-loop constant-arrival-rate at 4 rps, HDR base-2, warmup discarded, 5 runs",
+        "p50_ms_max": 4614.144,
+        "p50_ms_median": 230.976,
+        "p50_ms_min": 226.752,
+        "p99_ms_max": 9072.64,
+        "p99_ms_median": 829.184,
+        "p99_ms_min": 686.336,
+        "source": "benchmarks/results/2026-12-15-quality/baselines.json",
+        "unstable": true
+      },
+      "pareto": {
+        "dominated_by": [],
+        "oracle_dominates": true,
+        "pareto_frontier_among_strategies": true
+      },
+      "per_task": [
+        {
+          "correct": 1,
+          "cost_micros": 20,
+          "role": "medium",
+          "task_id": "t1-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 22,
+          "role": "medium",
+          "task_id": "t1-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 21,
+          "role": "medium",
+          "task_id": "t1-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-017"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-024"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 24,
+          "role": "medium",
+          "task_id": "t1-027"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 24,
+          "role": "medium",
+          "task_id": "t1-030"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-038"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-040"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 19,
+          "role": "medium",
+          "task_id": "t1-042"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 20,
+          "role": "medium",
+          "task_id": "t1-043"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 21,
+          "role": "medium",
+          "task_id": "t1-049"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 19,
+          "role": "medium",
+          "task_id": "t1-050"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 22,
+          "role": "medium",
+          "task_id": "t1-056"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-060"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 31,
+          "role": "medium",
+          "task_id": "t1-061"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 32,
+          "role": "medium",
+          "task_id": "t1-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 32,
+          "role": "medium",
+          "task_id": "t1-070"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-002"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-006"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-007"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-010"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-016"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-018"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 28,
+          "role": "medium",
+          "task_id": "t2-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 30,
+          "role": "medium",
+          "task_id": "t2-036"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-041"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-044"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-050"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-065"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-068"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-072"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-078"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 55,
+          "role": "medium",
+          "task_id": "t3-005"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-008"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-017"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-019"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-020"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-032"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-039"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-048"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-052"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-055"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-067"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-069"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-080"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 33,
+          "role": "medium",
+          "task_id": "t4-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 33,
+          "role": "medium",
+          "task_id": "t4-006"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 33,
+          "role": "medium",
+          "task_id": "t4-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "medium",
+          "task_id": "t4-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "medium",
+          "task_id": "t4-014"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 40,
+          "role": "medium",
+          "task_id": "t4-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 43,
+          "role": "medium",
+          "task_id": "t4-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 43,
+          "role": "medium",
+          "task_id": "t4-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t4-044"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 36,
+          "role": "medium",
+          "task_id": "t4-049"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 46,
+          "role": "medium",
+          "task_id": "t4-054"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 40,
+          "role": "medium",
+          "task_id": "t4-060"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 44,
+          "role": "medium",
+          "task_id": "t4-065"
+        }
+      ],
+      "role_counts": {
+        "large": 0,
+        "medium": 69,
+        "small": 0
+      },
+      "strategy": "always-medium",
+      "synthetic_cost_micros": 2437,
+      "synthetic_cost_per_task_micros": 35.319,
+      "tasks": 69
+    },
+    "always-small": {
+      "accuracy": {
+        "high": 0.296129,
+        "low": 0.113547,
+        "rate": 0.188406,
+        "successes": 13,
+        "trials": 69
+      },
+      "correct": 13,
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency": {
+        "method": "open-loop constant-arrival-rate at 4 rps, HDR base-2, warmup discarded, 5 runs",
+        "p50_ms_max": 94.944,
+        "p50_ms_median": 93.344,
+        "p50_ms_min": 92.128,
+        "p99_ms_max": 3615.744,
+        "p99_ms_median": 99.68,
+        "p99_ms_min": 98.656,
+        "source": "benchmarks/results/2026-12-15-quality/baselines.json",
+        "unstable": false
+      },
+      "pareto": {
+        "dominated_by": [],
+        "oracle_dominates": false,
+        "pareto_frontier_among_strategies": true
+      },
+      "per_task": [
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-004"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-009"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-017"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-024"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-027"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-030"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-033"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-034"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-038"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-040"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 12,
+          "role": "small",
+          "task_id": "t1-042"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-043"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-049"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 12,
+          "role": "small",
+          "task_id": "t1-050"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-056"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-060"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-061"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-070"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-002"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-006"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-007"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-010"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-016"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-018"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-026"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-036"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-041"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-044"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-050"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-065"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-068"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-072"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-078"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-005"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-012"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-017"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-019"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-020"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 37,
+          "role": "small",
+          "task_id": "t3-026"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 37,
+          "role": "small",
+          "task_id": "t3-031"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 37,
+          "role": "small",
+          "task_id": "t3-032"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 37,
+          "role": "small",
+          "task_id": "t3-034"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 37,
+          "role": "small",
+          "task_id": "t3-039"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-048"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-052"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-055"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-067"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 36,
+          "role": "small",
+          "task_id": "t3-069"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 37,
+          "role": "small",
+          "task_id": "t3-080"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "small",
+          "task_id": "t4-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "small",
+          "task_id": "t4-006"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "small",
+          "task_id": "t4-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t4-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "small",
+          "task_id": "t4-014"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "small",
+          "task_id": "t4-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 37,
+          "role": "small",
+          "task_id": "t4-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 39,
+          "role": "small",
+          "task_id": "t4-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 28,
+          "role": "small",
+          "task_id": "t4-044"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 25,
+          "role": "small",
+          "task_id": "t4-049"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 33,
+          "role": "small",
+          "task_id": "t4-054"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 27,
+          "role": "small",
+          "task_id": "t4-060"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 30,
+          "role": "small",
+          "task_id": "t4-065"
+        }
+      ],
+      "role_counts": {
+        "large": 0,
+        "medium": 0,
+        "small": 69
+      },
+      "strategy": "always-small",
+      "synthetic_cost_micros": 1623,
+      "synthetic_cost_per_task_micros": 23.522,
+      "tasks": 69
+    },
+    "cheapest-eligible": {
+      "accuracy": {
+        "high": 0.635313,
+        "low": 0.405873,
+        "rate": 0.521739,
+        "successes": 36,
+        "trials": 69
+      },
+      "correct": 36,
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency": {
+        "method": "open-loop constant-arrival-rate at 4 rps, HDR base-2, warmup discarded, 5 runs",
+        "p50_ms_max": 2044.416,
+        "p50_ms_median": 1884.672,
+        "p50_ms_min": 1858.048,
+        "p99_ms_max": 6895.616,
+        "p99_ms_median": 6518.784,
+        "p99_ms_min": 6338.56,
+        "source": "benchmarks/results/2026-12-15-quality/baselines.json",
+        "unstable": false
+      },
+      "pareto": {
+        "dominated_by": [
+          "always-medium",
+          "ml-calibrated"
+        ],
+        "oracle_dominates": true,
+        "pareto_frontier_among_strategies": false
+      },
+      "per_task": [
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-004"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-009"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-017"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-024"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-027"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-030"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-033"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-034"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-038"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-040"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 12,
+          "role": "small",
+          "task_id": "t1-042"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-043"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-049"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 12,
+          "role": "small",
+          "task_id": "t1-050"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-056"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-060"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-061"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-070"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-002"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-006"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-007"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-010"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-016"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-018"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 28,
+          "role": "medium",
+          "task_id": "t2-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 30,
+          "role": "medium",
+          "task_id": "t2-036"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-041"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-044"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-050"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-065"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-068"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-072"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-078"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 55,
+          "role": "medium",
+          "task_id": "t3-005"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-008"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-017"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-019"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-020"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-032"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-039"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-048"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-052"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-055"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-067"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-069"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-080"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-006"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 64,
+          "role": "large",
+          "task_id": "t4-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 64,
+          "role": "large",
+          "task_id": "t4-014"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 79,
+          "role": "large",
+          "task_id": "t4-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 85,
+          "role": "large",
+          "task_id": "t4-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 85,
+          "role": "large",
+          "task_id": "t4-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 96,
+          "role": "large",
+          "task_id": "t4-044"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 69,
+          "role": "large",
+          "task_id": "t4-049"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 95,
+          "role": "large",
+          "task_id": "t4-054"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 80,
+          "role": "large",
+          "task_id": "t4-060"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 89,
+          "role": "large",
+          "task_id": "t4-065"
+        }
+      ],
+      "role_counts": {
+        "large": 13,
+        "medium": 36,
+        "small": 20
+      },
+      "strategy": "cheapest-eligible",
+      "synthetic_cost_micros": 2738,
+      "synthetic_cost_per_task_micros": 39.681,
+      "tasks": 69
+    },
+    "ml-calibrated": {
+      "accuracy": {
+        "high": 0.791504,
+        "low": 0.579164,
+        "rate": 0.695652,
+        "successes": 48,
+        "trials": 69
+      },
+      "correct": 48,
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency": {
+        "advisor_decision_latency": {
+          "max_ms": 2.485,
+          "method": "in-process Predictor.recommend wall clock, repeated over replay tasks",
+          "p50_ms": 1.3026,
+          "p90_ms": 1.9085,
+          "p99_ms": 2.2328,
+          "samples": 2000,
+          "warmup_note": "in-process arm supports deterministic artifact loading; no network RPC"
+        },
+        "method": "weighted composition of per-role open-loop latency; not a live ML-strategy RTT",
+        "p50_ms_median": 230.976,
+        "p99_ms_median": 829.184,
+        "source": "derived from Session B always-role latency weighted by test role counts",
+        "unstable": false
+      },
+      "pareto": {
+        "dominated_by": [],
+        "oracle_dominates": true,
+        "pareto_frontier_among_strategies": true
+      },
+      "per_task": [
+        {
+          "correct": 1,
+          "cost_micros": 20,
+          "role": "medium",
+          "task_id": "t1-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 22,
+          "role": "medium",
+          "task_id": "t1-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 21,
+          "role": "medium",
+          "task_id": "t1-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-017"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-024"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 24,
+          "role": "medium",
+          "task_id": "t1-027"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 24,
+          "role": "medium",
+          "task_id": "t1-030"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-038"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-040"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 19,
+          "role": "medium",
+          "task_id": "t1-042"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 20,
+          "role": "medium",
+          "task_id": "t1-043"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 21,
+          "role": "medium",
+          "task_id": "t1-049"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 19,
+          "role": "medium",
+          "task_id": "t1-050"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 22,
+          "role": "medium",
+          "task_id": "t1-056"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 23,
+          "role": "medium",
+          "task_id": "t1-060"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 31,
+          "role": "medium",
+          "task_id": "t1-061"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 32,
+          "role": "medium",
+          "task_id": "t1-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 32,
+          "role": "medium",
+          "task_id": "t1-070"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-002"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-006"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-007"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-010"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-016"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 25,
+          "role": "medium",
+          "task_id": "t2-018"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 28,
+          "role": "medium",
+          "task_id": "t2-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 30,
+          "role": "medium",
+          "task_id": "t2-036"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-041"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-044"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 29,
+          "role": "medium",
+          "task_id": "t2-050"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-065"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-068"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-072"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 26,
+          "role": "medium",
+          "task_id": "t2-078"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 55,
+          "role": "medium",
+          "task_id": "t3-005"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-008"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-017"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-019"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-020"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-032"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-039"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-048"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-052"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-055"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-067"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-069"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-080"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 33,
+          "role": "medium",
+          "task_id": "t4-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 33,
+          "role": "medium",
+          "task_id": "t4-006"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 33,
+          "role": "medium",
+          "task_id": "t4-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "medium",
+          "task_id": "t4-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 34,
+          "role": "medium",
+          "task_id": "t4-014"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 40,
+          "role": "medium",
+          "task_id": "t4-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 43,
+          "role": "medium",
+          "task_id": "t4-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 43,
+          "role": "medium",
+          "task_id": "t4-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t4-044"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 36,
+          "role": "medium",
+          "task_id": "t4-049"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 46,
+          "role": "medium",
+          "task_id": "t4-054"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 40,
+          "role": "medium",
+          "task_id": "t4-060"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 44,
+          "role": "medium",
+          "task_id": "t4-065"
+        }
+      ],
+      "role_counts": {
+        "large": 0,
+        "medium": 69,
+        "small": 0
+      },
+      "strategy": "ml-calibrated",
+      "synthetic_cost_micros": 2437,
+      "synthetic_cost_per_task_micros": 35.319,
+      "tasks": 69
+    },
+    "tier-rule": {
+      "accuracy": {
+        "high": 0.552116,
+        "low": 0.324328,
+        "rate": 0.434783,
+        "successes": 30,
+        "trials": 69
+      },
+      "correct": 30,
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency": {
+        "method": "open-loop constant-arrival-rate at 4 rps, HDR base-2, warmup discarded, 5 runs",
+        "p50_ms_max": 2520.064,
+        "p50_ms_median": 2509.824,
+        "p50_ms_min": 2397.184,
+        "p99_ms_max": 9465.856,
+        "p99_ms_median": 9261.056,
+        "p99_ms_min": 8974.336,
+        "source": "benchmarks/results/2026-12-15-quality/baselines.json",
+        "unstable": false
+      },
+      "pareto": {
+        "dominated_by": [
+          "always-medium",
+          "ml-calibrated"
+        ],
+        "oracle_dominates": true,
+        "pareto_frontier_among_strategies": false
+      },
+      "per_task": [
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-004"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-009"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-017"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-024"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-027"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-030"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-033"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-034"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-038"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-040"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 12,
+          "role": "small",
+          "task_id": "t1-042"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-043"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 13,
+          "role": "small",
+          "task_id": "t1-049"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 12,
+          "role": "small",
+          "task_id": "t1-050"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-056"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 16,
+          "role": "small",
+          "task_id": "t1-060"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-061"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t1-070"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-002"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-006"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-007"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-008"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-010"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-016"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-018"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-026"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-036"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-041"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-044"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-050"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-065"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 18,
+          "role": "small",
+          "task_id": "t2-068"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-072"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 17,
+          "role": "small",
+          "task_id": "t2-078"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 55,
+          "role": "medium",
+          "task_id": "t3-005"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-008"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 56,
+          "role": "medium",
+          "task_id": "t3-013"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-017"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-019"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 57,
+          "role": "medium",
+          "task_id": "t3-020"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-026"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-032"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 47,
+          "role": "medium",
+          "task_id": "t3-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-039"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-048"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-052"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 48,
+          "role": "medium",
+          "task_id": "t3-055"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-066"
+        },
+        {
+          "correct": 0,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-067"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 59,
+          "role": "medium",
+          "task_id": "t3-069"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 60,
+          "role": "medium",
+          "task_id": "t3-080"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-004"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-006"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 61,
+          "role": "large",
+          "task_id": "t4-009"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 64,
+          "role": "large",
+          "task_id": "t4-012"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 64,
+          "role": "large",
+          "task_id": "t4-014"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 79,
+          "role": "large",
+          "task_id": "t4-031"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 85,
+          "role": "large",
+          "task_id": "t4-033"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 85,
+          "role": "large",
+          "task_id": "t4-034"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 96,
+          "role": "large",
+          "task_id": "t4-044"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 69,
+          "role": "large",
+          "task_id": "t4-049"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 95,
+          "role": "large",
+          "task_id": "t4-054"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 80,
+          "role": "large",
+          "task_id": "t4-060"
+        },
+        {
+          "correct": 1,
+          "cost_micros": 89,
+          "role": "large",
+          "task_id": "t4-065"
+        }
+      ],
+      "role_counts": {
+        "large": 13,
+        "medium": 19,
+        "small": 37
+      },
+      "strategy": "tier-rule",
+      "synthetic_cost_micros": 2582,
+      "synthetic_cost_per_task_micros": 37.42,
+      "tasks": 69
+    }
+  },
+  "tau_selected_on": "val",
+  "test_split_usage": {
+    "access_count": 1,
+    "access_log": "benchmarks/routing/results/2026-12-15-router/test_split_access.log",
+    "access_log_jsonl": "benchmarks/routing/results/2026-12-15-router/test_split_access.jsonl",
+    "events": [
+      {
+        "data_sha256": "3086d874183b3291b0416cff66003b5bc9aa8eae4437b55fdbe25508ecf7e754",
+        "path": "/home/kungpaugasol/Projects/conflux/llm-governor/benchmarks/routing/results/2026-12-15-training/routing_training_view.jsonl",
+        "purpose": "validation_best_baseline_selection",
+        "rows": 195,
+        "split": "val",
+        "timestamp": "2026-12-15T18:42:47.988382+00:00"
+      },
+      {
+        "data_sha256": "3086d874183b3291b0416cff66003b5bc9aa8eae4437b55fdbe25508ecf7e754",
+        "path": "/home/kungpaugasol/Projects/conflux/llm-governor/benchmarks/routing/results/2026-12-15-training/routing_training_view.jsonl",
+        "purpose": "final_evaluation",
+        "rows": 207,
+        "split": "test",
+        "timestamp": "2026-12-15T18:42:48.011980+00:00"
+      }
+    ]
+  },
+  "test_tasks": 69,
+  "validation_baseline_selection": {
+    "selected_best_deterministic": "always-medium",
+    "strategies": {
+      "always-large": {
+        "accuracy": {
+          "high": 0.668305,
+          "low": 0.433378,
+          "rate": 0.553846,
+          "successes": 36,
+          "trials": 65
+        },
+        "synthetic_cost_micros": 7027
+      },
+      "always-medium": {
+        "accuracy": {
+          "high": 0.867132,
+          "low": 0.670334,
+          "rate": 0.784615,
+          "successes": 51,
+          "trials": 65
+        },
+        "synthetic_cost_micros": 2468
+      },
+      "always-small": {
+        "accuracy": {
+          "high": 0.260553,
+          "low": 0.085771,
+          "rate": 0.153846,
+          "successes": 10,
+          "trials": 65
+        },
+        "synthetic_cost_micros": 1671
+      },
+      "cheapest-eligible": {
+        "accuracy": {
+          "high": 0.72405,
+          "low": 0.493842,
+          "rate": 0.615385,
+          "successes": 40,
+          "trials": 65
+        },
+        "synthetic_cost_micros": 3091
+      },
+      "tier-rule": {
+        "accuracy": {
+          "high": 0.566622,
+          "low": 0.331695,
+          "rate": 0.446154,
+          "successes": 29,
+          "trials": 65
+        },
+        "synthetic_cost_micros": 2930
+      }
+    }
+  },
+  "view_sha256": "3086d874183b3291b0416cff66003b5bc9aa8eae4437b55fdbe25508ecf7e754"
+}

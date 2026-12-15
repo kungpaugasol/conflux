@@ -1,0 +1,462 @@
+{
+  "advisor_decision_latency_comparison": {
+    "heuristic-v0": {
+      "max_us": 133.012,
+      "model_version": "heuristic/heuristic-v0",
+      "p50_us": 48.759,
+      "p90_us": 62.495,
+      "p99_us": 75.837,
+      "samples": 2000
+    },
+    "ml-calibrated": {
+      "max_us": 6344.264,
+      "model_version": "ml/ml-router-v1",
+      "p50_us": 1488.925,
+      "p90_us": 2007.564,
+      "p99_us": 2333.405,
+      "samples": 2000
+    },
+    "note": "In-process Predictor.recommend latency over validation typed features; does not include gRPC transport or gateway overhead. Live gateway heuristic-v0 cost is the C5-C4 Session A comparison above.",
+    "p50_ratio_ml_over_heuristic": 30.536
+  },
+  "arms": {
+    "deterministic": {
+      "latency": [
+        {
+          "c4_achieved_rps_median": 50.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W1-rps50.json",
+          "c4_p50_ms_median": 13.535,
+          "c4_p99_ms_median": 16.511,
+          "c5_achieved_rps_median": 50.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W1-rps50.json",
+          "c5_intelligence_fallback_rate_median": 0.54,
+          "c5_p50_ms_median": 59.839,
+          "c5_p99_ms_median": 71.935,
+          "p50_delta_ms": 46.304,
+          "p99_delta_ms": 55.424,
+          "target_rps": 50.0,
+          "workload": "W1"
+        },
+        {
+          "c4_achieved_rps_median": 10.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W2-rps10.json",
+          "c4_p50_ms_median": 289.023,
+          "c4_p99_ms_median": 301.311,
+          "c5_achieved_rps_median": 10.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W2-rps10.json",
+          "c5_intelligence_fallback_rate_median": 0.0,
+          "c5_p50_ms_median": 279.295,
+          "c5_p99_ms_median": 286.719,
+          "p50_delta_ms": -9.728,
+          "p99_delta_ms": -14.592,
+          "target_rps": 10.0,
+          "workload": "W2"
+        },
+        {
+          "c4_achieved_rps_median": 20.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W2-rps20.json",
+          "c4_p50_ms_median": 290.815,
+          "c4_p99_ms_median": 314.111,
+          "c5_achieved_rps_median": 20.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W2-rps20.json",
+          "c5_intelligence_fallback_rate_median": 0.0,
+          "c5_p50_ms_median": 293.375,
+          "c5_p99_ms_median": 313.343,
+          "p50_delta_ms": 2.56,
+          "p99_delta_ms": -0.768,
+          "target_rps": 20.0,
+          "workload": "W2"
+        },
+        {
+          "c4_achieved_rps_median": 40.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W2-rps40.json",
+          "c4_p50_ms_median": 290.047,
+          "c4_p99_ms_median": 326.911,
+          "c5_achieved_rps_median": 40.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W2-rps40.json",
+          "c5_intelligence_fallback_rate_median": 0.675,
+          "c5_p50_ms_median": 299.263,
+          "c5_p99_ms_median": 327.423,
+          "p50_delta_ms": 9.216,
+          "p99_delta_ms": 0.512,
+          "target_rps": 40.0,
+          "workload": "W2"
+        },
+        {
+          "c4_achieved_rps_median": 50.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W3-r0-rps50.json",
+          "c4_p50_ms_median": 13.671,
+          "c4_p99_ms_median": 15.855,
+          "c5_achieved_rps_median": 50.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W3-r0-rps50.json",
+          "c5_intelligence_fallback_rate_median": 0.9,
+          "c5_p50_ms_median": 53.759,
+          "c5_p99_ms_median": 73.535,
+          "p50_delta_ms": 40.088,
+          "p99_delta_ms": 57.68,
+          "target_rps": 50.0,
+          "workload": "W3-r0"
+        },
+        {
+          "c4_achieved_rps_median": 50.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W3-r30-rps50.json",
+          "c4_p50_ms_median": 13.151,
+          "c4_p99_ms_median": 15.279,
+          "c5_achieved_rps_median": 50.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W3-r30-rps50.json",
+          "c5_intelligence_fallback_rate_median": 0.42,
+          "c5_p50_ms_median": 61.375,
+          "c5_p99_ms_median": 71.231,
+          "p50_delta_ms": 48.224,
+          "p99_delta_ms": 55.952,
+          "target_rps": 50.0,
+          "workload": "W3-r30"
+        },
+        {
+          "c4_achieved_rps_median": 50.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W3-r60-rps50.json",
+          "c4_p50_ms_median": 2.891,
+          "c4_p99_ms_median": 15.471,
+          "c5_achieved_rps_median": 50.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W3-r60-rps50.json",
+          "c5_intelligence_fallback_rate_median": 0.24,
+          "c5_p50_ms_median": 4.947,
+          "c5_p99_ms_median": 70.207,
+          "p50_delta_ms": 2.056,
+          "p99_delta_ms": 54.736,
+          "target_rps": 50.0,
+          "workload": "W3-r60"
+        },
+        {
+          "c4_achieved_rps_median": 20.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W4-rps20.json",
+          "c4_p50_ms_median": 35.167,
+          "c4_p99_ms_median": 41.663,
+          "c5_achieved_rps_median": 20.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W4-rps20.json",
+          "c5_intelligence_fallback_rate_median": 0.0,
+          "c5_p50_ms_median": 35.647,
+          "c5_p99_ms_median": 42.431,
+          "p50_delta_ms": 0.48,
+          "p99_delta_ms": 0.768,
+          "target_rps": 20.0,
+          "workload": "W4"
+        },
+        {
+          "c4_achieved_rps_median": 40.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W4-rps40.json",
+          "c4_p50_ms_median": 25.551,
+          "c4_p99_ms_median": 44.831,
+          "c5_achieved_rps_median": 40.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W4-rps40.json",
+          "c5_intelligence_fallback_rate_median": 0.0,
+          "c5_p50_ms_median": 28.607,
+          "c5_p99_ms_median": 45.599,
+          "p50_delta_ms": 3.056,
+          "p99_delta_ms": 0.768,
+          "target_rps": 40.0,
+          "workload": "W4"
+        },
+        {
+          "c4_achieved_rps_median": 80.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W4-rps80.json",
+          "c4_p50_ms_median": 13.959,
+          "c4_p99_ms_median": 66.623,
+          "c5_achieved_rps_median": 80.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W4-rps80.json",
+          "c5_intelligence_fallback_rate_median": 1.5625,
+          "c5_p50_ms_median": 15.431,
+          "c5_p99_ms_median": 73.919,
+          "p50_delta_ms": 1.472,
+          "p99_delta_ms": 7.296,
+          "target_rps": 80.0,
+          "workload": "W4"
+        },
+        {
+          "c4_achieved_rps_median": 20.0,
+          "c4_file": "benchmarks/results/2026-12-14-perf/C4-W5-rps20.json",
+          "c4_p50_ms_median": 26.927,
+          "c4_p99_ms_median": 30.383,
+          "c5_achieved_rps_median": 20.0,
+          "c5_file": "benchmarks/results/2026-12-14-perf/C5-W5-rps20.json",
+          "c5_intelligence_fallback_rate_median": 1.0,
+          "c5_p50_ms_median": 78.719,
+          "c5_p99_ms_median": 84.543,
+          "p50_delta_ms": 51.792,
+          "p99_delta_ms": 54.16,
+          "target_rps": 20.0,
+          "workload": "W5"
+        }
+      ],
+      "quality_cost_reference": {
+        "always-medium": {
+          "accuracy": {
+            "high": 0.791504,
+            "low": 0.579164,
+            "rate": 0.695652,
+            "successes": 48,
+            "trials": 69
+          },
+          "synthetic_cost_micros": 2437
+        }
+      },
+      "source": "Session A C4 cells"
+    },
+    "heuristic-v0": {
+      "advisor_decision_latency": {
+        "max_us": 133.012,
+        "model_version": "heuristic/heuristic-v0",
+        "p50_us": 48.759,
+        "p90_us": 62.495,
+        "p99_us": 75.837,
+        "samples": 2000
+      },
+      "live_vs_deterministic": {
+        "description": "Session A configuration C4 (deterministic routing) versus C5 (C4 + heuristic-v0 ML-assisted advisor) on matched workload/RPS cells",
+        "matched_cells": 11,
+        "pairs": [
+          {
+            "c4_achieved_rps_median": 50.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W1-rps50.json",
+            "c4_p50_ms_median": 13.535,
+            "c4_p99_ms_median": 16.511,
+            "c5_achieved_rps_median": 50.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W1-rps50.json",
+            "c5_intelligence_fallback_rate_median": 0.54,
+            "c5_p50_ms_median": 59.839,
+            "c5_p99_ms_median": 71.935,
+            "p50_delta_ms": 46.304,
+            "p99_delta_ms": 55.424,
+            "target_rps": 50.0,
+            "workload": "W1"
+          },
+          {
+            "c4_achieved_rps_median": 10.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W2-rps10.json",
+            "c4_p50_ms_median": 289.023,
+            "c4_p99_ms_median": 301.311,
+            "c5_achieved_rps_median": 10.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W2-rps10.json",
+            "c5_intelligence_fallback_rate_median": 0.0,
+            "c5_p50_ms_median": 279.295,
+            "c5_p99_ms_median": 286.719,
+            "p50_delta_ms": -9.728,
+            "p99_delta_ms": -14.592,
+            "target_rps": 10.0,
+            "workload": "W2"
+          },
+          {
+            "c4_achieved_rps_median": 20.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W2-rps20.json",
+            "c4_p50_ms_median": 290.815,
+            "c4_p99_ms_median": 314.111,
+            "c5_achieved_rps_median": 20.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W2-rps20.json",
+            "c5_intelligence_fallback_rate_median": 0.0,
+            "c5_p50_ms_median": 293.375,
+            "c5_p99_ms_median": 313.343,
+            "p50_delta_ms": 2.56,
+            "p99_delta_ms": -0.768,
+            "target_rps": 20.0,
+            "workload": "W2"
+          },
+          {
+            "c4_achieved_rps_median": 40.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W2-rps40.json",
+            "c4_p50_ms_median": 290.047,
+            "c4_p99_ms_median": 326.911,
+            "c5_achieved_rps_median": 40.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W2-rps40.json",
+            "c5_intelligence_fallback_rate_median": 0.675,
+            "c5_p50_ms_median": 299.263,
+            "c5_p99_ms_median": 327.423,
+            "p50_delta_ms": 9.216,
+            "p99_delta_ms": 0.512,
+            "target_rps": 40.0,
+            "workload": "W2"
+          },
+          {
+            "c4_achieved_rps_median": 50.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W3-r0-rps50.json",
+            "c4_p50_ms_median": 13.671,
+            "c4_p99_ms_median": 15.855,
+            "c5_achieved_rps_median": 50.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W3-r0-rps50.json",
+            "c5_intelligence_fallback_rate_median": 0.9,
+            "c5_p50_ms_median": 53.759,
+            "c5_p99_ms_median": 73.535,
+            "p50_delta_ms": 40.088,
+            "p99_delta_ms": 57.68,
+            "target_rps": 50.0,
+            "workload": "W3-r0"
+          },
+          {
+            "c4_achieved_rps_median": 50.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W3-r30-rps50.json",
+            "c4_p50_ms_median": 13.151,
+            "c4_p99_ms_median": 15.279,
+            "c5_achieved_rps_median": 50.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W3-r30-rps50.json",
+            "c5_intelligence_fallback_rate_median": 0.42,
+            "c5_p50_ms_median": 61.375,
+            "c5_p99_ms_median": 71.231,
+            "p50_delta_ms": 48.224,
+            "p99_delta_ms": 55.952,
+            "target_rps": 50.0,
+            "workload": "W3-r30"
+          },
+          {
+            "c4_achieved_rps_median": 50.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W3-r60-rps50.json",
+            "c4_p50_ms_median": 2.891,
+            "c4_p99_ms_median": 15.471,
+            "c5_achieved_rps_median": 50.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W3-r60-rps50.json",
+            "c5_intelligence_fallback_rate_median": 0.24,
+            "c5_p50_ms_median": 4.947,
+            "c5_p99_ms_median": 70.207,
+            "p50_delta_ms": 2.056,
+            "p99_delta_ms": 54.736,
+            "target_rps": 50.0,
+            "workload": "W3-r60"
+          },
+          {
+            "c4_achieved_rps_median": 20.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W4-rps20.json",
+            "c4_p50_ms_median": 35.167,
+            "c4_p99_ms_median": 41.663,
+            "c5_achieved_rps_median": 20.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W4-rps20.json",
+            "c5_intelligence_fallback_rate_median": 0.0,
+            "c5_p50_ms_median": 35.647,
+            "c5_p99_ms_median": 42.431,
+            "p50_delta_ms": 0.48,
+            "p99_delta_ms": 0.768,
+            "target_rps": 20.0,
+            "workload": "W4"
+          },
+          {
+            "c4_achieved_rps_median": 40.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W4-rps40.json",
+            "c4_p50_ms_median": 25.551,
+            "c4_p99_ms_median": 44.831,
+            "c5_achieved_rps_median": 40.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W4-rps40.json",
+            "c5_intelligence_fallback_rate_median": 0.0,
+            "c5_p50_ms_median": 28.607,
+            "c5_p99_ms_median": 45.599,
+            "p50_delta_ms": 3.056,
+            "p99_delta_ms": 0.768,
+            "target_rps": 40.0,
+            "workload": "W4"
+          },
+          {
+            "c4_achieved_rps_median": 80.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W4-rps80.json",
+            "c4_p50_ms_median": 13.959,
+            "c4_p99_ms_median": 66.623,
+            "c5_achieved_rps_median": 80.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W4-rps80.json",
+            "c5_intelligence_fallback_rate_median": 1.5625,
+            "c5_p50_ms_median": 15.431,
+            "c5_p99_ms_median": 73.919,
+            "p50_delta_ms": 1.472,
+            "p99_delta_ms": 7.296,
+            "target_rps": 80.0,
+            "workload": "W4"
+          },
+          {
+            "c4_achieved_rps_median": 20.0,
+            "c4_file": "benchmarks/results/2026-12-14-perf/C4-W5-rps20.json",
+            "c4_p50_ms_median": 26.927,
+            "c4_p99_ms_median": 30.383,
+            "c5_achieved_rps_median": 20.0,
+            "c5_file": "benchmarks/results/2026-12-14-perf/C5-W5-rps20.json",
+            "c5_intelligence_fallback_rate_median": 1.0,
+            "c5_p50_ms_median": 78.719,
+            "c5_p99_ms_median": 84.543,
+            "p50_delta_ms": 51.792,
+            "p99_delta_ms": 54.16,
+            "target_rps": 20.0,
+            "workload": "W5"
+          }
+        ],
+        "source_hint": "benchmarks/results/2026-12-14-perf/C4-* and C5-*",
+        "summary": {
+          "p50_delta_ms": {
+            "cv_pct": 125.64,
+            "max": 51.792,
+            "median": 3.056,
+            "min": -9.728
+          },
+          "p99_delta_ms": {
+            "cv_pct": 115.732,
+            "max": 57.68,
+            "median": 7.296,
+            "min": -14.592
+          }
+        }
+      },
+      "source": "Session A C5 cells + in-process microbenchmark"
+    },
+    "ml-calibrated": {
+      "advisor_decision_latency": {
+        "max_us": 6344.264,
+        "model_version": "ml/ml-router-v1",
+        "p50_us": 1488.925,
+        "p90_us": 2007.564,
+        "p99_us": 2333.405,
+        "samples": 2000
+      },
+      "live_c5_cell_not_measured": "Session A predates the ML artifact; no live C5 cell with the calibrated artifact was run, so no live ML strategy latency is claimed.",
+      "offline_quality_cost": {
+        "accuracy": {
+          "high": 0.791504,
+          "low": 0.579164,
+          "rate": 0.695652,
+          "successes": 48,
+          "trials": 69
+        },
+        "decision": "not_promoted",
+        "synthetic_cost_micros": 2437
+      },
+      "source": "Offline replay evaluation + in-process advisor microbenchmark"
+    }
+  },
+  "environment": {
+    "commit_hash": "ecc48bb94fb747a2d5f4ac4a7dec468ab414ea65",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/home/kungpaugasol/Projects/conflux/llm-governor/services/intelligence-python/.venv/bin/python3",
+    "python_version": "3.11.11",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "live_c5_vs_deterministic_summary": {
+    "p50_delta_ms": {
+      "cv_pct": 125.64,
+      "max": 51.792,
+      "median": 3.056,
+      "min": -9.728
+    },
+    "p99_delta_ms": {
+      "cv_pct": 115.732,
+      "max": 57.68,
+      "median": 7.296,
+      "min": -14.592
+    }
+  },
+  "result_kind": "c5_routing_ablation",
+  "source_commit": "ecc48bb94fb747a2d5f4ac4a7dec468ab414ea65"
+}
