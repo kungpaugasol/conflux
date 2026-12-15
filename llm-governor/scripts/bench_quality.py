@@ -600,7 +600,7 @@ def run_labeling(h: Harness, tasks: list[dict[str, Any]]) -> tuple[list[dict[str
     h.wait_events(prefix, len(rows), timeout=180)
     objective_rows = [row for row in rows if not row["judged"]]
     values = ", ".join(
-        f"({sql_quote(row['request_id'])}, {row['quality_score']}::double precision, 'checker', {sql_quote(h.eval_version)})"
+        f"({sql_quote(row['request_id'])}, {row['quality_score']}::double precision, {sql_quote(h.eval_version)})"
         for row in objective_rows
     )
     h.log(f"writing {len(objective_rows)} checker quality labels into routing_history/execution_events")
