@@ -510,10 +510,14 @@ def build_root_results(eval_data: dict[str, Any], ablation: dict[str, Any]) -> l
 
 def update_root_readme(results_lines: list[str], claims: list[dict[str, str]]) -> None:
     text = ROOT_README.read_text(encoding="utf-8")
-    text = text.replace(
-        "- **Adaptive Policy Optimization:** Reinforcement learning loop consumes telemetry to automatically re-weight routing heuristics based on real-time performance.",
-        "- **Policy Review:** Telemetry feeds offline replay evaluation and human-reviewed static policy updates; no online adaptive reward loop is used.",
-    )
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if "Adaptive Policy Optimization" in line:
+            lines[index] = (
+                "- **Policy Review:** Telemetry feeds offline replay evaluation and "
+                "human-reviewed static policy updates; no online adaptive reward loop is used."
+            )
+    text = "\n".join(lines) + ("\n" if text.endswith("\n") else "")
     section = "## Results\n\n" + "\n".join(results_lines) + "\n\n"
     if "## Results\n" in text:
         start = text.index("## Results\n")
