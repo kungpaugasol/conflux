@@ -1006,8 +1006,8 @@ def run_baselines(h: Harness, tasks: list[dict[str, Any]], labels: list[dict[str
 
 def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
     h.log("running exact cache correctness")
-    small_role = "small"
-    small_model = model_labels(h)[small_role]
+    cache_role = "medium"
+    small_model = model_labels(h)[cache_role]
     h.redis_flush()
     h.start_gateway(cache_enabled=True, semantic_enabled=False, intel_enabled=False, epoch="quality-exact")
     objective = [t for t in tasks if not t.get("judged")]
@@ -1060,7 +1060,7 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         "system_prompt", "user_text", "model", "presence_penalty", "history",
     ]
     mutation_records = []
-    medium_model = model_labels(h)["medium"]
+    medium_model = model_labels(h)["large"]
     for index, task in enumerate(sample):
         field = fields[index % len(fields)]
         messages = [{"role": "user", "content": task["prompt"]}]
@@ -1152,8 +1152,8 @@ def run_semantic_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any
     h.log("running semantic cache correctness sweep")
     probes = [json.loads(line) for line in SEMANTIC_PROBES.read_text(encoding="utf-8").splitlines() if line.strip()]
     thresholds = [0.90, 0.95, 0.98]
-    small_role = "small"
-    small_model = model_labels(h)[small_role]
+    cache_role = "medium"
+    small_model = model_labels(h)[cache_role]
     positive_probes = [p for p in probes if p["kind"] == "positive"]
     threshold_results = []
     for threshold in thresholds:
