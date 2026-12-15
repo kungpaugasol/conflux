@@ -52,7 +52,7 @@ An enterprise-grade middleware designed for autonomous, cost-aware LLM governanc
 - Calibrated ML accuracy 0.695652 [0.579164, 0.791504] at synthetic cost 2437 micro-USD; best deterministic baseline `always-medium` accuracy 0.695652 at 2437 micro-USD ([evaluation](llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).
 - Paired bootstrap cost difference 0.0 micro-USD CI [0.0, 0.0]; accuracy difference 0.0 CI [0.0, 0.0] ([evaluation](llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).
 - Calibration max ECE 0.236091 (criterion 0.1): not acceptable; decision `not_promoted` ([training](llm-governor/benchmarks/routing/results/2026-12-15-training/training_report.json)).
-- C5 heuristic-v0 vs C4 deterministic p50 delta median 3.056 ms; in-process advisor p50 heuristic-v0 21.163 us vs ml-calibrated 1326.781 us ([ablation](llm-governor/benchmarks/routing/results/2026-12-15-router/ablation.json)).
+- C5 heuristic-v0 vs C4 deterministic p50 delta median 3.056 ms; in-process advisor p50 heuristic-v0 37.181 us vs ml-calibrated 1323.929 us ([ablation](llm-governor/benchmarks/routing/results/2026-12-15-router/ablation.json)).
 - Full report: [docs/benchmarks/README.md](llm-governor/docs/benchmarks/README.md); claim mapping: [claims.md](llm-governor/docs/benchmarks/claims.md); promotion: [ml-routing-promotion.md](llm-governor/docs/decisions/ml-routing-promotion.md).
 <!-- claims:end:root -->
 
