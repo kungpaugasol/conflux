@@ -1,0 +1,11 @@
+{
+  "version": "quality-baselines-v1",
+  "note": "Predeclared static strategies. Model max_tier values are heuristic eligibility thresholds, not measured quality claims.",
+  "strategies": {
+    "always-small": {"kind": "always", "role": "small"},
+    "always-medium": {"kind": "always", "role": "medium"},
+    "always-large": {"kind": "always", "role": "large"},
+    "cheapest-eligible": {"kind": "cheapest_eligible"},
+    "tier-rule": {"kind": "tier_rule", "mapping": {"1": "small", "2": "small", "3": "medium", "4": "large"}}
+  }
+}

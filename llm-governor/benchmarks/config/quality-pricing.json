@@ -1,0 +1,22 @@
+{
+  "version": "quality-pricing-synthetic-v1",
+  "pricing_basis": "synthetic, tier-proportional, not real vendor pricing",
+  "synthetic": true,
+  "models": {
+    "deepseek-coder:latest": {
+      "provider": "ollama_small",
+      "input_microdollars_per_million_tokens": 100000,
+      "output_microdollars_per_million_tokens": 200000
+    },
+    "qwen2.5-coder:7b": {
+      "provider": "ollama_medium",
+      "input_microdollars_per_million_tokens": 400000,
+      "output_microdollars_per_million_tokens": 800000
+    },
+    "qwen2.5:14b": {
+      "provider": "ollama_large",
+      "input_microdollars_per_million_tokens": 1000000,
+      "output_microdollars_per_million_tokens": 2000000
+    }
+  }
+}

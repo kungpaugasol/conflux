@@ -1,0 +1,33 @@
+{
+  "version": "quality-models-v1",
+  "temperature": 0.0,
+  "seed": 0,
+  "max_tokens": 32,
+  "judge": {
+    "role": "large",
+    "label": "qwen2.5:14b"
+  },
+  "models": {
+    "small": {
+      "label": "deepseek-coder:latest",
+      "provider": "ollama_small",
+      "parameter_size": "1B",
+      "max_tier": 1,
+      "base_url": "http://127.0.0.1:11434/v1"
+    },
+    "medium": {
+      "label": "qwen2.5-coder:7b",
+      "provider": "ollama_medium",
+      "parameter_size": "7.6B",
+      "max_tier": 3,
+      "base_url": "http://127.0.0.1:11434/v1"
+    },
+    "large": {
+      "label": "qwen2.5:14b",
+      "provider": "ollama_large",
+      "parameter_size": "14.8B",
+      "max_tier": 4,
+      "base_url": "http://127.0.0.1:11434/v1"
+    }
+  }
+}

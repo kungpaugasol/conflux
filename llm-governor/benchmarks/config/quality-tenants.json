@@ -1,0 +1,26 @@
+{
+  "version": "quality-tenants-v1",
+  "tenants": [
+    {
+      "id": "tenant-quality",
+      "key_sha256": "9719fd3771bacb89af5b10fb6db1961fc6560a1e9aab5c0f1c724e1166a5cf4b",
+      "allowed_models": ["*"],
+      "rate_limit": {
+        "requests_per_second": 1000000000,
+        "burst": 1000000000,
+        "tokens_per_minute": 1000000000000
+      },
+      "budget": {
+        "daily_microdollars": 1000000000000000,
+        "monthly_microdollars": 5000000000000000,
+        "per_request_microdollars": 1000000000000000
+      },
+      "cache_enabled": true,
+      "cache_nondeterministic": false,
+      "cache_tools": false,
+      "cache_ttl_seconds": 300,
+      "cache_semantic_enabled": true,
+      "cache_semantic_threshold": 0.95
+    }
+  ]
+}

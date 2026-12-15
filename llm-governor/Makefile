@@ -131,6 +131,14 @@ bench-quick:
 bench-results-check:
 	python3 tests/performance/verify_results.py $(BENCH_RESULTS)
 
+bench-quality:
+	python3 scripts/bench_quality.py --date $(BENCH_DATE)
+	python3 scripts/verify_quality_results.py benchmarks/results/$(BENCH_DATE)-quality
+
+bench-quality-check:
+	@test -n "$(QUALITY_RESULTS)" || { echo "usage: make bench-quality-check QUALITY_RESULTS=benchmarks/results/<date>-quality"; exit 2; }
+	python3 scripts/verify_quality_results.py $(QUALITY_RESULTS)
+
 bench-config:
 	@test -n "$(CONFIG)" || { echo "usage: make bench-config CONFIG=c1"; exit 2; }
 	$(BENCH_COMPOSE) --profile $(CONFIG) up -d
