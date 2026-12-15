@@ -65,7 +65,7 @@ INTEL_GRPC_ADDR = f"tcp://127.0.0.1:{INTEL_GRPC_PORT}"
 INTEL_HTTP_URL = f"http://127.0.0.1:{INTEL_HTTP_PORT}"
 PG_DSN = f"postgres://conflux:conflux@127.0.0.1:{PG_PORT}/conflux?sslmode=disable"
 OLLAMA_URL = "http://127.0.0.1:11434"
-RATE = float(os.environ.get("QUALITY_BENCH_RATE", "2.0"))
+RATE = float(os.environ.get("QUALITY_BENCH_RATE", "4.0"))
 WARMUP_DISCARD = 2
 LATENCY_RUNS = int(os.environ.get("QUALITY_BENCH_RUNS", "5"))
 JUDGE_RUBRIC_VERSION = "judge-rubric-v1"
@@ -1423,7 +1423,7 @@ def write_docs(h: Harness, labeling: dict[str, Any], judge: dict[str, Any],
     lines.append("\n## Limitations\n")
     lines.append("- Tasks are authored synthetic tasks; results do not establish performance on production traffic or external benchmarks.")
     lines.append("- Synthetic tier-proportional prices are illustrative only and are not real vendor pricing; cost conclusions are conditional on these prices.")
-    lines.append("- Local model digests and server version are environment-specific; rerunning on different hardware, quantization, or Ollama versions can change results.")
+    lines.append("- Local model digests and server version are environment-specific; rerunning on different hardware, quantization, or Ollama versions can change results. The roster is constrained by local hardware (1B, 7.6B, and 8B models); medium and large differ only modestly in parameter count.")
     lines.append("- Strategy latency is measured at a single offered rate with short latency-probe outputs; it is not a saturation study. Any `UNSTABLE` flag means p50 CV > 10% across the five runs.")
     lines.append("- Checker scoring is objective but limited to the specified checker semantics; it does not measure style or open-ended quality. Judged tasks use pairwise judging only.")
     (docs_dir / "quality-cost.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

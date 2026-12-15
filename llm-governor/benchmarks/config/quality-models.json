@@ -5,7 +5,7 @@
   "max_tokens": 32,
   "judge": {
     "role": "large",
-    "label": "qwen2.5:14b"
+    "label": "llama3.1:8b"
   },
   "models": {
     "small": {
@@ -23,9 +23,9 @@
       "base_url": "http://127.0.0.1:11434/v1"
     },
     "large": {
-      "label": "qwen2.5:14b",
+      "label": "llama3.1:8b",
       "provider": "ollama_large",
-      "parameter_size": "14.8B",
+      "parameter_size": "8B",
       "max_tier": 4,
       "base_url": "http://127.0.0.1:11434/v1"
     }

@@ -4,24 +4,24 @@
   "static_map": {
     "deepseek-coder:latest": "deepseek-coder:latest",
     "qwen2.5-coder:7b": "qwen2.5-coder:7b",
-    "qwen2.5:14b": "qwen2.5:14b"
+    "llama3.1:8b": "qwen2.5:14b"
   },
   "fallback_chain": [
     "deepseek-coder:latest",
     "qwen2.5-coder:7b",
-    "qwen2.5:14b"
+    "llama3.1:8b"
   ],
   "tenant_allow_lists": {
     "tenant-quality": [
       "deepseek-coder:latest",
       "qwen2.5-coder:7b",
-      "qwen2.5:14b"
+      "llama3.1:8b"
     ]
   },
   "context_windows": {
     "deepseek-coder:latest": 16384,
     "qwen2.5-coder:7b": 32768,
-    "qwen2.5:14b": 32768
+    "llama3.1:8b": 32768
   },
   "default_context_window": 16384
 }
