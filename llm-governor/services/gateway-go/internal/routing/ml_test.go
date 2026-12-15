@@ -39,6 +39,9 @@ func mlTestRouter(t *testing.T, threshold float64, eligible []string, advisor Ad
 		t.Fatal(err)
 	}
 	router.SetAdvisor(advisor)
+	if err := router.SetAdvisorMode(AdvisorModeActive); err != nil {
+		t.Fatal(err)
+	}
 	return router, Candidates{
 		{Provider: "p1", Model: "fast", ContextWindow: 8192, InputMicrosPerMillionTokens: 1_000_000, OutputMicrosPerMillionTokens: 2_000_000},
 		{Provider: "p2", Model: "cheap", ContextWindow: 4096, InputMicrosPerMillionTokens: 500_000, OutputMicrosPerMillionTokens: 1_000_000},

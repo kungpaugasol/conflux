@@ -22,6 +22,7 @@ from routing.inference import (
     ModelVersion,
     Predictor,
     RouteDecision,
+    SklearnArtifactLoader,
     UnsupportedFeatureSchemaVersion,
 )
 
@@ -226,7 +227,16 @@ async def start_server(
 ) -> tuple[grpc.aio.Server, str]:
     cfg = settings or default_settings
     embedder = generator or create_generator(cfg)
-    router_predictor = predictor or Predictor(quality_tiers=cfg.quality_tiers)
+    if predictor is not None:
+        router_predictor = predictor
+    elif cfg.routing_artifact_path:
+        router_predictor = Predictor(
+            quality_tiers=cfg.quality_tiers,
+            artifact_loader=SklearnArtifactLoader(),
+            artifact_path=cfg.routing_artifact_path,
+        )
+    else:
+        router_predictor = Predictor(quality_tiers=cfg.quality_tiers)
     kind, location, bind_target = parse_grpc_addr(cfg.grpc_addr)
     if kind == "unix":
         path = Path(location)

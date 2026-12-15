@@ -1,6 +1,6 @@
 """Routing inference package."""
 
-from routing.inference.artifact import ArtifactLoader
+from routing.inference.artifact import ArtifactLoader, SklearnArtifactLoader
 from routing.inference.predictor import (
     CONFIDENCE_CAP,
     HEURISTIC_MODEL_VERSION,
@@ -25,5 +25,6 @@ __all__ = [
     "Predictor",
     "RouteDecision",
     "RouteRecommendation",
+    "SklearnArtifactLoader",
     "UnsupportedFeatureSchemaVersion",
 ]

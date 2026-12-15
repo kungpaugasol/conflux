@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.config import DEFAULT_QUALITY_TIERS
+from routing.features import InvalidFeatures, RoutingFeatures
 from routing.inference.artifact import ArtifactLoader
 
 SUPPORTED_FEATURE_SCHEMA_VERSIONS = frozenset({1})
@@ -63,11 +64,22 @@ class Predictor:
         *,
         quality_tiers: Mapping[str, float] | None = None,
         artifact_loader: ArtifactLoader | None = None,
+        artifact_path: str | None = None,
+        artifact: Any | None = None,
+        tau: float | None = None,
     ) -> None:
-        self.model_version = ModelVersion(*HEURISTIC_MODEL_VERSION)
         self.quality_tiers = dict(quality_tiers or DEFAULT_QUALITY_TIERS)
         self.artifact_loader = artifact_loader
-        self._artifact: Any | None = None
+        self.artifact_path = artifact_path
+        self.tau = tau
+        loaded = artifact
+        if loaded is None and artifact_loader is not None and artifact_path:
+            loaded = artifact_loader.load(artifact_path)
+        self._artifact = loaded
+        if loaded is not None:
+            self.model_version = ModelVersion("ml", str(loaded.model_version))
+        else:
+            self.model_version = ModelVersion(*HEURISTIC_MODEL_VERSION)
 
     def recommend(
         self,
@@ -89,6 +101,14 @@ class Predictor:
             )
         if candidates is None or len(candidates) == 0:
             raise InvalidRouteRequest("candidates must not be empty")
+
+        if self._artifact is not None:
+            return self._recommend_ml(
+                features,
+                candidates,
+                schema_version_int=schema_version_int,
+                policy_version=policy_version,
+            )
 
         prompt_lower = int(_get(features, "prompt_tokens_lower_bound", 0) or 0)
         prompt_upper = int(_get(features, "prompt_tokens_upper_bound", 0) or 0)
@@ -165,6 +185,109 @@ class Predictor:
             model_version=self.model_version,
             feature_schema_version=schema_version_int,
             policy_version=policy_version,
+        )
+
+    def _recommend_ml(
+        self,
+        features: Any,
+        candidates: Sequence[Any],
+        *,
+        schema_version_int: int,
+        policy_version: str,
+    ) -> RouteDecision:
+        try:
+            typed = RoutingFeatures.from_any(features)
+        except InvalidFeatures as exc:
+            raise UnsupportedFeatureSchemaVersion(str(exc)) from exc
+        artifact = self._artifact
+        parsed: list[tuple[int, str, str, int, int, str | None]] = []
+        for index, candidate in enumerate(candidates):
+            if candidate is None:
+                raise InvalidRouteRequest("candidate must not be null")
+            provider = str(_get(candidate, "provider", "") or "").strip()
+            model = str(_get(candidate, "model", "") or "").strip()
+            if not provider or not model:
+                raise InvalidRouteRequest("candidate provider and model are required")
+            est_cost = int(_get(candidate, "est_cost_micro_usd", 0) or 0)
+            if est_cost < 0:
+                raise InvalidRouteRequest("candidate est_cost_micro_usd must be non-negative")
+            context_limit = int(_get(candidate, "context_limit", 0) or 0)
+            role = artifact.role_for_candidate(provider, model)
+            parsed.append((index, provider, model, est_cost, context_limit, role))
+
+        probabilities = artifact.probabilities(typed)
+        role_candidate: dict[str, tuple[int, int]] = {}
+        for index, _provider, _model, est_cost, _limit, role in parsed:
+            if role is None or role not in probabilities:
+                continue
+            existing = role_candidate.get(role)
+            if existing is None or est_cost < existing[1]:
+                role_candidate[role] = (index, est_cost)
+        if not role_candidate:
+            # No candidate matches the artifact's model registry; preserve the
+            # deterministic heuristic behavior instead of failing routing.
+            self._artifact = None
+            self.model_version = ModelVersion(*HEURISTIC_MODEL_VERSION)
+            try:
+                return self.recommend(
+                    features, candidates, policy_version=policy_version
+                )
+            finally:
+                self._artifact = artifact
+                self.model_version = ModelVersion("ml", str(artifact.model_version))
+        role_probs = {role: probabilities[role] for role in role_candidate}
+        role_costs = {role: role_candidate[role][1] for role in role_candidate}
+        selected = artifact.select_role(role_probs, role_costs, tau=self.tau)
+        chosen_role = selected["role"]
+        chosen_index = role_candidate[chosen_role][0]
+        chosen_prob = round(float(selected["probability"]), 6)
+        scored: list[RouteRecommendation] = []
+        for index, _provider, _model, est_cost, _limit, role in parsed:
+            prob = (
+                round(float(probabilities[role]), 6)
+                if role is not None and role in probabilities
+                else 0.0
+            )
+            scored.append(
+                RouteRecommendation(
+                    candidate_index=index,
+                    score=prob,
+                    confidence=prob,
+                    est_cost_micro_usd=est_cost,
+                    est_quality=prob,
+                )
+            )
+        ordered = sorted(
+            scored,
+            key=lambda rec: (
+                0 if rec.candidate_index == chosen_index else 1,
+                -rec.score,
+                rec.est_cost_micro_usd,
+                rec.candidate_index,
+            ),
+        )
+        top = ordered[0]
+        ordered[0] = RouteRecommendation(
+            candidate_index=chosen_index,
+            score=round(float(selected["probability"]), 6),
+            confidence=chosen_prob,
+            est_cost_micro_usd=top.est_cost_micro_usd,
+            est_quality=round(float(selected["probability"]), 6),
+        )
+        return RouteDecision(
+            recommendations=ordered,
+            model_version=self.model_version,
+            feature_schema_version=schema_version_int,
+            policy_version=policy_version,
+            metadata={
+                "tau": selected["tau"],
+                "eligible_roles": selected["eligible_roles"],
+                "selection_reason": selected["reason"],
+                "calibrated_probabilities": {
+                    role: round(prob, 6) for role, prob in probabilities.items()
+                },
+                "artifact_training_data_sha256": artifact.training_data_sha256,
+            },
         )
 
     def _quality(self, provider: str, model: str) -> float:

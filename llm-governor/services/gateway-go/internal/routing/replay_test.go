@@ -75,11 +75,17 @@ func TestReplay(t *testing.T) {
 			t.Fatal(err)
 		}
 		mlRouterFake.SetAdvisor(fakeClient)
+		if err := mlRouterFake.SetAdvisorMode(routing.AdvisorModeActive); err != nil {
+			t.Fatal(err)
+		}
 		mlRouterStopped, err := routing.NewRouter(mlPolicy)
 		if err != nil {
 			t.Fatal(err)
 		}
 		mlRouterStopped.SetAdvisor(stoppedClient)
+		if err := mlRouterStopped.SetAdvisorMode(routing.AdvisorModeActive); err != nil {
+			t.Fatal(err)
+		}
 
 		var totals replayTotals
 		for _, request := range fixture.Requests {

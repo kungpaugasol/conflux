@@ -149,6 +149,11 @@ func newHarness(t testing.TB, opts harnessOptions) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if opts.advisor != nil || policy.Strategy() == routing.StrategyMLAssisted {
+		if err := router.SetAdvisorMode(routing.AdvisorModeActive); err != nil {
+			t.Fatal(err)
+		}
+	}
 	limitsMap := map[string]budgets.Limits{"tenant-a": opts.budget}
 	rateMap := map[string]enforcement.RateLimit{"tenant-a": opts.rate}
 	if opts.tenantsJSON != "" {

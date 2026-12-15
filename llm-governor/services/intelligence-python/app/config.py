@@ -66,6 +66,10 @@ class Settings(BaseSettings):
         default_factory=lambda: dict(DEFAULT_QUALITY_TIERS),
         validation_alias=AliasChoices("INTEL_QUALITY_TIERS", "QUALITY_TIERS"),
     )
+    routing_artifact_path: str = Field(
+        default="",
+        validation_alias=AliasChoices("INTEL_ROUTING_ARTIFACT", "ROUTING_ARTIFACT"),
+    )
 
     def quality_tier(self, provider: str, model: str) -> float:
         """Static per-model quality tier lookup (proxy only, not ground truth)."""

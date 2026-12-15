@@ -13,6 +13,7 @@ x-gateway-env: &gateway_env
   GATEWAY_QUEUE_WAIT_TIMEOUT: "250ms"
   BENCH_PPROF_ADDR: ":6060"
   INTEL_ADDR: "unix:///run/intel/intel.sock"
+  ADVISOR_MODE: "active"
   INTEL_ROUTE_TIMEOUT: "20ms"
   INTEL_EMBED_TIMEOUT: "100ms"
   INTEL_MAX_INFLIGHT: "64"

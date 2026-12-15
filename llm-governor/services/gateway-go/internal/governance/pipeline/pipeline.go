@@ -57,8 +57,12 @@ type PolicyDecision struct {
 	CostMicros                int64          `json:"cost_micros,omitempty"`
 	SavedCostEstimateMicros   int64          `json:"saved_cost_estimate_micros,omitempty"`
 	ErrorCode                 string         `json:"error_code,omitempty"`
-	AdvisorUsed               bool           `json:"advisor_used,omitempty"`
-	ModelVersion              string         `json:"model_version,omitempty"`
+	AdvisorUsed                bool           `json:"advisor_used,omitempty"`
+	AdvisorMode                string         `json:"advisor_mode,omitempty"`
+	AdvisorRecommendedProvider string         `json:"advisor_recommended_provider,omitempty"`
+	AdvisorRecommendedModel    string         `json:"advisor_recommended_model,omitempty"`
+	CounterfactualCostMicros   int64          `json:"counterfactual_cost_micros,omitempty"`
+	ModelVersion               string         `json:"model_version,omitempty"`
 	FeatureSchemaVersion      uint32         `json:"feature_schema_version,omitempty"`
 	Confidence                float64        `json:"confidence,omitempty"`
 	FallbackReason            string         `json:"fallback_reason,omitempty"`
@@ -120,11 +124,13 @@ type FeatureSnapshot struct {
 
 // AdvisorRecommendationInput captures the advisor output at decision time.
 type AdvisorRecommendationInput struct {
-	Provider            string
-	Model               string
-	Confidence          float64
-	AdvisorModelVersion string
-	AdvisorUsed         bool
+	Provider                 string
+	Model                    string
+	Confidence               float64
+	AdvisorModelVersion      string
+	AdvisorUsed              bool
+	AdvisorMode              string
+	CounterfactualCostMicros int64
 }
 
 // DecisionSink receives per-stage policy decisions. Phase 7 implements a
@@ -988,14 +994,20 @@ func (p *Pipeline) buildRoutingInputs(meta metadata.RequestMeta, identity author
 		TenantTags:                 append([]string(nil), meta.Tags...),
 	}
 	requiredContext := meta.EstimatedPromptTokens + meta.EstimatedCompletionTokens
+	advisorProvider, advisorModel := decision.Provider, decision.Model
+	if decision.AdvisorMode == "shadow" && decision.AdvisorRecommendedProvider != "" {
+		advisorProvider = decision.AdvisorRecommendedProvider
+		advisorModel = decision.AdvisorRecommendedModel
+	}
 	inputs := &RoutingInputs{
 		RequestedModel: requestedModel,
 		MLEligible:     p.isMLAssisted(),
 		Features:       features,
 		AdvisorRecommendation: AdvisorRecommendationInput{
-			Provider: decision.Provider, Model: decision.Model,
+			Provider: advisorProvider, Model: advisorModel,
 			Confidence: decision.Confidence, AdvisorModelVersion: decision.ModelVersion,
-			AdvisorUsed: decision.AdvisorUsed,
+			AdvisorUsed: decision.AdvisorUsed, AdvisorMode: decision.AdvisorMode,
+			CounterfactualCostMicros: decision.CounterfactualCostMicros,
 		},
 		PolicyVersion:        policyVersion,
 		PricingVersion:       p.pricing.Version(),
@@ -1283,8 +1295,12 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		Reason: decision.Reason, Strategy: p.routingStrategy(),
 		EstimatedPromptTokens: est.PromptTokens, EstimatedCompletionTokens: est.CompletionTokens,
 		AdvisorUsed: decision.AdvisorUsed, ModelVersion: decision.ModelVersion,
-		FeatureSchemaVersion: decision.FeatureSchemaVersion,
-		Confidence:           decision.Confidence, FallbackReason: decision.FallbackReason,
+		AdvisorMode:                decision.AdvisorMode,
+		AdvisorRecommendedProvider: decision.AdvisorRecommendedProvider,
+		AdvisorRecommendedModel:    decision.AdvisorRecommendedModel,
+		CounterfactualCostMicros:   decision.CounterfactualCostMicros,
+		FeatureSchemaVersion:       decision.FeatureSchemaVersion,
+		Confidence:                 decision.Confidence, FallbackReason: decision.FallbackReason,
 		RoutingInputs: routingInputs,
 	}
 	for _, fb := range decision.Fallbacks {

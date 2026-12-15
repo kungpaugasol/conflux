@@ -38,16 +38,20 @@ type Fallback struct {
 // Decision is the deterministic routing result. It is stored in context for
 // audit/ledger consumers.
 type Decision struct {
-	Provider             string     `json:"provider"`
-	Model                string     `json:"model"`
-	Reason               string     `json:"reason"`
-	PolicyVersion        string     `json:"policy_version"`
-	Fallbacks            []Fallback `json:"fallbacks,omitempty"`
-	AdvisorUsed          bool       `json:"advisor_used"`
-	ModelVersion         string     `json:"model_version"`
-	FeatureSchemaVersion uint32     `json:"feature_schema_version"`
-	Confidence           float64    `json:"confidence"`
-	FallbackReason       string     `json:"fallback_reason"`
+	Provider                   string     `json:"provider"`
+	Model                      string     `json:"model"`
+	Reason                     string     `json:"reason"`
+	PolicyVersion              string     `json:"policy_version"`
+	Fallbacks                  []Fallback `json:"fallbacks,omitempty"`
+	AdvisorUsed                bool       `json:"advisor_used"`
+	AdvisorMode                string     `json:"advisor_mode,omitempty"`
+	AdvisorRecommendedProvider string     `json:"advisor_recommended_provider,omitempty"`
+	AdvisorRecommendedModel    string     `json:"advisor_recommended_model,omitempty"`
+	CounterfactualCostMicros   int64      `json:"counterfactual_cost_micros,omitempty"`
+	ModelVersion               string     `json:"model_version"`
+	FeatureSchemaVersion       uint32     `json:"feature_schema_version"`
+	Confidence                 float64    `json:"confidence"`
+	FallbackReason             string     `json:"fallback_reason"`
 }
 
 // Advisor is the advisory routing surface implemented by the intelligence
@@ -67,8 +71,9 @@ type Router interface {
 type DeterministicRouter struct {
 	policy *Policy
 
-	advisorMu sync.RWMutex
-	advisor   Advisor
+	advisorMu   sync.RWMutex
+	advisor     Advisor
+	advisorMode AdvisorMode
 }
 
 // NewRouter builds a deterministic router from a validated policy.
@@ -85,7 +90,18 @@ func LoadRouterFromEnv() (*DeterministicRouter, error) {
 	if err != nil {
 		return nil, err
 	}
-	return NewRouter(policy)
+	mode, err := AdvisorModeFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	router, err := NewRouter(policy)
+	if err != nil {
+		return nil, err
+	}
+	if err := router.SetAdvisorMode(mode); err != nil {
+		return nil, err
+	}
+	return router, nil
 }
 
 // PolicyVersion returns the configured policy version.
@@ -112,6 +128,48 @@ func (r *DeterministicRouter) SetAdvisor(advisor Advisor) {
 	r.advisorMu.Lock()
 	r.advisor = advisor
 	r.advisorMu.Unlock()
+}
+
+// SetAdvisorMode sets off|shadow|active behavior for advisory calls.
+func (r *DeterministicRouter) SetAdvisorMode(mode AdvisorMode) error {
+	if r == nil {
+		return nil
+	}
+	parsed, err := ParseAdvisorMode(string(mode))
+	if err != nil {
+		return err
+	}
+	r.advisorMu.Lock()
+	r.advisorMode = parsed
+	r.advisorMu.Unlock()
+	return nil
+}
+
+// AdvisorMode returns the configured advisor mode (default off).
+func (r *DeterministicRouter) AdvisorMode() AdvisorMode {
+	if r == nil {
+		return AdvisorModeOff
+	}
+	r.advisorMu.RLock()
+	mode := r.advisorMode
+	r.advisorMu.RUnlock()
+	if mode == "" {
+		return AdvisorModeOff
+	}
+	return mode
+}
+
+func (r *DeterministicRouter) getAdvisorMode() AdvisorMode {
+	if r == nil {
+		return AdvisorModeOff
+	}
+	r.advisorMu.RLock()
+	mode := r.advisorMode
+	r.advisorMu.RUnlock()
+	if mode == "" {
+		return AdvisorModeOff
+	}
+	return mode
 }
 
 func (r *DeterministicRouter) getAdvisor() Advisor {
@@ -261,10 +319,20 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 	}
 
 	decision := buildDecision(cfg, working, primary, reason, meta, strategy == StrategyCheapestEligible)
+	mode := r.getAdvisorMode()
 	if cfg.Strategy != StrategyMLAssisted {
+		if mode == AdvisorModeShadow {
+			decision.AdvisorMode = string(AdvisorModeShadow)
+			r.applyShadowRecommendation(ctx, cfg, meta, working, budgetFeasible, &decision)
+		}
 		return decision, nil
 	}
+	decision.AdvisorMode = string(mode)
 	decision.FeatureSchemaVersion = r.policy.FeatureSchemaVersion()
+	if mode == AdvisorModeOff {
+		decision.FallbackReason = "advisor_mode_off"
+		return decision, nil
+	}
 
 	advisorCandidates := make([]Candidate, 0, len(working))
 	if budgetFeasible {
@@ -283,6 +351,10 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		decision.FallbackReason = "disabled"
 		return decision, nil
 	}
+	if mode == AdvisorModeShadow {
+		r.callAdvisorShadow(ctx, meta, advisorCandidates, &decision)
+		return decision, nil
+	}
 
 	req := buildRouteRequest(r.policy, meta, advisorCandidates)
 	resp, err := advisor.RecommendRoute(ctx, req)
@@ -299,20 +371,114 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		return decision, nil
 	}
 	top := resp.GetRecommendations()[0]
+	recommended := advisorCandidates[int(top.GetCandidateIndex())]
 	decision.ModelVersion = modelVersionString(resp.GetModelVersion())
 	decision.FeatureSchemaVersion = resp.GetFeatureSchemaVersion()
 	decision.Confidence = top.GetConfidence()
+	decision.AdvisorRecommendedProvider = recommended.Provider
+	decision.AdvisorRecommendedModel = recommended.Model
+	decision.CounterfactualCostMicros = routeCost(recommended, meta)
 	if decision.Confidence < r.policy.MLConfidenceThreshold() {
 		decision.FallbackReason = "below_threshold"
 		return decision, nil
 	}
-	chosen := advisorCandidates[int(top.GetCandidateIndex())]
-	decision = buildDecision(cfg, working, chosen, "ml_assisted", meta, strategy == StrategyCheapestEligible)
+	decision = buildDecision(cfg, working, recommended, "ml_assisted", meta, strategy == StrategyCheapestEligible)
+	decision.AdvisorMode = string(mode)
 	decision.AdvisorUsed = true
 	decision.ModelVersion = modelVersionString(resp.GetModelVersion())
 	decision.FeatureSchemaVersion = resp.GetFeatureSchemaVersion()
 	decision.Confidence = top.GetConfidence()
+	decision.AdvisorRecommendedProvider = recommended.Provider
+	decision.AdvisorRecommendedModel = recommended.Model
+	decision.CounterfactualCostMicros = routeCost(recommended, meta)
 	return decision, nil
+}
+
+func (r *DeterministicRouter) applyShadowRecommendation(
+	ctx context.Context,
+	cfg PolicyConfig,
+	meta metadata.RequestMeta,
+	working []Candidate,
+	budgetFeasible bool,
+	decision *Decision,
+) {
+	if decision == nil || !budgetFeasible {
+		return
+	}
+	advisorCandidates := make([]Candidate, 0, len(working))
+	for _, candidate := range working {
+		if r.policy.MLEligible(candidate.Provider, candidate.Model) || candidate.MLEligible {
+			advisorCandidates = append(advisorCandidates, candidate)
+		}
+	}
+	if len(advisorCandidates) == 0 {
+		advisorCandidates = append(advisorCandidates, working...)
+	}
+	advisor := r.getAdvisor()
+	if advisor == nil || len(advisorCandidates) == 0 {
+		return
+	}
+	req := buildRouteRequest(r.policy, meta, advisorCandidates)
+	resp, err := advisor.RecommendRoute(ctx, req)
+	if err != nil {
+		fallbackReason := fallback.Reason(err)
+		if fallbackReason == "" {
+			fallbackReason = "unavailable"
+		}
+		decision.FallbackReason = fallbackReason
+		return
+	}
+	if err := intelligencev1.ValidateRouteResponse(req, resp); err != nil {
+		decision.FallbackReason = "invalid_response"
+		return
+	}
+	top := resp.GetRecommendations()[0]
+	recommended := advisorCandidates[int(top.GetCandidateIndex())]
+	decision.AdvisorMode = string(AdvisorModeShadow)
+	decision.AdvisorUsed = false
+	decision.ModelVersion = modelVersionString(resp.GetModelVersion())
+	decision.FeatureSchemaVersion = resp.GetFeatureSchemaVersion()
+	decision.Confidence = top.GetConfidence()
+	decision.AdvisorRecommendedProvider = recommended.Provider
+	decision.AdvisorRecommendedModel = recommended.Model
+	decision.CounterfactualCostMicros = routeCost(recommended, meta)
+	_ = cfg
+}
+
+func (r *DeterministicRouter) callAdvisorShadow(
+	ctx context.Context,
+	meta metadata.RequestMeta,
+	advisorCandidates []Candidate,
+	decision *Decision,
+) {
+	advisor := r.getAdvisor()
+	if advisor == nil || decision == nil {
+		return
+	}
+	req := buildRouteRequest(r.policy, meta, advisorCandidates)
+	resp, err := advisor.RecommendRoute(ctx, req)
+	if err != nil {
+		fallbackReason := fallback.Reason(err)
+		if fallbackReason == "" {
+			fallbackReason = "unavailable"
+		}
+		decision.FallbackReason = fallbackReason
+		return
+	}
+	if err := intelligencev1.ValidateRouteResponse(req, resp); err != nil {
+		decision.FallbackReason = "invalid_response"
+		return
+	}
+	top := resp.GetRecommendations()[0]
+	recommended := advisorCandidates[int(top.GetCandidateIndex())]
+	decision.AdvisorMode = string(AdvisorModeShadow)
+	decision.AdvisorUsed = false
+	decision.ModelVersion = modelVersionString(resp.GetModelVersion())
+	decision.FeatureSchemaVersion = resp.GetFeatureSchemaVersion()
+	decision.Confidence = top.GetConfidence()
+	decision.AdvisorRecommendedProvider = recommended.Provider
+	decision.AdvisorRecommendedModel = recommended.Model
+	decision.CounterfactualCostMicros = routeCost(recommended, meta)
 }
 
 func buildDecision(cfg PolicyConfig, eligible []Candidate, primary Candidate, reason string, meta metadata.RequestMeta, byCost bool) Decision {

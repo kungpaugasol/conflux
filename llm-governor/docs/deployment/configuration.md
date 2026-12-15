@@ -92,6 +92,7 @@ applies the migrations directory at initdb time.
 | Key | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `INTEL_ENABLED` | bool | `false` | no | Enables advisory Python routing/embeddings; `false` is Phase 4 deterministic behavior. |
+| `ADVISOR_MODE` | off\|shadow\|active | `off` | no | `off` skips advisor calls; `shadow` calls advisor and records recommendation/confidence/counterfactual cost without changing served model; `active` lets a confident advisor pick the model. |
 | `INTEL_ADDR` | string | `unix:///run/intel/intel.sock` | no | Advisory gRPC target; `unix:///path` or `tcp://host:port`. |
 | `INTEL_ROUTE_TIMEOUT` | Go duration | `20ms` | no | Per-call `RecommendRoute` deadline. |
 | `INTEL_EMBED_TIMEOUT` | Go duration | `100ms` | no | Per-call `Embed` deadline. |

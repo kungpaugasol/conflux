@@ -19,7 +19,7 @@ PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
 PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
 GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
 
-.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config quality-regen claims-check reports-check repro perf-quick
 
 help:
 	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
@@ -142,3 +142,20 @@ bench-quality-check:
 bench-config:
 	@test -n "$(CONFIG)" || { echo "usage: make bench-config CONFIG=c1"; exit 2; }
 	$(BENCH_COMPOSE) --profile $(CONFIG) up -d
+
+quality-regen:
+	cd $(PY_DIR) && uv run --extra dev python ../../benchmarks/routing/export_training_view.py
+	cd $(PY_DIR) && uv run --extra dev python -m training.pipelines.train
+	cd $(PY_DIR) && uv run --extra dev python -m evaluation.benchmarks.router_eval
+	cd $(PY_DIR) && uv run --extra dev python ../../benchmarks/routing/ablate_c5.py
+	cd $(PY_DIR) && uv run --extra dev python ../../benchmarks/routing/generate_reports.py
+
+claims-check:
+	cd $(PY_DIR) && uv run --extra dev python ../../benchmarks/routing/claims_check.py
+
+reports-check:
+	cd $(PY_DIR) && uv run --extra dev python ../../benchmarks/routing/reports_check.py
+
+perf-quick: bench-quick
+
+repro: perf-quick quality-regen reports-check claims-check

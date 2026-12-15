@@ -118,12 +118,16 @@ func (r *Recorder) toEvent(d pipeline.PolicyDecision) events.Event {
 		FeatureSchemaVersion: d.FeatureSchemaVersion,
 	}
 	ev.RoutingDecision = events.RoutingDecisionSummary{
-		Strategy:            d.Strategy,
-		Reason:              d.Reason,
-		FallbackChain:       append([]string(nil), d.FallbackChain...),
-		AdvisorUsed:         d.AdvisorUsed,
-		AdvisorModelVersion: d.ModelVersion,
-		Confidence:          d.Confidence,
+		Strategy:                   d.Strategy,
+		Reason:                     d.Reason,
+		FallbackChain:              append([]string(nil), d.FallbackChain...),
+		AdvisorUsed:                d.AdvisorUsed,
+		AdvisorMode:                d.AdvisorMode,
+		AdvisorRecommendedProvider: d.AdvisorRecommendedProvider,
+		AdvisorRecommendedModel:    d.AdvisorRecommendedModel,
+		CounterfactualCostMicros:   d.CounterfactualCostMicros,
+		AdvisorModelVersion:        d.ModelVersion,
+		Confidence:                 d.Confidence,
 	}
 	if d.Stage == "settle" {
 		ev.SettledCostMicros = d.ActualCostMicros
@@ -141,11 +145,13 @@ func (r *Recorder) toEvent(d pipeline.PolicyDecision) events.Event {
 			MLEligible:     d.RoutingInputs.MLEligible,
 			Features:       mapFeatures(d.RoutingInputs.Features),
 			AdvisorRecommendation: events.AdvisorRecommendation{
-				Provider:            d.RoutingInputs.AdvisorRecommendation.Provider,
-				Model:               d.RoutingInputs.AdvisorRecommendation.Model,
-				Confidence:          d.RoutingInputs.AdvisorRecommendation.Confidence,
-				AdvisorModelVersion: d.RoutingInputs.AdvisorRecommendation.AdvisorModelVersion,
-				AdvisorUsed:         d.RoutingInputs.AdvisorRecommendation.AdvisorUsed,
+				Provider:                 d.RoutingInputs.AdvisorRecommendation.Provider,
+				Model:                    d.RoutingInputs.AdvisorRecommendation.Model,
+				Confidence:               d.RoutingInputs.AdvisorRecommendation.Confidence,
+				AdvisorModelVersion:      d.RoutingInputs.AdvisorRecommendation.AdvisorModelVersion,
+				AdvisorUsed:              d.RoutingInputs.AdvisorRecommendation.AdvisorUsed,
+				AdvisorMode:              d.RoutingInputs.AdvisorRecommendation.AdvisorMode,
+				CounterfactualCostMicros: d.RoutingInputs.AdvisorRecommendation.CounterfactualCostMicros,
 			},
 			PolicyVersion:        d.RoutingInputs.PolicyVersion,
 			PricingVersion:       d.RoutingInputs.PricingVersion,

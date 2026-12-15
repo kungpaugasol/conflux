@@ -76,12 +76,16 @@ type Latency struct {
 
 // RoutingDecisionSummary is the compact routing decision stored on an event.
 type RoutingDecisionSummary struct {
-	Strategy            string   `json:"strategy"`
-	Reason              string   `json:"reason"`
-	FallbackChain       []string `json:"fallback_chain"`
-	AdvisorUsed         bool     `json:"advisor_used"`
-	AdvisorModelVersion string   `json:"advisor_model_version"`
-	Confidence          float64  `json:"confidence"`
+	Strategy                   string   `json:"strategy"`
+	Reason                     string   `json:"reason"`
+	FallbackChain              []string `json:"fallback_chain"`
+	AdvisorUsed                bool     `json:"advisor_used"`
+	AdvisorMode                string   `json:"advisor_mode,omitempty"`
+	AdvisorRecommendedProvider string   `json:"advisor_recommended_provider,omitempty"`
+	AdvisorRecommendedModel    string   `json:"advisor_recommended_model,omitempty"`
+	CounterfactualCostMicros   int64    `json:"counterfactual_cost_micros,omitempty"`
+	AdvisorModelVersion        string   `json:"advisor_model_version"`
+	Confidence                 float64  `json:"confidence"`
 }
 
 // AdminAction describes an administrative action event.
@@ -148,11 +152,13 @@ type RoutingCandidate struct {
 
 // AdvisorRecommendation captures the advisory routing recommendation.
 type AdvisorRecommendation struct {
-	Provider            string  `json:"provider"`
-	Model               string  `json:"model"`
-	Confidence          float64 `json:"confidence"`
-	AdvisorModelVersion string  `json:"advisor_model_version"`
-	AdvisorUsed         bool    `json:"advisor_used"`
+	Provider                 string  `json:"provider"`
+	Model                    string  `json:"model"`
+	Confidence               float64 `json:"confidence"`
+	AdvisorModelVersion      string  `json:"advisor_model_version"`
+	AdvisorUsed              bool    `json:"advisor_used"`
+	AdvisorMode              string  `json:"advisor_mode,omitempty"`
+	CounterfactualCostMicros int64   `json:"counterfactual_cost_micros,omitempty"`
 }
 
 // RoutingInputs stores replay inputs for a routing decision.
