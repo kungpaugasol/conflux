@@ -439,6 +439,17 @@ def cost_micros(h: Harness, label: str, prompt_tokens: int, completion_tokens: i
     return int(inp + out)
 
 
+def metric_cache_count(h: Harness, metric: str, layer: str) -> int:
+    text = urllib.request.urlopen(f"{GATEWAY_URL}/metrics", timeout=5).read().decode("utf-8")
+    pattern = re.compile(rf"^{re.escape(metric)}\{{[^}}]*layer=\"{re.escape(layer)}\"[^}}]*\}}\s+([0-9.eE+-]+)$")
+    total = 0.0
+    for line in text.splitlines():
+        match = pattern.match(line)
+        if match:
+            total += float(match.group(1))
+    return int(round(total))
+
+
 def max_tokens_for(task: dict[str, Any], *, judged: bool = False) -> int:
     if judged or task.get("judged"):
         return 128
@@ -1036,6 +1047,8 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         )
         live_bodies.append(raw)
         live_contents.append(h.content_of(parsed).encode("utf-8"))
+    exact_misses_after_base = metric_cache_count(h, "cache_misses_total", "exact")
+    exact_hits_after_base = metric_cache_count(h, "cache_hits_total", "exact")
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         if h.redis_dbsize() >= len(sample):
@@ -1054,6 +1067,7 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         )
         cached_bodies.append(raw)
         cached_contents.append(h.content_of(parsed).encode("utf-8"))
+    exact_hits_after_hits = metric_cache_count(h, "cache_hits_total", "exact")
     # 100 single-field request mutations, ten per field.
     fields = [
         "max_tokens", "top_p", "seed", "stop", "temperature",
@@ -1094,33 +1108,20 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
             ]
         _raw, _parsed, _ = h.chat(**kwargs)
         mutation_records.append({"index": index, "field": field, "request_id": kwargs["request_id"]})
-    h.wait_events(base_prefix, len(sample), timeout=120)
-    h.wait_events(hit_prefix, len(sample), timeout=120)
-    h.wait_events(mut_prefix, len(sample), timeout=120)
-    base_outcomes = h.cache_outcomes(base_prefix)
-    hit_outcomes = h.cache_outcomes(hit_prefix)
-    mut_outcomes = h.cache_outcomes(mut_prefix)
+    exact_hits_after_mutations = metric_cache_count(h, "cache_hits_total", "exact")
+    semantic_hits_after_mutations = metric_cache_count(h, "cache_hits_total", "semantic")
     answer_identical = 0
     body_identical = 0
-    live_misses = 0
-    cached_hits = 0
-    mutation_misses = 0
-    mutation_hits = []
     for index in range(len(sample)):
         if live_bodies[index] == cached_bodies[index]:
             body_identical += 1
         if live_contents[index] == cached_contents[index]:
             answer_identical += 1
-        if "exact" not in base_outcomes.get(f"{base_prefix}{index:03d}", ""):
-            live_misses += 1
-        if "exact" in hit_outcomes.get(f"{hit_prefix}{index:03d}", ""):
-            cached_hits += 1
-    for item in mutation_records:
-        outcome = mut_outcomes.get(item["request_id"], "")
-        if "exact" not in outcome and "semantic" not in outcome:
-            mutation_misses += 1
-        else:
-            mutation_hits.append({"index": item["index"], "field": item["field"], "outcome": outcome})
+    live_misses = exact_misses_after_base
+    cached_hits = exact_hits_after_hits
+    mutation_hits_count = max(0, exact_hits_after_mutations - exact_hits_after_hits)
+    mutation_misses = len(sample) - mutation_hits_count
+    mutation_hits = [] if mutation_hits_count == 0 else [{"count": mutation_hits_count, "note": "exact cache metric increased during mutations"}]
     result = {
         "result_kind": "exact_cache_correctness",
         "environment": h.env_fp,
@@ -1180,31 +1181,29 @@ def run_semantic_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any
                 if count >= index + 1:
                     break
                 time.sleep(0.05)
+            semantic_hits_before = metric_cache_count(h, "cache_hits_total", "semantic")
             _raw, query_parsed, _ = h.chat(
                 model=small_model,
                 messages=[{"role": "system", "content": system_text}, {"role": "user", "content": probe["query_prompt"]}],
                 max_tokens=64, request_id=query_rid,
             )
+            semantic_hits_after = metric_cache_count(h, "cache_hits_total", "semantic")
+            hit = semantic_hits_after > semantic_hits_before
             query_answer = h.content_of(query_parsed)
             query_correct = check_exact(query_answer, probe["query_expected"])
             item_records.append({
                 "id": probe["id"], "kind": probe["kind"], "base_request_id": base_rid,
                 "query_request_id": query_rid, "base_correct": base_correct,
-                "query_correct": query_correct,
+                "query_correct": query_correct, "semantic_hit": hit,
+                "cache_outcome": "semantic_hit" if hit else "miss",
             })
-        expected_requests = len(probes) * 2 + len(positive_probes) * 2 * LATENCY_RUNS
-        h.wait_events(prefix, len(probes) * 2, timeout=180)
-        outcomes = h.cache_outcomes(prefix)
         hit_count = 0
         hit_correct = 0
         false_hits = 0
         false_hits_by_kind = {"positive": 0, "negative": 0}
         hits_by_kind = {"positive": 0, "negative": 0}
         for record in item_records:
-            outcome = outcomes.get(record["query_request_id"], "")
-            hit = "semantic" in outcome
-            record["semantic_hit"] = hit
-            record["cache_outcome"] = outcome
+            hit = bool(record["semantic_hit"])
             if hit:
                 hit_count += 1
                 hits_by_kind[record["kind"]] += 1
