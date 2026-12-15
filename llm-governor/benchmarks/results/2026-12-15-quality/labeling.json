@@ -1,0 +1,146 @@
+{
+  "coverage": {
+    "judged_unscored": 90,
+    "objective_labeled": 915,
+    "splits": {
+      "test": 207,
+      "train": 513,
+      "val": 195
+    },
+    "tiers": {
+      "1": 240,
+      "2": 240,
+      "3": 240,
+      "4": 195
+    }
+  },
+  "coverage_assertion": {
+    "mismatches": 0,
+    "missing": 0,
+    "passed": true
+  },
+  "dataset_path": "benchmarks/routing/testdata/quality_tasks.jsonl",
+  "dataset_sha256": "f17470d62de345a9c633fafefacbebc234dfa3995aa608179190ff791c041be9",
+  "environment": {
+    "commit_hash": "b9db13f0b43e3b65ad370623e7ae9e3c6e6b5e7b",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.14.10",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "judge": {
+    "label": "llama3.1:8b",
+    "role": "large"
+  },
+  "models": {
+    "large": {
+      "context_length": 131072,
+      "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+      "family": "llama",
+      "label": "llama3.1:8b",
+      "parameter_size": "8.0B",
+      "provider": "ollama_large",
+      "quantization": "Q4_K_M",
+      "role": "large",
+      "seed_requested": 0,
+      "server_version": "0.40.19",
+      "temperature": 0.0
+    },
+    "medium": {
+      "context_length": 32768,
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "family": "qwen2",
+      "label": "qwen2.5-coder:7b",
+      "parameter_size": "7.6B",
+      "provider": "ollama_medium",
+      "quantization": "Q4_K_M",
+      "role": "medium",
+      "seed_requested": 0,
+      "server_version": "0.40.19",
+      "temperature": 0.0
+    },
+    "small": {
+      "context_length": 16384,
+      "digest": "3ddd2d3fc8d2b5fe039d18f859271132fd9c7960ef0be1864984442dc2a915d3",
+      "family": "llama",
+      "label": "deepseek-coder:latest",
+      "parameter_size": "1B",
+      "provider": "ollama_small",
+      "quantization": "Q4_0",
+      "role": "small",
+      "seed_requested": 0,
+      "server_version": "0.40.19",
+      "temperature": 0.0
+    }
+  },
+  "objective_runs": 915,
+  "per_model_test": {
+    "large": {
+      "accuracy": {
+        "high": 0.607947,
+        "low": 0.378324,
+        "rate": 0.492754,
+        "successes": 34,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "model_label": "llama3.1:8b",
+      "synthetic_cost_micros": 6817,
+      "test_tasks": 69
+    },
+    "medium": {
+      "accuracy": {
+        "high": 0.791504,
+        "low": 0.579164,
+        "rate": 0.695652,
+        "successes": 48,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "model_label": "qwen2.5-coder:7b",
+      "synthetic_cost_micros": 2437,
+      "test_tasks": 69
+    },
+    "small": {
+      "accuracy": {
+        "high": 0.296129,
+        "low": 0.113547,
+        "rate": 0.188406,
+        "successes": 13,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "model_label": "deepseek-coder:latest",
+      "synthetic_cost_micros": 1623,
+      "test_tasks": 69
+    }
+  },
+  "pricing_basis": "synthetic, tier-proportional, not real vendor pricing",
+  "pricing_version": "quality-pricing-synthetic-v1",
+  "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1",
+  "result_kind": "quality_labeling",
+  "run_id": "2e382ac44c",
+  "runs_total": 1005,
+  "seed": 0,
+  "synthetic_cost_fields": {
+    "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+    "cost_synthetic": true
+  },
+  "temperature": 0.0
+}

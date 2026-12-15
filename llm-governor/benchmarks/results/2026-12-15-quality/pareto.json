@@ -1,0 +1,147 @@
+{
+  "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+  "cost_synthetic": true,
+  "environment": {
+    "commit_hash": "b9db13f0b43e3b65ad370623e7ae9e3c6e6b5e7b",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.14.10",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "oracle": {
+    "accuracy": {
+      "high": 0.816055,
+      "low": 0.609527,
+      "rate": 0.724638,
+      "successes": 50,
+      "trials": 69
+    },
+    "definition": "per task, cheapest model whose checker score is 1; unsolved tasks have no correct model",
+    "solved_tasks": 50,
+    "synthetic_cost_micros": 1824,
+    "synthetic_cost_per_solved_task_micros": 36.48,
+    "test_tasks": 69,
+    "unsolved_tasks": 19
+  },
+  "points": [
+    {
+      "accuracy": 0.188406,
+      "accuracy_wilson": {
+        "high": 0.296129,
+        "low": 0.113547,
+        "rate": 0.188406,
+        "successes": 13,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency_p50_ms_median": 93.344,
+      "latency_p99_ms_median": 99.68,
+      "strategy": "always-small",
+      "synthetic_cost_micros": 1623,
+      "unstable": false
+    },
+    {
+      "accuracy": 0.695652,
+      "accuracy_wilson": {
+        "high": 0.791504,
+        "low": 0.579164,
+        "rate": 0.695652,
+        "successes": 48,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency_p50_ms_median": 230.976,
+      "latency_p99_ms_median": 829.184,
+      "strategy": "always-medium",
+      "synthetic_cost_micros": 2437,
+      "unstable": true
+    },
+    {
+      "accuracy": 0.492754,
+      "accuracy_wilson": {
+        "high": 0.607947,
+        "low": 0.378324,
+        "rate": 0.492754,
+        "successes": 34,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency_p50_ms_median": 316.288,
+      "latency_p99_ms_median": 1153.536,
+      "strategy": "always-large",
+      "synthetic_cost_micros": 6817,
+      "unstable": true
+    },
+    {
+      "accuracy": 0.521739,
+      "accuracy_wilson": {
+        "high": 0.635313,
+        "low": 0.405873,
+        "rate": 0.521739,
+        "successes": 36,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency_p50_ms_median": 1884.672,
+      "latency_p99_ms_median": 6518.784,
+      "strategy": "cheapest-eligible",
+      "synthetic_cost_micros": 2738,
+      "unstable": false
+    },
+    {
+      "accuracy": 0.434783,
+      "accuracy_wilson": {
+        "high": 0.552116,
+        "low": 0.324328,
+        "rate": 0.434783,
+        "successes": 30,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency_p50_ms_median": 2509.824,
+      "latency_p99_ms_median": 9261.056,
+      "strategy": "tier-rule",
+      "synthetic_cost_micros": 2582,
+      "unstable": false
+    },
+    {
+      "accuracy": 0.724638,
+      "accuracy_wilson": {
+        "high": 0.816055,
+        "low": 0.609527,
+        "rate": 0.724638,
+        "successes": 50,
+        "trials": 69
+      },
+      "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+      "cost_synthetic": true,
+      "latency_p50_ms_median": null,
+      "latency_p99_ms_median": null,
+      "note": "cost sums cheapest correct model per solved task; unsolved tasks excluded from cost",
+      "strategy": "oracle",
+      "synthetic_cost_micros": 1824,
+      "unstable": false
+    }
+  ],
+  "pricing_basis": "synthetic, tier-proportional, not real vendor pricing",
+  "pricing_version": "quality-pricing-synthetic-v1",
+  "result_kind": "quality_cost_pareto"
+}

@@ -1,0 +1,125 @@
+{
+  "environment": {
+    "commit_hash": "b9db13f0b43e3b65ad370623e7ae9e3c6e6b5e7b",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.14.10",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "false_hit_definition": "semantic cache hit whose returned answer fails the task checker, divided by all queries",
+  "result_kind": "semantic_false_hit_table",
+  "rows": [
+    {
+      "false_hit_rate": {
+        "high": 0.596168,
+        "low": 0.403832,
+        "rate": 0.5,
+        "successes": 50,
+        "trials": 100
+      },
+      "false_hits": 50,
+      "false_hits_by_kind": {
+        "negative": 50,
+        "positive": 0
+      },
+      "hit_answer_correctness": {
+        "high": 0.596168,
+        "low": 0.403832,
+        "rate": 0.5,
+        "successes": 50,
+        "trials": 100
+      },
+      "hit_rate": {
+        "high": 1.0,
+        "low": 0.963007,
+        "rate": 1.0,
+        "successes": 100,
+        "trials": 100
+      },
+      "hits": 100,
+      "queries": 100,
+      "threshold": 0.9
+    },
+    {
+      "false_hit_rate": {
+        "high": 0.537719,
+        "low": 0.34672,
+        "rate": 0.44,
+        "successes": 44,
+        "trials": 100
+      },
+      "false_hits": 44,
+      "false_hits_by_kind": {
+        "negative": 44,
+        "positive": 0
+      },
+      "hit_answer_correctness": {
+        "high": 0.629541,
+        "low": 0.431783,
+        "rate": 0.531915,
+        "successes": 50,
+        "trials": 94
+      },
+      "hit_rate": {
+        "high": 0.972214,
+        "low": 0.875232,
+        "rate": 0.94,
+        "successes": 94,
+        "trials": 100
+      },
+      "hits": 94,
+      "queries": 100,
+      "threshold": 0.95
+    },
+    {
+      "false_hit_rate": {
+        "high": 0.124768,
+        "low": 0.027786,
+        "rate": 0.06,
+        "successes": 6,
+        "trials": 100
+      },
+      "false_hits": 6,
+      "false_hits_by_kind": {
+        "negative": 6,
+        "positive": 0
+      },
+      "hit_answer_correctness": {
+        "high": 0.949961,
+        "low": 0.785316,
+        "rate": 0.892857,
+        "successes": 50,
+        "trials": 56
+      },
+      "hit_rate": {
+        "high": 0.65328,
+        "low": 0.462281,
+        "rate": 0.56,
+        "successes": 56,
+        "trials": 100
+      },
+      "hits": 56,
+      "queries": 100,
+      "threshold": 0.98
+    }
+  ],
+  "safe_thresholds": [],
+  "safety_criterion": "recommend only if false_hits == 0 and 95% Wilson upper bound on false_hit_rate <= 0.05",
+  "synthetic_cost_fields": {
+    "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+    "cost_synthetic": true
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "all_assertions_passed": true,
+  "assertions": {
+    "answer_bytes_identical": {
+      "count": 100,
+      "expected": 100,
+      "passed": true
+    },
+    "cached_second_request_hit": {
+      "count": 100,
+      "expected": 100,
+      "passed": true
+    },
+    "full_body_bytes_identical": {
+      "count": 100,
+      "expected": 100,
+      "passed": true
+    },
+    "live_first_request_miss": {
+      "count": 100,
+      "expected": 100,
+      "passed": true
+    },
+    "param_mutation_miss": {
+      "count": 100,
+      "expected": 100,
+      "passed": true
+    }
+  },
+  "environment": {
+    "commit_hash": "b9db13f0b43e3b65ad370623e7ae9e3c6e6b5e7b",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.14.10",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "model": "qwen2.5-coder:7b",
+  "mutation_fields": [
+    "max_tokens",
+    "top_p",
+    "seed",
+    "stop",
+    "temperature",
+    "system_prompt",
+    "user_text",
+    "model",
+    "presence_penalty",
+    "history"
+  ],
+  "mutation_hits": [],
+  "result_kind": "exact_cache_correctness",
+  "sample_size": 100,
+  "synthetic_cost_fields": {
+    "cost_basis": "synthetic, tier-proportional, not real vendor pricing",
+    "cost_synthetic": true
+  }
+}

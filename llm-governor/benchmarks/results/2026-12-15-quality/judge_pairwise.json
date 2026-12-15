@@ -1,0 +1,2265 @@
+{
+  "comparisons": 90,
+  "environment": {
+    "commit_hash": "b9db13f0b43e3b65ad370623e7ae9e3c6e6b5e7b",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.14.10",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "human_sample": [
+    {
+      "item_id": "h-001",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-001"
+    },
+    {
+      "item_id": "h-002",
+      "judge_resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-002"
+    },
+    {
+      "item_id": "h-003",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-003"
+    },
+    {
+      "item_id": "h-004",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-004"
+    },
+    {
+      "item_id": "h-005",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-005"
+    },
+    {
+      "item_id": "h-006",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-006"
+    },
+    {
+      "item_id": "h-007",
+      "judge_resolved_winner_role": "large",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-007"
+    },
+    {
+      "item_id": "h-008",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-008"
+    },
+    {
+      "item_id": "h-009",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-009"
+    },
+    {
+      "item_id": "h-010",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-010"
+    },
+    {
+      "item_id": "h-011",
+      "judge_resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-011"
+    },
+    {
+      "item_id": "h-012",
+      "judge_resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-012"
+    },
+    {
+      "item_id": "h-013",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-013"
+    },
+    {
+      "item_id": "h-014",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-014"
+    },
+    {
+      "item_id": "h-015",
+      "judge_resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-015"
+    },
+    {
+      "item_id": "h-016",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-016"
+    },
+    {
+      "item_id": "h-017",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-017"
+    },
+    {
+      "item_id": "h-018",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-018"
+    },
+    {
+      "item_id": "h-019",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-019"
+    },
+    {
+      "item_id": "h-020",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-020"
+    },
+    {
+      "item_id": "h-021",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-021"
+    },
+    {
+      "item_id": "h-022",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-022"
+    },
+    {
+      "item_id": "h-023",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-023"
+    },
+    {
+      "item_id": "h-024",
+      "judge_resolved_winner_role": "large",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-024"
+    },
+    {
+      "item_id": "h-025",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-025"
+    },
+    {
+      "item_id": "h-026",
+      "judge_resolved_winner_role": "large",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-026"
+    },
+    {
+      "item_id": "h-027",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-027"
+    },
+    {
+      "item_id": "h-028",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-028"
+    },
+    {
+      "item_id": "h-029",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "large",
+      "role_b": "small",
+      "task_id": "j-029"
+    },
+    {
+      "item_id": "h-030",
+      "judge_resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "task_id": "j-030"
+    }
+  ],
+  "judge_human_agreement": {
+    "reason": "no human labels supplied; template committed with empty preferred fields",
+    "sample_size": 30,
+    "status": "not_reported",
+    "template_path": "benchmarks/results/2026-12-15-quality/judge_human_template.jsonl"
+  },
+  "judge_model": "llama3.1:8b",
+  "judge_model_metadata": {
+    "context_length": 131072,
+    "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+    "family": "llama",
+    "label": "llama3.1:8b",
+    "parameter_size": "8.0B",
+    "provider": "ollama_large",
+    "quantization": "Q4_K_M",
+    "role": "large",
+    "seed_requested": 0,
+    "server_version": "0.40.19",
+    "temperature": 0.0
+  },
+  "judge_role": "large",
+  "judged_tasks": 30,
+  "pairs_per_task": 3,
+  "pairwise_results": [
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-001"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-001"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-001"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": true,
+      "resolved_winner_role": "medium",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "test",
+      "task_id": "j-002"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "large"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-002"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-002"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "val",
+      "task_id": "j-003"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-003"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-003"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": true,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-004"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-004"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-004"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-005"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-005"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-005"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "val",
+      "task_id": "j-006"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-006"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-006"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-007"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "large"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-007"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-007"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-008"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-008"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-008"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "val",
+      "task_id": "j-009"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-009"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-009"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "test",
+      "task_id": "j-010"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-010"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-010"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "val",
+      "task_id": "j-011"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "large"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-011"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-011"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-012"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "large"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-012"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-012"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-013"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-013"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-013"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-014"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-014"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-014"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": true,
+      "resolved_winner_role": "medium",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-015"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "large"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-015"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-015"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-016"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-016"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-016"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": true,
+      "resolved_winner_role": "medium",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-017"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-017"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-017"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-018"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-018"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-018"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-019"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-019"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-019"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-020"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-020"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-020"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": true,
+      "resolved_winner_role": "medium",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-021"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-021"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-021"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-022"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-022"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-022"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "test",
+      "task_id": "j-023"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-023"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-023"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-024"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "large"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-024"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-024"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-025"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-025"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-025"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": true,
+      "resolved_winner_role": "medium",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "train",
+      "task_id": "j-026"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "B",
+          "winner_role": "large"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": true,
+      "resolved_winner_role": "large",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-026"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "train",
+      "task_id": "j-026"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "test",
+      "task_id": "j-027"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-027"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-027"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "tie",
+          "winner_role": "tie"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "test",
+      "task_id": "j-028"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-028"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "test",
+      "task_id": "j-028"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "val",
+      "task_id": "j-029"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-029"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-029"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "medium"
+        }
+      ],
+      "pair": "small-vs-medium",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "medium",
+      "split": "val",
+      "task_id": "j-030"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "small"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "small-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "small",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-030"
+    },
+    {
+      "judge_model": "llama3.1:8b",
+      "orders": [
+        {
+          "order": "AB",
+          "winner_label": "A",
+          "winner_role": "medium"
+        },
+        {
+          "order": "BA",
+          "winner_label": "A",
+          "winner_role": "large"
+        }
+      ],
+      "pair": "medium-vs-large",
+      "position_consistent": false,
+      "resolved_winner_role": "tie",
+      "role_a": "medium",
+      "role_b": "large",
+      "split": "val",
+      "task_id": "j-030"
+    }
+  ],
+  "parse_errors": 24,
+  "position_bias": {
+    "A_wins": 135,
+    "B_wins": 14,
+    "ties": 31
+  },
+  "position_consistency": {
+    "high": 0.306348,
+    "low": 0.139526,
+    "rate": 0.211111,
+    "successes": 19,
+    "trials": 90
+  },
+  "positions": 180,
+  "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1;rubric=judge-rubric-v1",
+  "result_kind": "judge_pairwise",
+  "rubric_version": "judge-rubric-v1",
+  "self_preference": {
+    "comparisons_involving_judge": 60,
+    "judge_losses": 0,
+    "judge_role": "large",
+    "judge_wins": 7,
+    "ties": 53,
+    "win_rate_excluding_ties": 1.0
+  }
+}

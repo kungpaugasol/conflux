@@ -1,0 +1,89 @@
+{
+  "dataset_sha256": "f17470d62de345a9c633fafefacbebc234dfa3995aa608179190ff791c041be9",
+  "environment": {
+    "commit_hash": "b9db13f0b43e3b65ad370623e7ae9e3c6e6b5e7b",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.14.10",
+    "ram_bytes": 33303973888,
+    "tracked_tree_clean": true
+  },
+  "files": [
+    {
+      "bytes": 260231,
+      "path": "baselines.json",
+      "sha256": "840b9ddc1da6a1851ac53df1eae336d976132ad31d72c2a6cc5d81b20d5f1992"
+    },
+    {
+      "bytes": 1721,
+      "path": "exact_cache.json",
+      "sha256": "325159d8d38dffd9b5078b592d922c59ba57e9d4a20c6141a593dbfa938d1ff8"
+    },
+    {
+      "bytes": 43174,
+      "path": "judge_human_template.jsonl",
+      "sha256": "f4db2842243436e70cc603bc7f630e84ee565be3b53d2455a37aa2319be65aa8"
+    },
+    {
+      "bytes": 51918,
+      "path": "judge_pairwise.json",
+      "sha256": "ca837bb65e773040daeeda91584031e0121522695358bdd7ce4ab6292f550562"
+    },
+    {
+      "bytes": 4149,
+      "path": "labeling.json",
+      "sha256": "a2c9614c7d49fe51eceaac2e0923ad985e5ef96896225bd43bf68536b7706d9d"
+    },
+    {
+      "bytes": 4394,
+      "path": "pareto.json",
+      "sha256": "955f4040073244c6911e9d4d4dd4a0d925661ae0960829383e3836897aec6311"
+    },
+    {
+      "bytes": 594614,
+      "path": "quality_labels.jsonl",
+      "sha256": "218ac198d1d67ea60c3ee1b696ef9a4f33583116ec9d8c9b49b6d97307c4411d"
+    },
+    {
+      "bytes": 80871,
+      "path": "semantic_cache.json",
+      "sha256": "540be0eea60ba59555c4dec8c7e3f93a72a510398d5cb6521a928475f102cbc0"
+    },
+    {
+      "bytes": 3104,
+      "path": "semantic_false_hits.json",
+      "sha256": "d7ff0763bfe3ca16302f0d7357abf4f1308ad28249e265af7198c265f6139c9a"
+    },
+    {
+      "bytes": 56917,
+      "path": "semantic_threshold_0.90.json",
+      "sha256": "2771a06f856146ada0f297fb2056798aa33338e9d981583e92216d32557a220e"
+    },
+    {
+      "bytes": 56830,
+      "path": "semantic_threshold_0.95.json",
+      "sha256": "69ceb231cd0a82e8b03c44cc44ce4ea4e085810b2aaea9735cd7c2a79bcb43bb"
+    },
+    {
+      "bytes": 56791,
+      "path": "semantic_threshold_0.98.json",
+      "sha256": "53e9622b285a90d8b288f9b9fdf6732e1e8611e81a6ffde71252b9b7e16182a9"
+    }
+  ],
+  "pricing_basis": "synthetic, tier-proportional, not real vendor pricing",
+  "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1",
+  "result_kind": "manifest",
+  "run_id": "2e382ac44c"
+}
