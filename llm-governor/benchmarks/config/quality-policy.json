@@ -4,7 +4,7 @@
   "static_map": {
     "deepseek-coder:latest": "deepseek-coder:latest",
     "qwen2.5-coder:7b": "qwen2.5-coder:7b",
-    "llama3.1:8b": "qwen2.5:14b"
+    "llama3.1:8b": "llama3.1:8b"
   },
   "fallback_chain": [
     "deepseek-coder:latest",
