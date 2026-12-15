@@ -462,8 +462,8 @@ def build_root_results(eval_data: dict[str, Any], ablation: dict[str, Any]) -> l
         (
             f"- Gateway C5 median p50 {perf_c5['summary']['latency_ms']['p50_ms']['median']} ms "
             f"vs direct C0 {perf_c0['summary']['latency_ms']['p50_ms']['median']} ms "
-            f"(Session A, [C5](../../llm-governor/benchmarks/results/2026-12-14-perf/C5-W1-rps50.json), "
-            f"[C0](../../llm-governor/benchmarks/results/2026-12-14-perf/C0-W1-rps250.json)).",
+            f"(Session A, [C5](llm-governor/benchmarks/results/2026-12-14-perf/C5-W1-rps50.json), "
+            f"[C0](llm-governor/benchmarks/results/2026-12-14-perf/C0-W1-rps250.json)).",
             "C5",
         ),
         (
@@ -472,21 +472,21 @@ def build_root_results(eval_data: dict[str, Any], ablation: dict[str, Any]) -> l
             f"{ml['synthetic_cost_micros']} micro-USD; best deterministic baseline "
             f"`{paired['baseline_strategy']}` accuracy {base['accuracy']['rate']} at "
             f"{base['synthetic_cost_micros']} micro-USD "
-            "([evaluation](../../llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).",
+            "([evaluation](llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).",
             "eval",
         ),
         (
             f"- Paired bootstrap cost difference {cost_diff['observed_mean']} micro-USD "
             f"CI [{cost_diff['ci95_low']}, {cost_diff['ci95_high']}]; accuracy difference "
             f"{acc_diff['observed_mean']} CI [{acc_diff['ci95_low']}, {acc_diff['ci95_high']}] "
-            "([evaluation](../../llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).",
+            "([evaluation](llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).",
             "eval",
         ),
         (
             f"- Calibration max ECE {eval_data['calibration']['max_ece']} "
             f"(criterion {eval_data['calibration']['criterion']}): not acceptable; decision "
             f"`{eval_data['decision']}` "
-            "([training](../../llm-governor/benchmarks/routing/results/2026-12-15-training/training_report.json)).",
+            "([training](llm-governor/benchmarks/routing/results/2026-12-15-training/training_report.json)).",
             "train",
         ),
         (
@@ -494,13 +494,13 @@ def build_root_results(eval_data: dict[str, Any], ablation: dict[str, Any]) -> l
             f"{ablation['live_c5_vs_deterministic_summary']['p50_delta_ms']['median']} ms; "
             f"in-process advisor p50 heuristic-v0 {ablation['advisor_decision_latency_comparison']['heuristic-v0']['p50_us']} us "
             f"vs ml-calibrated {ablation['advisor_decision_latency_comparison']['ml-calibrated']['p50_us']} us "
-            "([ablation](../../llm-governor/benchmarks/routing/results/2026-12-15-router/ablation.json)).",
+            "([ablation](llm-governor/benchmarks/routing/results/2026-12-15-router/ablation.json)).",
             "ablation",
         ),
         (
-            "- Full report: [docs/benchmarks/README.md](../../llm-governor/docs/benchmarks/README.md); "
-            "claim mapping: [claims.md](../../llm-governor/docs/benchmarks/claims.md); "
-            "promotion: [ml-routing-promotion.md](../../llm-governor/docs/decisions/ml-routing-promotion.md).",
+            "- Full report: [docs/benchmarks/README.md](llm-governor/docs/benchmarks/README.md); "
+            "claim mapping: [claims.md](llm-governor/docs/benchmarks/claims.md); "
+            "promotion: [ml-routing-promotion.md](llm-governor/docs/decisions/ml-routing-promotion.md).",
             None,
         ),
         ("<!-- claims:end:root -->", None),

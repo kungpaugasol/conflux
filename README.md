@@ -43,7 +43,18 @@ An enterprise-grade middleware designed for autonomous, cost-aware LLM governanc
 
 ### 6. Telemetry & ML Governance
 - **Tamper-Evident Audit Ledger:** Logs every decision, payload, latency metric, and cost calculation with timestamped attribution.
-- **Adaptive Policy Optimization:** Reinforcement learning loop consumes telemetry to automatically re-weight routing heuristics based on real-time performance.
+- **Policy Review:** Telemetry feeds offline replay evaluation and human-reviewed static policy updates; no online adaptive reward loop is used.
+
+## Results
+
+<!-- claims:begin:root -->
+- Gateway C5 median p50 59.839 ms vs direct C0 11.815 ms (Session A, [C5](llm-governor/benchmarks/results/2026-12-14-perf/C5-W1-rps50.json), [C0](llm-governor/benchmarks/results/2026-12-14-perf/C0-W1-rps250.json)).
+- Calibrated ML accuracy 0.695652 [0.579164, 0.791504] at synthetic cost 2437 micro-USD; best deterministic baseline `always-medium` accuracy 0.695652 at 2437 micro-USD ([evaluation](llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).
+- Paired bootstrap cost difference 0.0 micro-USD CI [0.0, 0.0]; accuracy difference 0.0 CI [0.0, 0.0] ([evaluation](llm-governor/benchmarks/routing/results/2026-12-15-router/evaluation.json)).
+- Calibration max ECE 0.236091 (criterion 0.1): not acceptable; decision `not_promoted` ([training](llm-governor/benchmarks/routing/results/2026-12-15-training/training_report.json)).
+- C5 heuristic-v0 vs C4 deterministic p50 delta median 3.056 ms; in-process advisor p50 heuristic-v0 18.908 us vs ml-calibrated 1511.893 us ([ablation](llm-governor/benchmarks/routing/results/2026-12-15-router/ablation.json)).
+- Full report: [docs/benchmarks/README.md](llm-governor/docs/benchmarks/README.md); claim mapping: [claims.md](llm-governor/docs/benchmarks/claims.md); promotion: [ml-routing-promotion.md](llm-governor/docs/decisions/ml-routing-promotion.md).
+<!-- claims:end:root -->
 
 ## Deployment
 
