@@ -1011,9 +1011,17 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
     h.redis_flush()
     h.start_gateway(cache_enabled=True, semantic_enabled=False, intel_enabled=False, epoch="quality-exact")
     objective = [t for t in tasks if not t.get("judged")]
-    sample = sorted(objective, key=lambda t: (int(t["tier"]), t["task_id"]))[:100]
+    sample = []
+    seen_prompts: set[str] = set()
+    for task in sorted(objective, key=lambda t: (int(t["tier"]), t["task_id"])):
+        if task["prompt"] in seen_prompts:
+            continue
+        seen_prompts.add(task["prompt"])
+        sample.append(task)
+        if len(sample) == 100:
+            break
     if len(sample) < 100:
-        raise BenchError("need 100 objective tasks for exact cache sample")
+        raise BenchError("need 100 unique objective prompts for exact cache sample")
     base_prefix = f"qual-{h.run_id}-exact-base-"
     hit_prefix = f"qual-{h.run_id}-exact-hit-"
     mut_prefix = f"qual-{h.run_id}-exact-mut-"
@@ -1023,7 +1031,7 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         raw, parsed, _ = h.chat(
             model=small_model,
             messages=[{"role": "user", "content": task["prompt"]}],
-            max_tokens=16,
+            max_tokens=64,
             request_id=f"{base_prefix}{index:03d}",
         )
         live_bodies.append(raw)
@@ -1041,7 +1049,7 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         raw, parsed, _ = h.chat(
             model=small_model,
             messages=[{"role": "user", "content": task["prompt"]}],
-            max_tokens=16,
+            max_tokens=64,
             request_id=f"{hit_prefix}{index:03d}",
         )
         cached_bodies.append(raw)
@@ -1057,11 +1065,11 @@ def run_exact_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any]:
         field = fields[index % len(fields)]
         messages = [{"role": "user", "content": task["prompt"]}]
         kwargs: dict[str, Any] = {
-            "model": small_model, "messages": messages, "max_tokens": 16,
+            "model": small_model, "messages": messages, "max_tokens": 64,
             "request_id": f"{mut_prefix}{index:03d}", "temperature": 0.0, "seed": 0,
         }
         if field == "max_tokens":
-            kwargs["max_tokens"] = 20
+            kwargs["max_tokens"] = 68
         elif field == "top_p":
             kwargs["extra"] = {"top_p": 0.8}
         elif field == "seed":
@@ -1162,7 +1170,7 @@ def run_semantic_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any
             _raw, base_parsed, _ = h.chat(
                 model=small_model,
                 messages=[{"role": "system", "content": system_text}, {"role": "user", "content": probe["base_prompt"]}],
-                max_tokens=16, request_id=base_rid,
+                max_tokens=64, request_id=base_rid,
             )
             base_answer = h.content_of(base_parsed)
             base_correct = check_exact(base_answer, probe["base_expected"])
@@ -1175,7 +1183,7 @@ def run_semantic_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any
             _raw, query_parsed, _ = h.chat(
                 model=small_model,
                 messages=[{"role": "system", "content": system_text}, {"role": "user", "content": probe["query_prompt"]}],
-                max_tokens=16, request_id=query_rid,
+                max_tokens=64, request_id=query_rid,
             )
             query_answer = h.content_of(query_parsed)
             query_correct = check_exact(query_answer, probe["query_expected"])
@@ -1219,7 +1227,7 @@ def run_semantic_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any
                     "model": small_model,
                 })
             hit_prefix = f"qual-{h.run_id}-semlat-hit-{tag}-{run_index}-"
-            hit_run = open_loop_latency(h, hit_items, rate=RATE, prefix=hit_prefix, max_tokens=16)
+            hit_run = open_loop_latency(h, hit_items, rate=RATE, prefix=hit_prefix, max_tokens=64)
             hit_run["run_index"] = run_index
             hit_run.pop("usages", None)
             hit_runs.append(hit_run)
@@ -1232,7 +1240,7 @@ def run_semantic_cache(h: Harness, tasks: list[dict[str, Any]]) -> dict[str, Any
                     "model": small_model,
                 })
             miss_prefix = f"qual-{h.run_id}-semlat-miss-{tag}-{run_index}-"
-            miss_run = open_loop_latency(h, miss_items, rate=RATE, prefix=miss_prefix, max_tokens=16)
+            miss_run = open_loop_latency(h, miss_items, rate=RATE, prefix=miss_prefix, max_tokens=64)
             usages = miss_run.pop("usages", [])
             if run_index == 0:
                 miss_usages = usages
