@@ -4,6 +4,7 @@ package routes
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers"
@@ -28,6 +29,7 @@ type Options struct {
 	AdminAuth     *middleware.AdminAuthenticator
 	Telemetry     *metrics.Telemetry
 	Tracer        *traces.Tracer
+	Workflows     *handlers.WorkflowHandlers
 }
 
 // New builds the gateway HTTP handler with all routes and middleware.
@@ -62,6 +64,19 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("/v1/models", methodNotAllowed(http.MethodGet))
 	mux.HandleFunc("POST /v1/chat/completions", chatHandler)
 	mux.HandleFunc("/v1/chat/completions", methodNotAllowed(http.MethodPost))
+	if opts.Workflows != nil {
+		wf := opts.Workflows
+		mux.HandleFunc("POST /api/v1/workflows", wf.Create)
+		mux.HandleFunc("GET /api/v1/workflows", wf.List)
+		mux.HandleFunc("POST /api/v1/workflows/compare", wf.Compare)
+		mux.HandleFunc("GET /api/v1/workflows/{id}", wf.Get)
+		mux.HandleFunc("GET /api/v1/workflows/{id}/executions", wf.ListExecutions)
+		mux.HandleFunc("GET /api/v1/workflows/{id}/graph", wf.Graph)
+		mux.HandleFunc("POST /api/v1/workflows/{id}/events", wf.IngestEvents)
+		mux.HandleFunc("POST /api/v1/workflows/{id}/analyze", wf.Analyze)
+		mux.HandleFunc("POST /api/v1/workflows/{id}/evaluate", wf.Evaluate)
+		mux.HandleFunc("/api/v1/workflows", allowMethods(http.MethodGet, http.MethodPost))
+	}
 	if opts.Governance != nil {
 		mux.HandleFunc("POST /admin/policy/evaluate", handlers.PolicyEvaluate(opts.Governance))
 		mux.HandleFunc("/admin/policy/evaluate", methodNotAllowed(http.MethodPost))
@@ -96,6 +111,19 @@ func New(opts Options) http.Handler {
 	handler = middleware.Telemetry(opts.Tracer, opts.Telemetry)(handler)
 	handler = middleware.RequestID(handler)
 	return handler
+}
+
+func allowMethods(methods ...string) http.HandlerFunc {
+	allow := strings.Join(methods, ", ")
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Allow", allow)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.Header().Set("Allow", allow)
+		apierror.MethodNotAllowed(w)
+	}
 }
 
 func methodNotAllowed(allow string) http.HandlerFunc {

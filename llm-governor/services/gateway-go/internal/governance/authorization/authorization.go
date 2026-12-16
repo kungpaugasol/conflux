@@ -60,6 +60,34 @@ type Identity struct {
 	TenantID string
 	KeyID    string
 	Tenant   Tenant
+	Scopes   []string
+}
+
+// HasScope reports whether the identity may perform an operation. Keys without
+// configured scopes retain legacy wildcard access.
+func HasScope(identity Identity, scope string) bool {
+	if len(identity.Scopes) == 0 {
+		return true
+	}
+	for _, granted := range identity.Scopes {
+		if granted == "*" || granted == scope {
+			return true
+		}
+		if strings.HasSuffix(granted, ":*") && strings.HasPrefix(scope, strings.TrimSuffix(granted, "*")) {
+			return true
+		}
+	}
+	return false
+}
+
+// ScopeError returns an OpenAI-envelope forbidden error for missing scope.
+func ScopeError(scope string) *APIError {
+	return &APIError{
+		Status:    http.StatusForbidden,
+		ErrType:   "invalid_request_error",
+		ErrorCode: "insufficient_scope",
+		Message:   fmt.Sprintf("api key lacks required scope %q", scope),
+	}
 }
 
 // APIError is a typed authorization failure mapped to an OpenAI envelope.
@@ -165,6 +193,7 @@ type keyEntry struct {
 	id     string
 	digest [32]byte
 	tenant *Tenant
+	scopes []string
 }
 
 type fileConfig struct {
@@ -208,8 +237,9 @@ type fileSemantic struct {
 }
 
 type fileKey struct {
-	ID     string `json:"id"`
-	SHA256 string `json:"sha256"`
+	ID     string   `json:"id"`
+	SHA256 string   `json:"sha256"`
+	Scopes []string `json:"scopes"`
 }
 
 type options struct {
@@ -264,6 +294,7 @@ func (s *StaticStore) Authenticate(_ context.Context, apiKey string) (Identity, 
 		TenantID: tenant.ID,
 		KeyID:    matched.id,
 		Tenant:   tenant,
+		Scopes:   append([]string(nil), matched.scopes...),
 	}, nil
 }
 
@@ -383,10 +414,18 @@ func Parse(data []byte, opts ...Option) (*StaticStore, error) {
 			seenKeyIDs[keyID] = struct{}{}
 			tenantCopy := tenant
 			tenantCopy.AllowedModels = append([]string(nil), tenant.AllowedModels...)
+			scopes := make([]string, 0, len(fk.Scopes))
+			for _, scope := range fk.Scopes {
+				scope = strings.TrimSpace(scope)
+				if scope != "" {
+					scopes = append(scopes, scope)
+				}
+			}
 			store.entries = append(store.entries, keyEntry{
 				id:     keyID,
 				digest: digest,
 				tenant: &tenantCopy,
+				scopes: scopes,
 			})
 		}
 	}

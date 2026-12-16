@@ -1,7 +1,7 @@
 // Package events defines the Phase 7 observability event schema, durable local
 // WAL, bounded non-blocking writer, and Postgres shipper.
 //
-// Event schema is versioned by event_schema_version (currently 1). The schema
+// Event schema is versioned by event_schema_version (currently 2). The schema
 // is append-only: fields may be added in later versions, but existing field
 // names, meanings, and types must never be removed, renumbered, or reused.
 // Never record API keys, Authorization headers, prompt text, or response
@@ -24,7 +24,7 @@ import (
 )
 
 // EventSchemaVersion is the current event schema version.
-const EventSchemaVersion uint32 = 1
+const EventSchemaVersion uint32 = 2
 
 // Event classes.
 const (
@@ -176,6 +176,12 @@ type RoutingInputs struct {
 	PricingConfigSHA256   string                `json:"pricing_config_sha256"`
 }
 
+// MessageHash is a per-tenant HMAC hash and token estimate for one message.
+type MessageHash struct {
+	Hash   string `json:"hash"`
+	Tokens int    `json:"tokens"`
+}
+
 // Event is the versioned Phase 7 observability/audit event.
 type Event struct {
 	EventSchemaVersion uint32    `json:"event_schema_version"`
@@ -211,6 +217,13 @@ type Event struct {
 	QualityEvalVersion   *string        `json:"quality_eval_version"`
 	RoutingInputs        *RoutingInputs `json:"routing_inputs,omitempty"`
 	Admin                *AdminAction   `json:"admin,omitempty"`
+
+	WorkflowID        string        `json:"workflow_id,omitempty"`
+	TaskID            string        `json:"task_id,omitempty"`
+	AgentID           string        `json:"agent_id,omitempty"`
+	ExecutionID       string        `json:"execution_id,omitempty"`
+	ParentExecutionID string        `json:"parent_execution_id,omitempty"`
+	MessageHashes     []MessageHash `json:"message_hashes,omitempty"`
 }
 
 // Classify returns the audit/telemetry class for an event type.

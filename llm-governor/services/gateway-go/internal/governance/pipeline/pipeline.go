@@ -39,53 +39,78 @@ import (
 
 // PolicyDecision is one governance stage decision emitted to a sink.
 type PolicyDecision struct {
-	RequestID                 string         `json:"request_id,omitempty"`
-	TenantID                  string         `json:"tenant_id,omitempty"`
-	KeyID                     string         `json:"key_id,omitempty"`
-	Stage                     string         `json:"stage"`
-	Allowed                   bool           `json:"allowed"`
-	Reason                    string         `json:"reason,omitempty"`
-	Provider                  string         `json:"provider,omitempty"`
-	Model                     string         `json:"model,omitempty"`
-	PolicyVersion             string         `json:"policy_version,omitempty"`
-	PricingVersion            string         `json:"pricing_version,omitempty"`
-	EstimatedPromptTokens     int            `json:"estimated_prompt_tokens,omitempty"`
-	EstimatedCompletionTokens int            `json:"estimated_completion_tokens,omitempty"`
-	EstimatedCostMicros       int64          `json:"estimated_cost_micros,omitempty"`
-	ReservedMicros            int64          `json:"reserved_micros,omitempty"`
-	ActualCostMicros          int64          `json:"actual_cost_micros,omitempty"`
-	CostMicros                int64          `json:"cost_micros,omitempty"`
-	SavedCostEstimateMicros   int64          `json:"saved_cost_estimate_micros,omitempty"`
-	ErrorCode                 string         `json:"error_code,omitempty"`
-	AdvisorUsed                bool           `json:"advisor_used,omitempty"`
-	AdvisorMode                string         `json:"advisor_mode,omitempty"`
-	AdvisorRecommendedProvider string         `json:"advisor_recommended_provider,omitempty"`
-	AdvisorRecommendedModel    string         `json:"advisor_recommended_model,omitempty"`
-	CounterfactualCostMicros   int64          `json:"counterfactual_cost_micros,omitempty"`
-	ModelVersion               string         `json:"model_version,omitempty"`
-	FeatureSchemaVersion      uint32         `json:"feature_schema_version,omitempty"`
-	Confidence                float64        `json:"confidence,omitempty"`
-	FallbackReason            string         `json:"fallback_reason,omitempty"`
-	SemanticEmbedLatencyUs    int64          `json:"semantic_embed_latency_us,omitempty"`
-	SemanticSearchLatencyUs   int64          `json:"semantic_search_latency_us,omitempty"`
-	SemanticTotalLatencyUs    int64          `json:"semantic_total_latency_us,omitempty"`
-	CacheScope                string         `json:"cache_scope,omitempty"`
-	CacheTarget               string         `json:"cache_target,omitempty"`
-	CacheEpoch                string         `json:"cache_epoch,omitempty"`
-	CacheOutcome              string         `json:"cache_outcome,omitempty"`
-	CacheSkipReason           string         `json:"cache_skip_reason,omitempty"`
-	ActualPromptTokens        int            `json:"actual_prompt_tokens,omitempty"`
-	ActualCompletionTokens    int            `json:"actual_completion_tokens,omitempty"`
-	Strategy                  string         `json:"strategy,omitempty"`
-	FallbackChain             []string       `json:"fallback_chain,omitempty"`
-	Retries                   int            `json:"retries,omitempty"`
-	ProviderStatus            int            `json:"provider_status,omitempty"`
-	ErrorKind                 string         `json:"error_kind,omitempty"`
-	LatencyTotal              time.Duration  `json:"latency_total,omitempty"`
-	LatencyProvider           time.Duration  `json:"latency_provider,omitempty"`
-	RoutingInputs             *RoutingInputs `json:"routing_inputs,omitempty"`
-	Timestamp                 time.Time      `json:"timestamp"`
+	RequestID                  string                `json:"request_id,omitempty"`
+	TenantID                   string                `json:"tenant_id,omitempty"`
+	KeyID                      string                `json:"key_id,omitempty"`
+	Stage                      string                `json:"stage"`
+	Allowed                    bool                  `json:"allowed"`
+	Reason                     string                `json:"reason,omitempty"`
+	Provider                   string                `json:"provider,omitempty"`
+	Model                      string                `json:"model,omitempty"`
+	PolicyVersion              string                `json:"policy_version,omitempty"`
+	PricingVersion             string                `json:"pricing_version,omitempty"`
+	EstimatedPromptTokens      int                   `json:"estimated_prompt_tokens,omitempty"`
+	EstimatedCompletionTokens  int                   `json:"estimated_completion_tokens,omitempty"`
+	EstimatedCostMicros        int64                 `json:"estimated_cost_micros,omitempty"`
+	ReservedMicros             int64                 `json:"reserved_micros,omitempty"`
+	ActualCostMicros           int64                 `json:"actual_cost_micros,omitempty"`
+	CostMicros                 int64                 `json:"cost_micros,omitempty"`
+	SavedCostEstimateMicros    int64                 `json:"saved_cost_estimate_micros,omitempty"`
+	ErrorCode                  string                `json:"error_code,omitempty"`
+	AdvisorUsed                bool                  `json:"advisor_used,omitempty"`
+	AdvisorMode                string                `json:"advisor_mode,omitempty"`
+	AdvisorRecommendedProvider string                `json:"advisor_recommended_provider,omitempty"`
+	AdvisorRecommendedModel    string                `json:"advisor_recommended_model,omitempty"`
+	CounterfactualCostMicros   int64                 `json:"counterfactual_cost_micros,omitempty"`
+	ModelVersion               string                `json:"model_version,omitempty"`
+	FeatureSchemaVersion       uint32                `json:"feature_schema_version,omitempty"`
+	Confidence                 float64               `json:"confidence,omitempty"`
+	FallbackReason             string                `json:"fallback_reason,omitempty"`
+	SemanticEmbedLatencyUs     int64                 `json:"semantic_embed_latency_us,omitempty"`
+	SemanticSearchLatencyUs    int64                 `json:"semantic_search_latency_us,omitempty"`
+	SemanticTotalLatencyUs     int64                 `json:"semantic_total_latency_us,omitempty"`
+	CacheScope                 string                `json:"cache_scope,omitempty"`
+	CacheTarget                string                `json:"cache_target,omitempty"`
+	CacheEpoch                 string                `json:"cache_epoch,omitempty"`
+	CacheOutcome               string                `json:"cache_outcome,omitempty"`
+	CacheSkipReason            string                `json:"cache_skip_reason,omitempty"`
+	ActualPromptTokens         int                   `json:"actual_prompt_tokens,omitempty"`
+	ActualCompletionTokens     int                   `json:"actual_completion_tokens,omitempty"`
+	Strategy                   string                `json:"strategy,omitempty"`
+	FallbackChain              []string              `json:"fallback_chain,omitempty"`
+	Retries                    int                   `json:"retries,omitempty"`
+	ProviderStatus             int                   `json:"provider_status,omitempty"`
+	ErrorKind                  string                `json:"error_kind,omitempty"`
+	LatencyTotal               time.Duration         `json:"latency_total,omitempty"`
+	LatencyProvider            time.Duration         `json:"latency_provider,omitempty"`
+	RoutingInputs              *RoutingInputs        `json:"routing_inputs,omitempty"`
+	Timestamp                  time.Time             `json:"timestamp"`
+	WorkflowID                 string                `json:"workflow_id,omitempty"`
+	TaskID                     string                `json:"task_id,omitempty"`
+	AgentID                    string                `json:"agent_id,omitempty"`
+	ExecutionID                string                `json:"execution_id,omitempty"`
+	ParentExecutionID          string                `json:"parent_execution_id,omitempty"`
+	InputHash                  string                `json:"input_hash,omitempty"`
+	MessageHashes              []WorkflowMessageHash `json:"message_hashes,omitempty"`
 }
+
+// WorkflowMessageHash is a per-tenant HMAC message hash and token estimate.
+type WorkflowMessageHash struct {
+	Hash   string `json:"hash"`
+	Tokens int    `json:"tokens"`
+}
+
+type workflowContext struct {
+	workflowID        string
+	taskID            string
+	agentID           string
+	executionID       string
+	parentExecutionID string
+	inputHash         string
+	messageHashes     []WorkflowMessageHash
+}
+
+type workflowContextKey struct{}
 
 // RoutingInputs is the replay input snapshot attached to routing decisions.
 type RoutingInputs struct {
@@ -281,22 +306,23 @@ func stageError(stage string, err error) *StageError {
 
 // Options configures a Pipeline.
 type Options struct {
-	Tenants     authorization.TenantStore
-	RateLimiter enforcement.RateLimiter
-	Budgets     budgets.BudgetStore
-	Estimator   tokens.Estimator
-	Pricing     *pricing.Table
-	Router      routing.Router
-	Advisor     routing.Advisor
-	Breaker     enforcement.CircuitBreaker
-	Candidates  routing.Candidates
-	Sink        DecisionSink
-	Logger      *slog.Logger
-	Cache       *exact.Runtime
-	Semantic    *semantic.Runtime
-	Epoch       invalidation.EpochTracker
-	Metrics     metrics.Registry
-	Tracer      *traces.Tracer
+	Tenants        authorization.TenantStore
+	RateLimiter    enforcement.RateLimiter
+	Budgets        budgets.BudgetStore
+	Estimator      tokens.Estimator
+	Pricing        *pricing.Table
+	Router         routing.Router
+	Advisor        routing.Advisor
+	Breaker        enforcement.CircuitBreaker
+	Candidates     routing.Candidates
+	Sink           DecisionSink
+	Logger         *slog.Logger
+	Cache          *exact.Runtime
+	Semantic       *semantic.Runtime
+	Epoch          invalidation.EpochTracker
+	Metrics        metrics.Registry
+	Tracer         *traces.Tracer
+	WorkflowHasher *metadata.Hasher
 }
 
 // Pipeline implements engine.GovernanceHook and the policy dry-run evaluator.
@@ -324,6 +350,7 @@ type Pipeline struct {
 	pricingConfigSHA     string
 	routerConfigVersion  string
 	featureSchemaVersion uint32
+	workflowHasher       *metadata.Hasher
 }
 
 // New validates and builds a governance pipeline.
@@ -417,6 +444,10 @@ func New(opts Options) (*Pipeline, error) {
 		pricingConfigSHA:     sha256Text(pricingVersion),
 		routerConfigVersion:  "router-" + policyVersion,
 		featureSchemaVersion: featureSchemaVersion,
+		workflowHasher:       opts.WorkflowHasher,
+	}
+	if pipe.workflowHasher == nil {
+		pipe.workflowHasher = metadata.NewHasherFromEnv()
 	}
 	if tel, ok := metricsRegistry.(*metrics.Telemetry); ok {
 		pipe.telemetry = tel
@@ -427,6 +458,14 @@ func New(opts Options) (*Pipeline, error) {
 		}
 	}
 	return pipe, nil
+}
+
+// TenantStore exposes the authenticated tenant registry for tenant-scoped APIs.
+func (p *Pipeline) TenantStore() authorization.TenantStore {
+	if p == nil {
+		return nil
+	}
+	return p.tenants
 }
 
 // Close releases optional advisory client and cache resources.
@@ -840,6 +879,7 @@ func (p *Pipeline) emit(ctx context.Context, decision PolicyDecision) {
 	if p == nil || p.sink == nil {
 		return
 	}
+	decision = enrichWorkflowDecision(ctx, decision)
 	if decision.Timestamp.IsZero() {
 		decision.Timestamp = time.Now().UTC()
 	}
@@ -852,6 +892,7 @@ func (p *Pipeline) emitStrict(ctx context.Context, decision PolicyDecision) {
 	if p == nil || p.sink == nil {
 		return
 	}
+	decision = enrichWorkflowDecision(ctx, decision)
 	if decision.Timestamp.IsZero() {
 		decision.Timestamp = time.Now().UTC()
 	}
@@ -869,6 +910,26 @@ func (p *Pipeline) emitStrict(ctx context.Context, decision PolicyDecision) {
 	}
 	p.sink.Record(decision)
 	p.endStage(span, nil)
+}
+
+func enrichWorkflowDecision(ctx context.Context, decision PolicyDecision) PolicyDecision {
+	if ctx == nil || decision.WorkflowID != "" {
+		return decision
+	}
+	wf, ok := ctx.Value(workflowContextKey{}).(workflowContext)
+	if !ok || wf.workflowID == "" {
+		return decision
+	}
+	decision.WorkflowID = wf.workflowID
+	decision.TaskID = wf.taskID
+	decision.AgentID = wf.agentID
+	decision.ExecutionID = wf.executionID
+	decision.ParentExecutionID = wf.parentExecutionID
+	decision.InputHash = wf.inputHash
+	if len(wf.messageHashes) > 0 {
+		decision.MessageHashes = append([]WorkflowMessageHash(nil), wf.messageHashes...)
+	}
+	return decision
 }
 
 func (p *Pipeline) routingStrategy() string {
@@ -1209,6 +1270,44 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		}
 	}
 	meta.AllowedModels = append([]string(nil), identity.Tenant.AllowedModels...)
+	if meta.HasWorkflowHeaders {
+		inputs := make([]metadata.MessageInput, 0, len(req.Messages))
+		for _, message := range req.Messages {
+			extra := make(map[string][]byte, len(message.Extra))
+			for k, v := range message.Extra {
+				extra[k] = []byte(v)
+			}
+			inputs = append(inputs, metadata.MessageInput{
+				Role:    message.Role,
+				Content: []byte(message.Content),
+				Extra:   extra,
+			})
+		}
+		hashes, inputHash := p.workflowHasher.HashMessages(identity.TenantID, inputs)
+		meta.MessageHashes = hashes
+		meta.InputHash = inputHash
+		hashesCopy := make([]WorkflowMessageHash, 0, len(hashes))
+		for _, h := range hashes {
+			hashesCopy = append(hashesCopy, WorkflowMessageHash{Hash: h.Hash, Tokens: h.Tokens})
+		}
+		executionID := meta.ExecutionID
+		if executionID == "" {
+			executionID = meta.RequestID
+		}
+		taskID := meta.TaskID
+		if taskID == "" {
+			taskID = executionID
+		}
+		ctx = context.WithValue(ctx, workflowContextKey{}, workflowContext{
+			workflowID:        meta.WorkflowID,
+			taskID:            taskID,
+			agentID:           meta.AgentID,
+			executionID:       executionID,
+			parentExecutionID: meta.ParentExecutionID,
+			inputHash:         inputHash,
+			messageHashes:     hashesCopy,
+		})
+	}
 	p.emit(ctx, PolicyDecision{Stage: "extract_meta", Allowed: true, RequestID: meta.RequestID, TenantID: identity.TenantID, KeyID: identity.KeyID, Model: requestedModel, Reason: "extracted"})
 
 	// Estimate is computed for the requested model before rate limiting so the
@@ -1724,6 +1823,29 @@ func (p *Pipeline) Begin(ctx context.Context, req *interfaces.Request) (engine.A
 	if err != nil {
 		return nil, err
 	}
+	if prep.meta.HasWorkflowHeaders {
+		executionID := prep.meta.ExecutionID
+		if executionID == "" {
+			executionID = prep.meta.RequestID
+		}
+		taskID := prep.meta.TaskID
+		if taskID == "" {
+			taskID = executionID
+		}
+		hashesCopy := make([]WorkflowMessageHash, 0, len(prep.meta.MessageHashes))
+		for _, h := range prep.meta.MessageHashes {
+			hashesCopy = append(hashesCopy, WorkflowMessageHash{Hash: h.Hash, Tokens: h.Tokens})
+		}
+		ctx = context.WithValue(ctx, workflowContextKey{}, workflowContext{
+			workflowID:        prep.meta.WorkflowID,
+			taskID:            taskID,
+			agentID:           prep.meta.AgentID,
+			executionID:       executionID,
+			parentExecutionID: prep.meta.ParentExecutionID,
+			inputHash:         prep.meta.InputHash,
+			messageHashes:     hashesCopy,
+		})
+	}
 	reqForAttempt := req
 	if reqForAttempt == nil {
 		reqForAttempt = &interfaces.Request{}
@@ -2009,7 +2131,7 @@ func (a *attempt) Next(ctx context.Context, err error) (engine.Attempt, bool, er
 			EstimatedCostMicros: cost, ReservedMicros: cost, Reason: "retry_reserved",
 		})
 		next := &attempt{
-			p: a.p, ctx: ctx, meta: a.meta, identity: a.identity,
+			p: a.p, ctx: a.ctx, meta: a.meta, identity: a.identity,
 			requestedModel: a.requestedModel, decision: a.decision,
 			provider: fallback.Provider, model: fallback.Model,
 			reservationID: reservationID, reservedAmount: cost,

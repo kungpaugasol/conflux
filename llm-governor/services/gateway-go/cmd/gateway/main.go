@@ -32,6 +32,8 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/traces"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow"
+	workflowtelemetry "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/telemetry"
 )
 
 func main() {
@@ -66,9 +68,37 @@ func newServer(cfg config.Config, logger *slog.Logger, sink pipeline.DecisionSin
 	if err != nil {
 		return nil, err
 	}
-	gov, err := buildGovernance(logger, sink, telemetry, tracer)
+	var workflowEvictor workflow.Evictor
+	if dsn := strings.TrimSpace(cfg.Observability.PostgresDSN); dsn != "" {
+		if ev, evErr := workflow.NewPostgresEvictor(dsn); evErr != nil {
+			logger.Warn("workflow postgres eviction disabled", "err", evErr)
+		} else {
+			workflowEvictor = ev
+		}
+	}
+	workflowOpts := workflow.OptionsFromEnv()
+	workflowOpts.Evictor = workflowEvictor
+	if telemetry != nil {
+		workflowOpts.Metrics = workflowtelemetry.NewWorkflowMetrics(telemetry.Registry())
+	}
+	workflowService := workflow.NewService(workflowOpts)
+	workflowSink := workflow.NewPublisher(workflowService, sink, logger)
+	gov, err := buildGovernance(logger, workflowSink, telemetry, tracer)
 	if err != nil {
 		return nil, err
+	}
+	var workflowTenants authorization.TenantStore
+	if gov != nil {
+		workflowTenants = gov.TenantStore()
+	}
+	if workflowTenants == nil {
+		if store, storeErr := authorization.LoadFromEnv(authorization.WithLogger(logger)); storeErr == nil {
+			workflowTenants = store
+		}
+	}
+	workflowAnalyzer, analyErr := workflow.NewGRPCAnalyzerFromEnv()
+	if analyErr != nil {
+		logger.Warn("workflow analyzer disabled", "err", analyErr)
 	}
 	engOpts := engine.Options{
 		Resolver:         reg,
@@ -88,9 +118,10 @@ func newServer(cfg config.Config, logger *slog.Logger, sink pipeline.DecisionSin
 		return nil, err
 	}
 	adminAuth := middleware.NewAdminAuthenticator(cfg.Admin.KeyHashes)
+	workflowHandlers := handlers.NewWorkflowHandlers(workflowService, workflowAnalyzer, workflowTenants, logger, cfg.MaxBodyBytes)
 	srv := &http.Server{
 		Addr:         cfg.Addr,
-		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov, AuditAdmin: auditAdmin, AdminAuth: adminAuth, Telemetry: telemetry, Tracer: tracer}),
+		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov, AuditAdmin: auditAdmin, AdminAuth: adminAuth, Telemetry: telemetry, Tracer: tracer, Workflows: workflowHandlers}),
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,
 		IdleTimeout:  cfg.IdleTimeout,
@@ -98,6 +129,14 @@ func newServer(cfg config.Config, logger *slog.Logger, sink pipeline.DecisionSin
 	if gov != nil {
 		srv.RegisterOnShutdown(func() { _ = gov.Close() })
 	}
+	srv.RegisterOnShutdown(func() {
+		if workflowAnalyzer != nil {
+			_ = workflowAnalyzer.Close()
+		}
+		if closer, ok := workflowEvictor.(interface{ Close() }); ok && closer != nil {
+			closer.Close()
+		}
+	})
 	return srv, nil
 }
 

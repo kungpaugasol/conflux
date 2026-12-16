@@ -25,6 +25,8 @@ from routing.inference import (
     SklearnArtifactLoader,
     UnsupportedFeatureSchemaVersion,
 )
+from workflow.analysis import ANALYZER_VERSION, analyze_graph, compare_graphs
+from workflow.v1 import workflow_pb2, workflow_pb2_grpc
 
 logger = logging.getLogger("intelligence.grpc")
 
@@ -219,6 +221,61 @@ class IntelligenceServicer(intelligence_pb2_grpc.IntelligenceServiceServicer):
         )
 
 
+class WorkflowServicer(workflow_pb2_grpc.WorkflowServiceServicer):
+    async def AnalyzeWorkflow(self, request, context):
+        started = time.perf_counter()
+        ctx = request.ctx
+        fields = {
+            "method": "AnalyzeWorkflow",
+            "request_id": ctx.request_id if ctx else "",
+            "tenant_id": ctx.tenant_id if ctx else "",
+        }
+        try:
+            if not request.HasField("graph"):
+                await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "graph must be set")
+            result = analyze_graph(request.graph)
+            log_event(
+                logger,
+                logging.INFO,
+                "analyze_workflow completed",
+                **fields,
+                status="OK",
+                recommendation_count=len(result.recommendations),
+                duration_ms=round((time.perf_counter() - started) * 1000, 3),
+            )
+            return workflow_pb2.AnalyzeWorkflowResponse(result=result)
+        except Exception as exc:
+            if isinstance(exc, grpc.aio.AioRpcError) or getattr(exc, "code", None):
+                raise
+            log_event(
+                logger,
+                logging.ERROR,
+                "analyze_workflow failed",
+                **fields,
+                status="INTERNAL",
+                error=type(exc).__name__,
+            )
+            await context.abort(grpc.StatusCode.INTERNAL, "workflow analysis failed")
+
+    async def CompareRuns(self, request, context):
+        try:
+            if not request.HasField("baseline") or not request.HasField("candidate"):
+                await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "baseline and candidate graphs are required")
+            result = compare_graphs(request.baseline, request.candidate)
+            return workflow_pb2.CompareRunsResponse(result=result)
+        except Exception as exc:
+            if isinstance(exc, grpc.aio.AioRpcError) or getattr(exc, "code", None):
+                raise
+            await context.abort(grpc.StatusCode.INTERNAL, "workflow comparison failed")
+
+    async def Health(self, request, context):
+        return workflow_pb2.WorkflowHealthResponse(
+            healthy=True,
+            status="ok",
+            analyzer_version=ANALYZER_VERSION,
+        )
+
+
 async def start_server(
     settings: Settings | None = None,
     *,
@@ -249,6 +306,7 @@ async def start_server(
     intelligence_pb2_grpc.add_IntelligenceServiceServicer_to_server(
         IntelligenceServicer(embedder, router_predictor, cfg), server
     )
+    workflow_pb2_grpc.add_WorkflowServiceServicer_to_server(WorkflowServicer(), server)
     bound = server.add_insecure_port(bind_target)
     if bound == 0:
         raise RuntimeError(f"failed to bind gRPC address {cfg.grpc_addr}")

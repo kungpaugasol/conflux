@@ -1,0 +1,368 @@
+// Append-only contract rules: never renumber or reuse field numbers; removed
+// fields must be marked reserved; enums must start with *_UNSPECIFIED = 0;
+// new fields are only appended. Prompt/response content is never stored; only
+// per-tenant HMAC hashes and integer micro-USD cost values are permitted.
+syntax = "proto3";
+
+package conflux.workflow.v1;
+
+import "common/v1/common.proto";
+
+option go_package = "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/contracts;workflowv1";
+
+// WorkflowService provides advisory workflow graph analysis and run comparison.
+service WorkflowService {
+  // AnalyzeWorkflow analyzes a telemetry-derived workflow graph.
+  rpc AnalyzeWorkflow(AnalyzeWorkflowRequest) returns (AnalyzeWorkflowResponse);
+  // CompareRuns compares two workflow telemetry runs.
+  rpc CompareRuns(CompareRunsRequest) returns (CompareRunsResponse);
+  // Health reports workflow analysis service readiness.
+  rpc Health(WorkflowHealthRequest) returns (WorkflowHealthResponse);
+}
+
+// WorkflowStatus is the lifecycle state of a workflow.
+enum WorkflowStatus {
+  // Status was not specified.
+  WORKFLOW_STATUS_UNSPECIFIED = 0;
+  // Workflow was created.
+  WORKFLOW_STATUS_CREATED = 1;
+  // Workflow is running.
+  WORKFLOW_STATUS_RUNNING = 2;
+  // Workflow completed.
+  WORKFLOW_STATUS_COMPLETED = 3;
+  // Workflow failed.
+  WORKFLOW_STATUS_FAILED = 4;
+  // Workflow was cancelled.
+  WORKFLOW_STATUS_CANCELLED = 5;
+  // Workflow timed out due to inactivity.
+  WORKFLOW_STATUS_TIMED_OUT = 6;
+}
+
+// ExecutionStatus is the lifecycle state of one agent execution.
+enum ExecutionStatus {
+  // Status was not specified.
+  EXECUTION_STATUS_UNSPECIFIED = 0;
+  // Execution is pending.
+  EXECUTION_STATUS_PENDING = 1;
+  // Execution is running.
+  EXECUTION_STATUS_RUNNING = 2;
+  // Execution completed.
+  EXECUTION_STATUS_COMPLETED = 3;
+  // Execution failed.
+  EXECUTION_STATUS_FAILED = 4;
+  // Execution was skipped.
+  EXECUTION_STATUS_SKIPPED = 5;
+  // Execution is conditional.
+  EXECUTION_STATUS_CONDITIONAL = 6;
+  // Execution was retried.
+  EXECUTION_STATUS_RETRIED = 7;
+  // Execution was cancelled.
+  EXECUTION_STATUS_CANCELLED = 8;
+  // Execution timed out.
+  EXECUTION_STATUS_TIMED_OUT = 9;
+}
+
+// EdgeType classifies a workflow graph edge.
+enum EdgeType {
+  // Edge type was not specified.
+  EDGE_TYPE_UNSPECIFIED = 0;
+  // Delegation edge.
+  EDGE_TYPE_DELEGATION = 1;
+  // Dependency edge.
+  EDGE_TYPE_DEPENDENCY = 2;
+  // Handoff edge.
+  EDGE_TYPE_HANDOFF = 3;
+  // Information transfer edge.
+  EDGE_TYPE_INFO_TRANSFER = 4;
+  // Retry-of edge.
+  EDGE_TYPE_RETRY_OF = 5;
+  // Conditional edge.
+  EDGE_TYPE_CONDITIONAL = 6;
+}
+
+// EdgeOrigin records whether an edge was declared or inferred.
+enum EdgeOrigin {
+  // Origin was not specified.
+  EDGE_ORIGIN_UNSPECIFIED = 0;
+  // Edge was declared by an agent event.
+  EDGE_ORIGIN_DECLARED = 1;
+  // Edge was inferred from execution metadata.
+  EDGE_ORIGIN_INFERRED = 2;
+}
+
+// QualityRisk is the qualitative quality risk of a recommendation.
+enum QualityRisk {
+  // Risk was not specified.
+  QUALITY_RISK_UNSPECIFIED = 0;
+  // Low quality risk.
+  QUALITY_RISK_LOW = 1;
+  // Medium quality risk.
+  QUALITY_RISK_MEDIUM = 2;
+  // High quality risk.
+  QUALITY_RISK_HIGH = 3;
+}
+
+// ConfidenceKind identifies how recommendation confidence was derived.
+enum ConfidenceKind {
+  // Confidence kind was not specified.
+  CONFIDENCE_KIND_UNSPECIFIED = 0;
+  // Confidence comes from a deterministic rule.
+  CONFIDENCE_KIND_RULE = 1;
+  // Confidence is calibrated.
+  CONFIDENCE_KIND_CALIBRATED = 2;
+}
+
+// ApprovalLevel is the required approval level for a recommendation.
+enum ApprovalLevel {
+  // Approval level was not specified.
+  APPROVAL_LEVEL_UNSPECIFIED = 0;
+  // Advisory only.
+  APPROVAL_LEVEL_ADVISORY_ONLY = 1;
+  // Requires tenant approval.
+  APPROVAL_LEVEL_TENANT_APPROVAL = 2;
+  // Policy automated.
+  APPROVAL_LEVEL_POLICY_AUTOMATED = 3;
+}
+
+// ExecutionMode is how a recommendation may take effect.
+enum ExecutionMode {
+  // Mode was not specified.
+  EXECUTION_MODE_UNSPECIFIED = 0;
+  // Advisory only.
+  EXECUTION_MODE_ADVISORY = 1;
+  // Gateway enforced.
+  EXECUTION_MODE_GATEWAY_ENFORCED = 2;
+  // Orchestrator directive.
+  EXECUTION_MODE_ORCHESTRATOR_DIRECTIVE = 3;
+}
+
+// Int64Interval is an inclusive integer interval for cost or latency deltas.
+message Int64Interval {
+  // Inclusive lower bound.
+  int64 low = 1;
+  // Inclusive upper bound.
+  int64 high = 2;
+}
+
+// MessageHash is a per-tenant HMAC hash and token estimate for one message.
+message MessageHash {
+  // Hex-encoded HMAC digest.
+  string hash = 1;
+  // Estimated token count for the message.
+  int64 tokens = 2;
+}
+
+// Workflow is the workflow summary record.
+message Workflow {
+  // Tenant identifier.
+  string tenant_id = 1;
+  // Workflow identifier.
+  string workflow_id = 2;
+  // Workflow lifecycle status.
+  WorkflowStatus status = 3;
+  // Creation time in Unix milliseconds.
+  int64 created_at_unix_ms = 4;
+  // Last update time in Unix milliseconds.
+  int64 updated_at_unix_ms = 5;
+  // Whether workflow tracking was truncated by caps.
+  bool truncated = 6;
+}
+
+// AgentExecution is one attributable workflow execution.
+message AgentExecution {
+  // Execution identifier.
+  string execution_id = 1;
+  // Workflow identifier.
+  string workflow_id = 2;
+  // Agent identifier.
+  string agent_id = 3;
+  // Task identifier.
+  string task_id = 4;
+  // Parent execution identifier.
+  string parent_execution_id = 5;
+  // Declared dependency execution identifiers.
+  repeated string depends_on = 6;
+  // Execution this execution retries.
+  string retry_of = 7;
+  // Model identifier.
+  string model = 8;
+  // Provider identifier.
+  string provider = 9;
+  // Input token count.
+  int64 input_tokens = 10;
+  // Output token count.
+  int64 output_tokens = 11;
+  // Cost in integer micro-USD.
+  int64 cost_micro_usd = 12;
+  // Latency in milliseconds.
+  int64 latency_ms = 13;
+  // Queue wait in milliseconds.
+  int64 queue_wait_ms = 14;
+  // Execution lifecycle status.
+  ExecutionStatus status = 15;
+  // Per-message HMAC hashes and token estimates.
+  repeated MessageHash message_hashes = 16;
+  // HMAC hash of the request input.
+  string input_hash = 17;
+  // HMAC hash of the response output.
+  string output_hash = 18;
+  // Start time in Unix milliseconds.
+  int64 started_at_unix_ms = 19;
+  // End time in Unix milliseconds.
+  int64 ended_at_unix_ms = 20;
+}
+
+// Edge is one directed relationship in the workflow graph.
+message Edge {
+  // Source execution or node identifier.
+  string from = 1;
+  // Destination execution or node identifier.
+  string to = 2;
+  // Edge type.
+  EdgeType type = 3;
+  // Whether the edge was declared or inferred.
+  EdgeOrigin origin = 4;
+  // Tokens transferred across the edge.
+  int64 transferred_tokens = 5;
+}
+
+// Finding is one telemetry-derived observation about a workflow graph.
+message Finding {
+  // Finding identifier.
+  string finding_id = 1;
+  // Machine-readable finding code.
+  string code = 2;
+  // Severity label.
+  string severity = 3;
+  // Subject execution or edge identifier.
+  string subject_id = 4;
+  // Human-readable finding message derived from telemetry only.
+  string message = 5;
+  // Observed cost in integer micro-USD.
+  int64 evidence_cost_micro_usd = 6;
+  // Observed latency in milliseconds.
+  int64 evidence_latency_ms = 7;
+}
+
+// WorkflowGraph is the telemetry-derived graph supplied for analysis.
+message WorkflowGraph {
+  // Workflow summary.
+  Workflow workflow = 1;
+  // Executions in the workflow.
+  repeated AgentExecution executions = 2;
+  // Edges in the workflow.
+  repeated Edge edges = 3;
+  // Deterministic findings computed by the gateway.
+  repeated Finding findings = 4;
+  // Canonical graph hash.
+  string input_graph_hash = 5;
+}
+
+// Recommendation is one advisory workflow optimization proposal.
+message Recommendation {
+  // Recommendation identifier.
+  string recommendation_id = 1;
+  // Original observed strategy.
+  string original_strategy = 2;
+  // Proposed strategy.
+  string proposed_strategy = 3;
+  // Expected cost delta in integer micro-USD.
+  int64 expected_cost_delta_micro_usd = 4;
+  // Cost delta interval in integer micro-USD.
+  Int64Interval expected_cost_delta_micro_usd_interval = 5;
+  // Expected latency delta in milliseconds.
+  int64 expected_latency_delta_ms = 6;
+  // Latency delta interval in milliseconds.
+  Int64Interval expected_latency_delta_ms_interval = 7;
+  // Qualitative quality risk.
+  QualityRisk quality_risk = 8;
+  // Quality impact note.
+  string quality_impact_note = 9;
+  // Confidence score in [0,1].
+  double confidence = 10;
+  // Confidence derivation kind.
+  ConfidenceKind confidence_kind = 11;
+  // Telemetry-based explanation.
+  string explanation = 12;
+  // Evidence references.
+  repeated string evidence = 13;
+  // Required approval level.
+  ApprovalLevel approval_level = 14;
+  // Advisory or enforcement execution mode.
+  ExecutionMode execution_mode = 15;
+  // Analyzer version.
+  string analyzer_version = 16;
+  // Rule set version.
+  string rule_set_version = 17;
+  // Input graph hash.
+  string input_graph_hash = 18;
+}
+
+// EvaluationResult is the advisory analysis result.
+message EvaluationResult {
+  // Tenant identifier.
+  string tenant_id = 1;
+  // Workflow identifier.
+  string workflow_id = 2;
+  // Evaluation identifier.
+  string evaluation_id = 3;
+  // Advisory recommendations.
+  repeated Recommendation recommendations = 4;
+  // Telemetry-derived findings.
+  repeated Finding findings = 5;
+  // Input graph hash.
+  string input_graph_hash = 6;
+  // Analyzer version.
+  string analyzer_version = 7;
+  // Rule set version.
+  string rule_set_version = 8;
+  // Creation time in Unix milliseconds.
+  int64 created_at_unix_ms = 9;
+  // Total observed cost in integer micro-USD.
+  int64 total_cost_micro_usd = 10;
+  // Total observed latency in milliseconds.
+  int64 total_latency_ms = 11;
+}
+
+// AnalyzeWorkflowRequest carries a workflow graph for analysis.
+message AnalyzeWorkflowRequest {
+  // Correlation context for the request.
+  conflux.common.v1.CorrelationContext ctx = 1;
+  // Telemetry-derived workflow graph.
+  WorkflowGraph graph = 2;
+}
+
+// AnalyzeWorkflowResponse returns advisory recommendations.
+message AnalyzeWorkflowResponse {
+  // Evaluation result.
+  EvaluationResult result = 1;
+}
+
+// CompareRunsRequest carries two workflow graphs to compare.
+message CompareRunsRequest {
+  // Correlation context for the request.
+  conflux.common.v1.CorrelationContext ctx = 1;
+  // Baseline workflow graph.
+  WorkflowGraph baseline = 2;
+  // Candidate workflow graph.
+  WorkflowGraph candidate = 3;
+}
+
+// CompareRunsResponse returns advisory comparison results.
+message CompareRunsResponse {
+  // Evaluation result for the comparison.
+  EvaluationResult result = 1;
+}
+
+// WorkflowHealthRequest requests workflow service health status.
+message WorkflowHealthRequest {}
+
+// WorkflowHealthResponse reports workflow service health status.
+message WorkflowHealthResponse {
+  // Whether the service is healthy.
+  bool healthy = 1;
+  // Human-readable status.
+  string status = 2;
+  // Analyzer version.
+  string analyzer_version = 3;
+}

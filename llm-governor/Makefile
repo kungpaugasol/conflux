@@ -19,7 +19,7 @@ PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
 PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
 GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
 
-.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config quality-regen claims-check reports-check repro perf-quick
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger bench-phase10 bench-phase10-graph metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config quality-regen claims-check reports-check repro perf-quick
 
 help:
 	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
@@ -35,21 +35,22 @@ proto: proto-go proto-py
 
 proto-go: proto-tools
 	@test "$$($(PROTOC) --version | awk '{print $$2}')" = "$(PROTOC_VERSION)" || { echo "protoc $(PROTOC_VERSION) required"; exit 1; }
-	@mkdir -p $(GO_DIR)/pkg/contracts/common/commonv1 $(GO_DIR)/internal/intelligence/contracts
+	@mkdir -p $(GO_DIR)/pkg/contracts/common/commonv1 $(GO_DIR)/internal/intelligence/contracts $(GO_DIR)/internal/workflow/contracts
 	cd $(PROTO_DIR) && $(PROTOC) -I . \
 		--plugin=protoc-gen-go=$(PROTOC_GEN_GO) \
 		--plugin=protoc-gen-go-grpc=$(PROTOC_GEN_GO_GRPC) \
 		--go_out=../../$(GO_DIR) --go_opt=module=$(GO_MODULE) \
 		--go-grpc_out=../../$(GO_DIR) --go-grpc_opt=module=$(GO_MODULE) \
-		common/v1/common.proto intelligence/v1/intelligence.proto
+		common/v1/common.proto intelligence/v1/intelligence.proto workflow/v1/workflow.proto
 
 proto-py:
-	@mkdir -p $(PY_DIR)/common/v1 $(PY_DIR)/intelligence/v1
+	@mkdir -p $(PY_DIR)/common/v1 $(PY_DIR)/intelligence/v1 $(PY_DIR)/workflow/v1
 	cd $(PY_DIR) && uv run --extra dev --with grpcio-tools==$(GRPCIO_TOOLS_VERSION) python -m grpc_tools.protoc \
 		-I ../../$(PROTO_DIR) \
 		--python_out=. --grpc_python_out=. \
 		intelligence/v1/intelligence.proto \
-		common/v1/common.proto
+		common/v1/common.proto \
+		workflow/v1/workflow.proto
 
 proto-check: proto-tools
 	cd $(PROTO_DIR) && $(BUF) lint
@@ -101,6 +102,12 @@ docs-check:
 
 audit-verify:
 	cd $(GO_DIR) && go run ./cmd/auditverify $(AUDIT_VERIFY_ARGS)
+
+bench-phase10:
+	cd $(GO_DIR) && WRITE_PHASE10_BENCH=1 go test -run '^TestPhase10WorkflowBenchmark$$' -count=1 -v ./internal/api/routes
+
+bench-phase10-graph:
+	cd $(GO_DIR) && WRITE_PHASE10_GRAPH_BENCH=1 go test -run '^TestPhase10GraphBenchmark$$' -count=1 -v ./internal/workflow/graph
 
 bench-phase7-ledger:
 	cd $(GO_DIR) && WRITE_PHASE7_LEDGER_BENCH=1 go test -run '^TestPhase7LedgerBenchmarkReport$$' -count=1 -v ./internal/audit/persistence

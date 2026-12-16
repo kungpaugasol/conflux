@@ -1,0 +1,9 @@
+Phase 10 workflow intelligence benchmark
+go_version: go1.27.4-X:nodwarf5 host_arch: amd64 cpus=8
+ingestion_events=5000 batch_size=100 elapsed_ms=421.50 events_per_sec=11862.3 batch_p99_ms=18.876 batch_p50_ms=7.463
+single_event_n=300 single_event_p99_us=27.0 single_event_p50_us=14.0
+active_workflows=500 memory_bytes_per_active_workflow=3142 heap_delta_bytes=-304 allocated_bytes_per_active_workflow=3142
+gateway_workload: POST /v1/chat/completions model=fast max_tokens=16 messages=[user:benchmark prompt content] full governance + workflow service
+phase8_baseline_headers_off: p50_ns=142326 p99_ns=821862 ns_per_op=160989.5 allocs_per_op=120.0
+headers_on: p50_ns=186920 p99_ns=981555 ns_per_op=224818.9 allocs_per_op=189.0
+headers_on_delta_vs_phase8_baseline_off: delta_ns_per_op=63829.4 delta_pct=39.65 allocs_delta=69.0 p50_delta_ns=44594 p99_delta_ns=159693

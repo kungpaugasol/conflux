@@ -1,0 +1,5 @@
+Phase 10 workflow graph benchmark
+go_version: go1.27.4-X:nodwarf5 host_arch: amd64 cpus=8
+nodes=100 edges=198 build_ns_per_op=2699492 build_ms_per_op=2.699 traversal_ns_per_op=626044 traversal_ms_per_op=0.626
+nodes=1000 edges=1998 build_ns_per_op=44098604 build_ms_per_op=44.099 traversal_ns_per_op=11629482 traversal_ms_per_op=11.629
+nodes=10000 edges=19998 build_ns_per_op=254264660 build_ms_per_op=254.265 traversal_ns_per_op=85459321 traversal_ms_per_op=85.459

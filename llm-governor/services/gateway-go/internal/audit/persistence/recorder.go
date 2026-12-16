@@ -116,6 +116,14 @@ func (r *Recorder) toEvent(d pipeline.PolicyDecision) events.Event {
 			GatewayBuild:         r.gatewayBuild,
 		},
 		FeatureSchemaVersion: d.FeatureSchemaVersion,
+		WorkflowID:           d.WorkflowID,
+		TaskID:               d.TaskID,
+		AgentID:              d.AgentID,
+		ExecutionID:          d.ExecutionID,
+		ParentExecutionID:    d.ParentExecutionID,
+	}
+	for _, h := range d.MessageHashes {
+		ev.MessageHashes = append(ev.MessageHashes, events.MessageHash{Hash: h.Hash, Tokens: h.Tokens})
 	}
 	ev.RoutingDecision = events.RoutingDecisionSummary{
 		Strategy:                   d.Strategy,
