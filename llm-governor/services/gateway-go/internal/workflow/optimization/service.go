@@ -702,6 +702,9 @@ func (s *Service) WorkflowDedupeActive(tenantID, workflowID, agentID, taskID str
 		if rec.Status != StatusApplied || rec.Type != TypeDuplicateSuppression {
 			continue
 		}
+		if rec.Holdout {
+			continue
+		}
 		if rec.TargetAgentID != "" && rec.TargetAgentID != agentID {
 			continue
 		}

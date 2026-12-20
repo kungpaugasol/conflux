@@ -1,0 +1,396 @@
+{
+  "commit_hash": "1fae0c86a2d5fdc907fbe8a6b751402eaabfd462",
+  "comparison": {
+    "cost": {
+      "baseline_total_micro_usd": 22398,
+      "ci_excludes_zero": true,
+      "delta_mean_ci95_high_micro_usd": "-896.75",
+      "delta_mean_ci95_low_micro_usd": "-955.2083333333333333333333333",
+      "delta_mean_micro_usd": "-924.3333333333333333333333333",
+      "delta_total_micro_usd": -22184,
+      "increase_significant": false,
+      "optimized_total_micro_usd": 214,
+      "reduction_significant": true,
+      "unit": "micro_usd"
+    },
+    "declared_before_run": true,
+    "judged_subset": {
+      "evaluated_tasks": 0,
+      "note": "no judged subset supplied; checker-based evaluation only",
+      "proxy": true
+    },
+    "latency": {
+      "baseline_mean_ms": 30.053,
+      "baseline_total_ms": 721.267,
+      "ci_excludes_zero": true,
+      "delta_mean_ci95_high_ms": -21.828,
+      "delta_mean_ci95_low_ms": -23.444,
+      "delta_mean_ms": -22.636,
+      "delta_total_ms": -543.27,
+      "increase_significant": false,
+      "optimized_mean_ms": 7.417,
+      "optimized_total_ms": 177.997,
+      "reduction_significant": true,
+      "unit": "ms"
+    },
+    "methodology": {
+      "bootstrap": "paired task-level bootstrap of mean deltas",
+      "correctness_test": "exact McNemar test on discordant pairs",
+      "design": "paired same-task baseline vs optimized",
+      "money": "integer micro-USD; Decimal used for exact means",
+      "non_inferiority": "95% paired-bootstrap accuracy-delta lower bound >= predeclared margin",
+      "resamples": 10000,
+      "seed": 20261220
+    },
+    "non_inferiority_margin": -0.02,
+    "quality": {
+      "accuracy_delta": -0.958333,
+      "accuracy_delta_ci95_high": -0.875,
+      "accuracy_delta_ci95_low": -1.0,
+      "baseline_accuracy": 0.958333,
+      "baseline_successes": 23,
+      "baseline_wilson": {
+        "high": 0.992607,
+        "low": 0.797582,
+        "rate": 0.958333,
+        "successes": 23,
+        "trials": 24
+      },
+      "evaluated_tasks": 24,
+      "excluded_tasks": 0,
+      "mcnemar": {
+        "discordant_pairs": 23,
+        "exact_two_sided_p_value": 0.0,
+        "method": "exact binomial test on discordant pairs",
+        "optimized_correct_baseline_wrong": 0,
+        "optimized_wrong_baseline_correct": 23,
+        "p_value": 2.384185791015625e-07
+      },
+      "non_inferiority_pass": false,
+      "optimized_accuracy": 0.0,
+      "optimized_successes": 0,
+      "optimized_wilson": {
+        "high": 0.137976,
+        "low": 0.0,
+        "rate": 0.0,
+        "successes": 0,
+        "trials": 24
+      },
+      "predeclared_non_inferiority_margin": -0.02
+    },
+    "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1",
+    "tasks": 24,
+    "tokens": {
+      "baseline_mean": 915.25,
+      "baseline_total": 21966,
+      "ci_excludes_zero": true,
+      "delta_mean": -840.083,
+      "delta_mean_ci95_high": -821.625,
+      "delta_mean_ci95_low": -860.708,
+      "delta_total": -20162,
+      "optimized_mean": 75.167,
+      "optimized_total": 1804
+    }
+  },
+  "recommendation_id": "rec-407cb398cea1c243d6df",
+  "rollback": {
+    "audit": {
+      "actor_expected": "regression:session-e",
+      "audited": true,
+      "decisions": [
+        {
+          "actor": "regression:session-e",
+          "decision": "rolled_back",
+          "decision_id": "dec-rec-407cb398cea1c243d6df-5",
+          "reason": "regression detected: quality_non_inferiority_failed,quality_accuracy_drop,quality_significant_drop",
+          "recommendation_id": "rec-407cb398cea1c243d6df",
+          "via": "rollback"
+        }
+      ],
+      "event_type": "workflow.recommendation.rolled_back",
+      "rollback_reason": "regression detected: quality_non_inferiority_failed,quality_accuracy_drop,quality_significant_drop"
+    },
+    "audited": true,
+    "error": "",
+    "generated_at": "2026-12-20T16:36:02.567564Z",
+    "regression": true,
+    "regression_signals": [
+      "quality_non_inferiority_failed",
+      "quality_accuracy_drop",
+      "quality_significant_drop"
+    ],
+    "rollback_called": true,
+    "rollback_result": {
+      "hook": "POST /api/v1/workflows/{id}/rollback",
+      "raw": {
+        "rolled_back": [
+          {
+            "actor": "key-approve",
+            "affected_executions": 2,
+            "analyzer_version": "workflow-intelligence-v1",
+            "applied_at": "2026-12-20T16:35:59.098633818Z",
+            "approval_level": "ADVISORY_ONLY",
+            "approved_by": "key-approve",
+            "confidence": 0.79,
+            "confidence_kind": "rule",
+            "created_at": "2026-12-20T16:35:59.051083317Z",
+            "decided_at": "2026-12-20T16:35:59.098625857Z",
+            "decision": "approved",
+            "decisions": [
+              {
+                "actor": "key-approve",
+                "actor_key_id": "key-approve",
+                "analyzer_version": "workflow-intelligence-v1",
+                "created_at": "2026-12-20T16:35:59.098624524Z",
+                "decision": "approved",
+                "decision_id": "dec-rec-407cb398cea1c243d6df-3",
+                "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+                "reason": "acceptance quality regression injection",
+                "recommendation_id": "rec-407cb398cea1c243d6df",
+                "rule_set_version": "rules-phase10-v1",
+                "tenant_id": "tenant-workflow-accept",
+                "via": "human",
+                "workflow_id": "wf-20261220-0001"
+              },
+              {
+                "actor": "key-approve",
+                "actor_key_id": "key-approve",
+                "analyzer_version": "workflow-intelligence-v1",
+                "created_at": "2026-12-20T16:35:59.098822136Z",
+                "decision": "applied",
+                "decision_id": "dec-rec-407cb398cea1c243d6df-4",
+                "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+                "policy_snapshot_sha256": "145d327e8121ba0395691dcba4cac17022304eec025949d4c278a83211d48467",
+                "policy_version": "workflow-accept-policy-v1-wo-2b0368040a9cd528",
+                "reason": "acceptance quality regression injection",
+                "recommendation_id": "rec-407cb398cea1c243d6df",
+                "rule_set_version": "rules-phase10-v1",
+                "tenant_id": "tenant-workflow-accept",
+                "via": "human",
+                "workflow_id": "wf-20261220-0001"
+              },
+              {
+                "actor": "regression:session-e",
+                "actor_key_id": "regression:session-e",
+                "analyzer_version": "workflow-intelligence-v1",
+                "created_at": "2026-12-20T16:36:02.566451398Z",
+                "decision": "rolled_back",
+                "decision_id": "dec-rec-407cb398cea1c243d6df-5",
+                "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+                "policy_snapshot_sha256": "6a1b9c4e155fb7485565f7a5592b102482fd6b07e6883d01559ce531ba947920",
+                "policy_version": "workflow-accept-policy-v1-wo-42a0243dda6384ff",
+                "reason": "regression detected: quality_non_inferiority_failed,quality_accuracy_drop,quality_significant_drop",
+                "recommendation_id": "rec-407cb398cea1c243d6df",
+                "rule_set_version": "rules-phase10-v1",
+                "tenant_id": "tenant-workflow-accept",
+                "via": "rollback",
+                "workflow_id": "wf-20261220-0001"
+              }
+            ],
+            "directive": "deduplicate_repeated_context_messages",
+            "evidence": [
+              "execution:exec-1-002",
+              "execution:exec-1-004",
+              "metric:repeated_tokens=359",
+              "metric:expected_cost_savings_micro_usd=359",
+              "metric:estimated_latency_savings_ms=162",
+              "metric:pricing_version=pricing-v1"
+            ],
+            "execution_mode": "ADVISORY",
+            "expected_cost_delta_interval": {
+              "high": -287,
+              "low": -431
+            },
+            "expected_cost_delta_micro_usd": -359,
+            "expected_latency_delta_interval": {
+              "high": -129,
+              "low": -195
+            },
+            "expected_latency_delta_ms": -162,
+            "explanation": "Repeated message hash bdd84d5b688409de is carried across executions exec-1-002, exec-1-004; 359 repeated context tokens above threshold 256 are sent again in executions exec-1-004. Trimming repeated context saves an estimated 359 micro-USD using pricing pricing-v1.",
+            "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+            "original_strategy": "resend_repeated_identical_context_messages",
+            "policy_snapshot_sha256": "6a1b9c4e155fb7485565f7a5592b102482fd6b07e6883d01559ce531ba947920",
+            "policy_version": "workflow-accept-policy-v1-wo-42a0243dda6384ff",
+            "previous_policy_snapshot_sha256": "6a1b9c4e155fb7485565f7a5592b102482fd6b07e6883d01559ce531ba947920",
+            "previous_policy_version": "workflow-accept-policy-v1-wo-42a0243dda6384ff",
+            "proposed_strategy": "deduplicate_repeated_context_messages",
+            "quality_impact_note": "Repeated identical message hashes are redundant; confirm the receiver did not rely on re-fetching the same content within its own window.",
+            "quality_risk": "low",
+            "reason": "regression detected: quality_non_inferiority_failed,quality_accuracy_drop,quality_significant_drop",
+            "recommendation_id": "rec-407cb398cea1c243d6df",
+            "rolled_back_at": "2026-12-20T16:36:02.566445331Z",
+            "rule_set_version": "rules-phase10-v1",
+            "status": "rolled_back",
+            "tenant_id": "tenant-workflow-accept",
+            "type": "advisory",
+            "workflow_id": "wf-20261220-0001"
+          }
+        ]
+      },
+      "rolled_back": [
+        {
+          "actor": "key-approve",
+          "affected_executions": 2,
+          "analyzer_version": "workflow-intelligence-v1",
+          "applied_at": "2026-12-20T16:35:59.098633818Z",
+          "approval_level": "ADVISORY_ONLY",
+          "approved_by": "key-approve",
+          "confidence": 0.79,
+          "confidence_kind": "rule",
+          "created_at": "2026-12-20T16:35:59.051083317Z",
+          "decided_at": "2026-12-20T16:35:59.098625857Z",
+          "decision": "approved",
+          "decisions": [
+            {
+              "actor": "key-approve",
+              "actor_key_id": "key-approve",
+              "analyzer_version": "workflow-intelligence-v1",
+              "created_at": "2026-12-20T16:35:59.098624524Z",
+              "decision": "approved",
+              "decision_id": "dec-rec-407cb398cea1c243d6df-3",
+              "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+              "reason": "acceptance quality regression injection",
+              "recommendation_id": "rec-407cb398cea1c243d6df",
+              "rule_set_version": "rules-phase10-v1",
+              "tenant_id": "tenant-workflow-accept",
+              "via": "human",
+              "workflow_id": "wf-20261220-0001"
+            },
+            {
+              "actor": "key-approve",
+              "actor_key_id": "key-approve",
+              "analyzer_version": "workflow-intelligence-v1",
+              "created_at": "2026-12-20T16:35:59.098822136Z",
+              "decision": "applied",
+              "decision_id": "dec-rec-407cb398cea1c243d6df-4",
+              "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+              "policy_snapshot_sha256": "145d327e8121ba0395691dcba4cac17022304eec025949d4c278a83211d48467",
+              "policy_version": "workflow-accept-policy-v1-wo-2b0368040a9cd528",
+              "reason": "acceptance quality regression injection",
+              "recommendation_id": "rec-407cb398cea1c243d6df",
+              "rule_set_version": "rules-phase10-v1",
+              "tenant_id": "tenant-workflow-accept",
+              "via": "human",
+              "workflow_id": "wf-20261220-0001"
+            },
+            {
+              "actor": "regression:session-e",
+              "actor_key_id": "regression:session-e",
+              "analyzer_version": "workflow-intelligence-v1",
+              "created_at": "2026-12-20T16:36:02.566451398Z",
+              "decision": "rolled_back",
+              "decision_id": "dec-rec-407cb398cea1c243d6df-5",
+              "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+              "policy_snapshot_sha256": "6a1b9c4e155fb7485565f7a5592b102482fd6b07e6883d01559ce531ba947920",
+              "policy_version": "workflow-accept-policy-v1-wo-42a0243dda6384ff",
+              "reason": "regression detected: quality_non_inferiority_failed,quality_accuracy_drop,quality_significant_drop",
+              "recommendation_id": "rec-407cb398cea1c243d6df",
+              "rule_set_version": "rules-phase10-v1",
+              "tenant_id": "tenant-workflow-accept",
+              "via": "rollback",
+              "workflow_id": "wf-20261220-0001"
+            }
+          ],
+          "directive": "deduplicate_repeated_context_messages",
+          "evidence": [
+            "execution:exec-1-002",
+            "execution:exec-1-004",
+            "metric:repeated_tokens=359",
+            "metric:expected_cost_savings_micro_usd=359",
+            "metric:estimated_latency_savings_ms=162",
+            "metric:pricing_version=pricing-v1"
+          ],
+          "execution_mode": "ADVISORY",
+          "expected_cost_delta_interval": {
+            "high": -287,
+            "low": -431
+          },
+          "expected_cost_delta_micro_usd": -359,
+          "expected_latency_delta_interval": {
+            "high": -129,
+            "low": -195
+          },
+          "expected_latency_delta_ms": -162,
+          "explanation": "Repeated message hash bdd84d5b688409de is carried across executions exec-1-002, exec-1-004; 359 repeated context tokens above threshold 256 are sent again in executions exec-1-004. Trimming repeated context saves an estimated 359 micro-USD using pricing pricing-v1.",
+          "input_graph_hash": "f60466317c18411a3f9aa62c64b15cfae3f7e1a57d23630ca6f3613803c1c85a",
+          "original_strategy": "resend_repeated_identical_context_messages",
+          "policy_snapshot_sha256": "6a1b9c4e155fb7485565f7a5592b102482fd6b07e6883d01559ce531ba947920",
+          "policy_version": "workflow-accept-policy-v1-wo-42a0243dda6384ff",
+          "previous_policy_snapshot_sha256": "6a1b9c4e155fb7485565f7a5592b102482fd6b07e6883d01559ce531ba947920",
+          "previous_policy_version": "workflow-accept-policy-v1-wo-42a0243dda6384ff",
+          "proposed_strategy": "deduplicate_repeated_context_messages",
+          "quality_impact_note": "Repeated identical message hashes are redundant; confirm the receiver did not rely on re-fetching the same content within its own window.",
+          "quality_risk": "low",
+          "reason": "regression detected: quality_non_inferiority_failed,quality_accuracy_drop,quality_significant_drop",
+          "recommendation_id": "rec-407cb398cea1c243d6df",
+          "rolled_back_at": "2026-12-20T16:36:02.566445331Z",
+          "rule_set_version": "rules-phase10-v1",
+          "status": "rolled_back",
+          "tenant_id": "tenant-workflow-accept",
+          "type": "advisory",
+          "workflow_id": "wf-20261220-0001"
+        }
+      ],
+      "status_code": 200,
+      "tenant_id": "tenant-workflow-accept"
+    },
+    "rolled_back_count": 1,
+    "rolled_back_recommendation_ids": [
+      "rec-407cb398cea1c243d6df"
+    ],
+    "success": true,
+    "tenant_id": "tenant-workflow-accept",
+    "workflow_id": "wf-20261220-0001"
+  },
+  "signal": {
+    "details": [
+      {
+        "ci95_low": -1.0,
+        "code": "quality_non_inferiority_failed",
+        "detail": "95% paired accuracy-delta lower bound is below the predeclared margin",
+        "margin": -0.02,
+        "metric": "quality",
+        "observed": -0.958333,
+        "severity": "high"
+      },
+      {
+        "code": "quality_accuracy_drop",
+        "detail": "observed accuracy delta is below the predeclared non-inferiority margin",
+        "margin": -0.02,
+        "metric": "quality",
+        "observed": -0.958333,
+        "severity": "high"
+      },
+      {
+        "code": "quality_significant_drop",
+        "detail": "McNemar test indicates a statistically significant correctness drop",
+        "metric": "quality",
+        "observed": -0.958333,
+        "p_value": 0.0,
+        "severity": "high"
+      }
+    ],
+    "evidence_links": [
+      "comparison:tasks=24"
+    ],
+    "generated_at": "2026-12-20T16:36:02.540652Z",
+    "kind": "quality",
+    "mcnemar_p_value": 0.0,
+    "method": "paired bootstrap/non-inferiority regression detector",
+    "mode": "offline_paired",
+    "observed_cost_delta_micro_usd": -22184,
+    "observed_latency_delta_ms": -543.27,
+    "observed_quality_delta": -0.958333,
+    "quality_margin": -0.02,
+    "recommended_action": "rollback",
+    "regression": true,
+    "signals": [
+      "quality_non_inferiority_failed",
+      "quality_accuracy_drop",
+      "quality_significant_drop"
+    ],
+    "workflow_id": "wf-20261220-0001"
+  },
+  "workflow_id": "wf-20261220-0001"
+}

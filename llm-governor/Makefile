@@ -20,7 +20,7 @@ PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
 PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
 GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
 
-.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger bench-phase10 bench-phase10-graph bench-phase10-detectors metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config quality-regen claims-check reports-check repro perf-quick
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger bench-phase10 bench-phase10-graph bench-phase10-detectors metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config quality-regen claims-check reports-check repro perf-quick integration-check workflow-accept workflow-claims-check
 
 help:
 	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
@@ -73,7 +73,7 @@ build: proto-py
 	cd $(PY_DIR) && uv run python -m compileall -q \
 		app embeddings routing optimization training evaluation common intelligence
 	cd $(WFI_DIR) && uv run python -m compileall -q \
-		app api analysis optimization rules common workflow
+		app api analysis optimization rules common workflow evaluation
 
 test: proto-py
 	cd $(GO_DIR) && go test ./...
@@ -93,7 +93,7 @@ py-check: proto-py
 	cd $(WFI_DIR) && uv run --extra dev ruff check . && uv run --extra dev pytest -q
 
 # Acceptance gate: must pass before any change is dispatched.
-check: proto-check docs-check go-check py-check
+check: proto-check docs-check go-check py-check integration-check
 
 replay:
 	cd $(GO_DIR) && go test -race -run '^TestReplay$$' -count=1 -v ./internal/routing
@@ -178,6 +178,15 @@ claims-check:
 
 reports-check:
 	cd $(PY_DIR) && uv run --extra dev python ../../benchmarks/routing/reports_check.py
+
+integration-check:
+	cd tests/integration && go test -race ./...
+
+workflow-accept:
+	cd $(WFI_DIR) && uv run --extra dev python ../../benchmarks/workflow/runner/acceptance.py
+
+workflow-claims-check:
+	cd $(WFI_DIR) && uv run --extra dev python ../../benchmarks/workflow/runner/claims_check.py
 
 perf-quick: bench-quick
 

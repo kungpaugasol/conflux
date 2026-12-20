@@ -34,6 +34,7 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/traces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow"
+	workfloweval "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/evaluation"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/optimization"
 	workflowtelemetry "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/telemetry"
 )
@@ -133,6 +134,9 @@ func newServer(cfg config.Config, logger *slog.Logger, sink pipeline.DecisionSin
 		if store := optimization.NewPostgresStore(poolProvider.Pool()); store != nil {
 			workflowHandlers.SetPersistentStore(store)
 			workflowHandlers.SetSnapshotStore(store)
+		}
+		if evalStore := workfloweval.NewPostgresStore(poolProvider.Pool()); evalStore != nil {
+			workflowHandlers.SetEvaluationStore(evalStore)
 		}
 	}
 	srv := &http.Server{

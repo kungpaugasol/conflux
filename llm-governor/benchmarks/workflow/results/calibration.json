@@ -1,0 +1,317 @@
+{
+  "commit_hash": "1fae0c86a2d5fdc907fbe8a6b751402eaabfd462",
+  "observations": [
+    {
+      "measured_cost_delta_micro_usd": -3596,
+      "measured_latency_delta_ms": -60.263,
+      "predicted_cost_delta_micro_usd": 0,
+      "predicted_interval": {
+        "high": 0,
+        "low": 0
+      },
+      "predicted_latency_delta_ms": -1082,
+      "recommendation_ids": [
+        "rec-1eb0cf25e6292a880886",
+        "rec-d87a544f2512c78f466e"
+      ],
+      "rule": "bottleneck"
+    },
+    {
+      "measured_cost_delta_micro_usd": -17286,
+      "measured_latency_delta_ms": -351.949,
+      "predicted_cost_delta_micro_usd": -675,
+      "predicted_interval": {
+        "high": -540,
+        "low": -810
+      },
+      "predicted_latency_delta_ms": -206,
+      "recommendation_ids": [
+        "rec-dde2a5aed7df90a935c4"
+      ],
+      "rule": "duplicate_call"
+    },
+    {
+      "measured_cost_delta_micro_usd": -4141,
+      "measured_latency_delta_ms": -92.324,
+      "predicted_cost_delta_micro_usd": -359,
+      "predicted_interval": {
+        "high": -287,
+        "low": -431
+      },
+      "predicted_latency_delta_ms": -162,
+      "recommendation_ids": [
+        "rec-407cb398cea1c243d6df"
+      ],
+      "rule": "excess_context"
+    },
+    {
+      "measured_cost_delta_micro_usd": -17286,
+      "measured_latency_delta_ms": -351.949,
+      "predicted_cost_delta_micro_usd": -47,
+      "predicted_interval": {
+        "high": -37,
+        "low": -57
+      },
+      "predicted_latency_delta_ms": -80,
+      "recommendation_ids": [
+        "rec-729b58fb1d3fd4bca4c5"
+      ],
+      "rule": "redundant_handoff"
+    },
+    {
+      "measured_cost_delta_micro_usd": -3596,
+      "measured_latency_delta_ms": -60.263,
+      "predicted_cost_delta_micro_usd": 0,
+      "predicted_interval": {
+        "high": 0,
+        "low": 0
+      },
+      "predicted_latency_delta_ms": -395,
+      "recommendation_ids": [
+        "rec-f4ca2dd870e16a61baff"
+      ],
+      "rule": "unnecessary_sequencing"
+    }
+  ],
+  "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1",
+  "relabel_summary": {
+    "calibrated_count": 0,
+    "rows": [
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-bd2a684a7e492d6b3559",
+        "rule": "generic"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-dde2a5aed7df90a935c4",
+        "rule": "duplicate_call"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-407cb398cea1c243d6df",
+        "rule": "duplicate_call"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-7c93f8edc03c05fc27b1",
+        "rule": "generic"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-729b58fb1d3fd4bca4c5",
+        "rule": "redundant_handoff"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-9681eea8b803ae58fc1d",
+        "rule": "generic"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-620518666720fe6baf18",
+        "rule": "generic"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-f4ca2dd870e16a61baff",
+        "rule": "unnecessary_sequencing"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-1eb0cf25e6292a880886",
+        "rule": "bottleneck"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-419c118a70cde26a7373",
+        "rule": "generic"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-8964ca0cda540f649a5b",
+        "rule": "generic"
+      },
+      {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "recommendation_id": "rec-d87a544f2512c78f466e",
+        "rule": "bottleneck"
+      }
+    ],
+    "total": 12
+  },
+  "report": {
+    "calibrated_rules": [],
+    "criterion": {
+      "max_relative_mae": "0.25",
+      "min_interval_coverage": 0.8,
+      "min_samples": 5,
+      "min_sign_agreement": 0.8
+    },
+    "generated_at": "2026-12-20T16:36:03.138272Z",
+    "method": "prediction error vs paired measured delta per Session C rule",
+    "note": "confidence_kind is relabeled calibrated only when the reliability analysis supports it",
+    "rule_confidence_rules": [
+      "bottleneck",
+      "duplicate_call",
+      "excess_context",
+      "redundant_handoff",
+      "unnecessary_sequencing"
+    ],
+    "rules": {
+      "bottleneck": {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "cost_prediction_error_mae_micro_usd": 3596,
+        "cost_prediction_error_mean_micro_usd": -3596,
+        "interval_coverage": 0.0,
+        "latency_prediction_error_mae_ms": "1021.737",
+        "latency_prediction_error_mean_ms": "1021.737",
+        "relative_cost_mae": 1,
+        "reliability_analysis": {
+          "checks": {
+            "enough_samples": false,
+            "interval_coverage_within_limit": false,
+            "relative_mae_within_limit": false,
+            "sign_agreement_within_limit": false
+          },
+          "criterion": {
+            "max_relative_mae": "0.25",
+            "min_interval_coverage": 0.8,
+            "min_samples": 5,
+            "min_sign_agreement": 0.8
+          },
+          "supported": false
+        },
+        "rule": "bottleneck",
+        "samples": 1,
+        "sign_agreement": 0.0
+      },
+      "duplicate_call": {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "cost_prediction_error_mae_micro_usd": 16611,
+        "cost_prediction_error_mean_micro_usd": -16611,
+        "interval_coverage": 0.0,
+        "latency_prediction_error_mae_ms": "145.949",
+        "latency_prediction_error_mean_ms": "-145.949",
+        "relative_cost_mae": "0.9609510586601874349184311003",
+        "reliability_analysis": {
+          "checks": {
+            "enough_samples": false,
+            "interval_coverage_within_limit": false,
+            "relative_mae_within_limit": false,
+            "sign_agreement_within_limit": true
+          },
+          "criterion": {
+            "max_relative_mae": "0.25",
+            "min_interval_coverage": 0.8,
+            "min_samples": 5,
+            "min_sign_agreement": 0.8
+          },
+          "supported": false
+        },
+        "rule": "duplicate_call",
+        "samples": 1,
+        "sign_agreement": 1.0
+      },
+      "excess_context": {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "cost_prediction_error_mae_micro_usd": 3782,
+        "cost_prediction_error_mean_micro_usd": -3782,
+        "interval_coverage": 0.0,
+        "latency_prediction_error_mae_ms": "69.676",
+        "latency_prediction_error_mean_ms": "69.676",
+        "relative_cost_mae": "0.9133059647428157449891330596",
+        "reliability_analysis": {
+          "checks": {
+            "enough_samples": false,
+            "interval_coverage_within_limit": false,
+            "relative_mae_within_limit": false,
+            "sign_agreement_within_limit": true
+          },
+          "criterion": {
+            "max_relative_mae": "0.25",
+            "min_interval_coverage": 0.8,
+            "min_samples": 5,
+            "min_sign_agreement": 0.8
+          },
+          "supported": false
+        },
+        "rule": "excess_context",
+        "samples": 1,
+        "sign_agreement": 1.0
+      },
+      "redundant_handoff": {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "cost_prediction_error_mae_micro_usd": 17239,
+        "cost_prediction_error_mean_micro_usd": -17239,
+        "interval_coverage": 0.0,
+        "latency_prediction_error_mae_ms": "271.949",
+        "latency_prediction_error_mean_ms": "-271.949",
+        "relative_cost_mae": "0.9972810366770797176906166840",
+        "reliability_analysis": {
+          "checks": {
+            "enough_samples": false,
+            "interval_coverage_within_limit": false,
+            "relative_mae_within_limit": false,
+            "sign_agreement_within_limit": true
+          },
+          "criterion": {
+            "max_relative_mae": "0.25",
+            "min_interval_coverage": 0.8,
+            "min_samples": 5,
+            "min_sign_agreement": 0.8
+          },
+          "supported": false
+        },
+        "rule": "redundant_handoff",
+        "samples": 1,
+        "sign_agreement": 1.0
+      },
+      "unnecessary_sequencing": {
+        "calibrated": false,
+        "confidence_kind": "rule",
+        "cost_prediction_error_mae_micro_usd": 3596,
+        "cost_prediction_error_mean_micro_usd": -3596,
+        "interval_coverage": 0.0,
+        "latency_prediction_error_mae_ms": "334.737",
+        "latency_prediction_error_mean_ms": "334.737",
+        "relative_cost_mae": 1,
+        "reliability_analysis": {
+          "checks": {
+            "enough_samples": false,
+            "interval_coverage_within_limit": false,
+            "relative_mae_within_limit": false,
+            "sign_agreement_within_limit": false
+          },
+          "criterion": {
+            "max_relative_mae": "0.25",
+            "min_interval_coverage": 0.8,
+            "min_samples": 5,
+            "min_sign_agreement": 0.8
+          },
+          "supported": false
+        },
+        "rule": "unnecessary_sequencing",
+        "samples": 1,
+        "sign_agreement": 0.0
+      }
+    },
+    "rules_checked": 5
+  }
+}

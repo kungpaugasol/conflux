@@ -199,6 +199,11 @@ func (s *wfCaptureSink) since(n int) string {
 
 func newWFHarness(t testing.TB, svcOpts workflow.Options, analyzer *wfFakeAnalyzer, withGovernance bool) *wfHarness {
 	t.Helper()
+	return newWFHarnessWithRate(t, svcOpts, analyzer, withGovernance, defaultRate())
+}
+
+func newWFHarnessWithRate(t testing.TB, svcOpts workflow.Options, analyzer *wfFakeAnalyzer, withGovernance bool, rateLimit enforcement.RateLimit) *wfHarness {
+	t.Helper()
 	logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	if svcOpts.Now == nil {
 		now := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
@@ -235,7 +240,7 @@ func newWFHarness(t testing.TB, svcOpts workflow.Options, analyzer *wfFakeAnalyz
 		t.Fatal(err)
 	}
 	rateLimits := map[string]enforcement.RateLimit{
-		"tenant-a": defaultRate(),
+		"tenant-a": rateLimit,
 		"tenant-b": defaultRate(),
 	}
 	limiter, err := enforcement.NewMemoryRateLimiter(rateLimits)
@@ -522,8 +527,22 @@ func TestWorkflowHeadersNeverRelaxAuthAuthzOrBudget(t *testing.T) {
 		t.Fatalf("workflow headers changed budget enforcement: with=%d without=%d", withHeaders.Code, withoutHeaders.Code)
 	}
 	// Low rate limit still enforced with workflow headers.
-	rateHarness := newWFHarness(t, workflow.Options{}, nil, true)
-	_ = rateHarness
+	rateHarness := newWFHarnessWithRate(t, workflow.Options{}, nil, true, enforcement.RateLimit{
+		RequestsPerSecond: 0.0001, Burst: 1, TokensPerMinute: 1_000_000_000,
+	})
+	first := chatRequest(t, rateHarness.handler, body, wfKeyA, headers)
+	if first.Code != http.StatusOK {
+		t.Fatalf("first rate-limited workflow request status=%d body=%s", first.Code, first.Body.String())
+	}
+	second := chatRequest(t, rateHarness.handler, body, wfKeyA, map[string]string{
+		metadata.HeaderWorkflowID:  "wf-auth",
+		metadata.HeaderTaskID:      "task-auth",
+		metadata.HeaderAgentID:     "agent-auth",
+		metadata.HeaderExecutionID: "exec-auth-2",
+	})
+	if second.Code != http.StatusTooManyRequests {
+		t.Fatalf("workflow headers bypassed rate limit: status=%d body=%s", second.Code, second.Body.String())
+	}
 }
 
 func TestWorkflowCapsDoNotFailLLMCalls(t *testing.T) {

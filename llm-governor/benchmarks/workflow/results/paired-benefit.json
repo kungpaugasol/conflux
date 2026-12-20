@@ -1,0 +1,581 @@
+{
+  "baseline_strategy": "baseline",
+  "commit_hash": "1fae0c86a2d5fdc907fbe8a6b751402eaabfd462",
+  "comparison": {
+    "cost": {
+      "baseline_total_micro_usd": 22398,
+      "ci_excludes_zero": true,
+      "delta_mean_ci95_high_micro_usd": "-705.5",
+      "delta_mean_ci95_low_micro_usd": "-736.8333333333333333333333333",
+      "delta_mean_micro_usd": "-720.25",
+      "delta_total_micro_usd": -17286,
+      "increase_significant": false,
+      "optimized_total_micro_usd": 5112,
+      "reduction_significant": true,
+      "unit": "micro_usd"
+    },
+    "declared_before_run": true,
+    "judged_subset": {
+      "evaluated_tasks": 0,
+      "note": "no judged subset supplied; checker-based evaluation only",
+      "proxy": true
+    },
+    "latency": {
+      "baseline_mean_ms": 29.016,
+      "baseline_total_ms": 696.389,
+      "ci_excludes_zero": true,
+      "delta_mean_ci95_high_ms": -13.764,
+      "delta_mean_ci95_low_ms": -15.581,
+      "delta_mean_ms": -14.665,
+      "delta_total_ms": -351.949,
+      "increase_significant": false,
+      "optimized_mean_ms": 14.352,
+      "optimized_total_ms": 344.44,
+      "reduction_significant": true,
+      "unit": "ms"
+    },
+    "methodology": {
+      "bootstrap": "paired task-level bootstrap of mean deltas",
+      "correctness_test": "exact McNemar test on discordant pairs",
+      "design": "paired same-task baseline vs optimized",
+      "money": "integer micro-USD; Decimal used for exact means",
+      "non_inferiority": "95% paired-bootstrap accuracy-delta lower bound >= predeclared margin",
+      "resamples": 10000,
+      "seed": 20261220
+    },
+    "non_inferiority_margin": -0.02,
+    "quality": {
+      "accuracy_delta": 0.0,
+      "accuracy_delta_ci95_high": 0.0,
+      "accuracy_delta_ci95_low": 0.0,
+      "baseline_accuracy": 0.958333,
+      "baseline_successes": 23,
+      "baseline_wilson": {
+        "high": 0.992607,
+        "low": 0.797582,
+        "rate": 0.958333,
+        "successes": 23,
+        "trials": 24
+      },
+      "evaluated_tasks": 24,
+      "excluded_tasks": 0,
+      "mcnemar": {
+        "discordant_pairs": 0,
+        "exact_two_sided_p_value": 1.0,
+        "method": "exact binomial test on discordant pairs",
+        "optimized_correct_baseline_wrong": 0,
+        "optimized_wrong_baseline_correct": 0,
+        "p_value": 1.0
+      },
+      "non_inferiority_pass": true,
+      "optimized_accuracy": 0.958333,
+      "optimized_successes": 23,
+      "optimized_wilson": {
+        "high": 0.992607,
+        "low": 0.797582,
+        "rate": 0.958333,
+        "successes": 23,
+        "trials": 24
+      },
+      "predeclared_non_inferiority_margin": -0.02
+    },
+    "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1",
+    "tasks": 24,
+    "tokens": {
+      "baseline_mean": 915.25,
+      "baseline_total": 21966,
+      "ci_excludes_zero": true,
+      "delta_mean": -711.25,
+      "delta_mean_ci95_high": -700.125,
+      "delta_mean_ci95_low": -723.458,
+      "delta_total": -17070,
+      "optimized_mean": 204.0,
+      "optimized_total": 4896
+    }
+  },
+  "environment": {
+    "commit_hash": "1fae0c86a2d5fdc907fbe8a6b751402eaabfd462",
+    "container_limits": {
+      "cpu_max": "unavailable",
+      "memory_current": "unavailable",
+      "memory_max": "unavailable",
+      "pids_max": "unavailable"
+    },
+    "cores": 8,
+    "cpu_governor": "powersave",
+    "cpu_model": "Intel(R) Xeon(R) W-2123 CPU @ 3.60GHz",
+    "docker_version": "29.10.1",
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "kernel": "7.3.7-2-cachyos",
+    "platform": "Linux-7.3.7-2-cachyos-x86_64-with-glibc2.44",
+    "python_executable": "/home/kungpaugasol/Projects/conflux/llm-governor/services/workflow-intelligence/.venv/bin/python3",
+    "python_version": "3.11.11",
+    "ram_bytes": 33303977984,
+    "tracked_tree_clean": false
+  },
+  "generated_at": "2026-12-20T16:36:00.420989Z",
+  "optimized_strategy": "consolidated",
+  "pricing_version": "pricing-v1",
+  "quality_eval_version": "quality-eval-v1;dataset=f17470d62de345a9;checker=1",
+  "rows": [
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 845,
+        "latency_ms": 23.3,
+        "passed": true,
+        "tokens": 841,
+        "workflow_id": "wf-acc-treatment-baseline-t1-004-20261220-0-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 171,
+        "latency_ms": 12.906,
+        "passed": true,
+        "tokens": 169,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-004-20261220-0-0"
+      },
+      "task_id": "t1-004"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 846,
+        "latency_ms": 30.408,
+        "passed": true,
+        "tokens": 842,
+        "workflow_id": "wf-acc-treatment-baseline-t1-009-20261220-1-5"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 171,
+        "latency_ms": 14.675,
+        "passed": true,
+        "tokens": 169,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-009-20261220-1-0"
+      },
+      "task_id": "t1-009"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 899,
+        "latency_ms": 29.932,
+        "passed": true,
+        "tokens": 895,
+        "workflow_id": "wf-acc-treatment-baseline-t1-027-20261220-2-2"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 198,
+        "latency_ms": 15.233,
+        "passed": true,
+        "tokens": 196,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-027-20261220-2-1"
+      },
+      "task_id": "t1-027"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 898,
+        "latency_ms": 31.034,
+        "passed": true,
+        "tokens": 894,
+        "workflow_id": "wf-acc-treatment-baseline-t1-030-20261220-3-1"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 197,
+        "latency_ms": 15.683,
+        "passed": true,
+        "tokens": 195,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-030-20261220-3-1"
+      },
+      "task_id": "t1-030"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 898,
+        "latency_ms": 29.962,
+        "passed": true,
+        "tokens": 894,
+        "workflow_id": "wf-acc-treatment-baseline-t1-040-20261220-4-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 197,
+        "latency_ms": 14.481,
+        "passed": true,
+        "tokens": 195,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-040-20261220-4-1"
+      },
+      "task_id": "t1-040"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 858,
+        "latency_ms": 26.413,
+        "passed": true,
+        "tokens": 854,
+        "workflow_id": "wf-acc-treatment-baseline-t1-042-20261220-5-1"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 177,
+        "latency_ms": 14.017,
+        "passed": true,
+        "tokens": 175,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-042-20261220-5-0"
+      },
+      "task_id": "t1-042"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 858,
+        "latency_ms": 29.402,
+        "passed": true,
+        "tokens": 854,
+        "workflow_id": "wf-acc-treatment-baseline-t1-050-20261220-6-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 177,
+        "latency_ms": 14.967,
+        "passed": true,
+        "tokens": 175,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-050-20261220-6-1"
+      },
+      "task_id": "t1-050"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 894,
+        "latency_ms": 30.371,
+        "passed": true,
+        "tokens": 890,
+        "workflow_id": "wf-acc-treatment-baseline-t1-056-20261220-7-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 195,
+        "latency_ms": 12.021,
+        "passed": true,
+        "tokens": 193,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-056-20261220-7-2"
+      },
+      "task_id": "t1-056"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 894,
+        "latency_ms": 27.844,
+        "passed": true,
+        "tokens": 890,
+        "workflow_id": "wf-acc-treatment-baseline-t1-060-20261220-8-1"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 195,
+        "latency_ms": 15.41,
+        "passed": true,
+        "tokens": 193,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-060-20261220-8-0"
+      },
+      "task_id": "t1-060"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 887,
+        "latency_ms": 29.628,
+        "passed": true,
+        "tokens": 883,
+        "workflow_id": "wf-acc-treatment-baseline-t1-066-20261220-9-2"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 192,
+        "latency_ms": 13.621,
+        "passed": true,
+        "tokens": 190,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-066-20261220-9-0"
+      },
+      "task_id": "t1-066"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 889,
+        "latency_ms": 25.98,
+        "passed": true,
+        "tokens": 885,
+        "workflow_id": "wf-acc-treatment-baseline-t1-070-20261220-10-2"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 192,
+        "latency_ms": 13.116,
+        "passed": true,
+        "tokens": 190,
+        "workflow_id": "wf-acc-treatment-consolidated-t1-070-20261220-10-1"
+      },
+      "task_id": "t1-070"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 913,
+        "latency_ms": 29.088,
+        "passed": true,
+        "tokens": 905,
+        "workflow_id": "wf-acc-treatment-baseline-t2-007-20261220-11-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 204,
+        "latency_ms": 14.043,
+        "passed": true,
+        "tokens": 200,
+        "workflow_id": "wf-acc-treatment-consolidated-t2-007-20261220-11-2"
+      },
+      "task_id": "t2-007"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 913,
+        "latency_ms": 29.75,
+        "passed": true,
+        "tokens": 905,
+        "workflow_id": "wf-acc-treatment-baseline-t2-010-20261220-12-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 204,
+        "latency_ms": 13.238,
+        "passed": true,
+        "tokens": 200,
+        "workflow_id": "wf-acc-treatment-consolidated-t2-010-20261220-12-0"
+      },
+      "task_id": "t2-010"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 938,
+        "latency_ms": 27.912,
+        "passed": false,
+        "tokens": 930,
+        "workflow_id": "wf-acc-treatment-baseline-t2-041-20261220-13-1"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 217,
+        "latency_ms": 13.941,
+        "passed": false,
+        "tokens": 213,
+        "workflow_id": "wf-acc-treatment-consolidated-t2-041-20261220-13-1"
+      },
+      "task_id": "t2-041"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 913,
+        "latency_ms": 29.429,
+        "passed": true,
+        "tokens": 905,
+        "workflow_id": "wf-acc-treatment-baseline-t2-068-20261220-14-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 204,
+        "latency_ms": 15.188,
+        "passed": true,
+        "tokens": 200,
+        "workflow_id": "wf-acc-treatment-consolidated-t2-068-20261220-14-0"
+      },
+      "task_id": "t2-068"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 913,
+        "latency_ms": 25.15,
+        "passed": true,
+        "tokens": 905,
+        "workflow_id": "wf-acc-treatment-baseline-t2-072-20261220-15-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 204,
+        "latency_ms": 15.426,
+        "passed": true,
+        "tokens": 200,
+        "workflow_id": "wf-acc-treatment-consolidated-t2-072-20261220-15-0"
+      },
+      "task_id": "t2-072"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 914,
+        "latency_ms": 28.225,
+        "passed": true,
+        "tokens": 906,
+        "workflow_id": "wf-acc-treatment-baseline-t2-078-20261220-16-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 205,
+        "latency_ms": 13.498,
+        "passed": true,
+        "tokens": 201,
+        "workflow_id": "wf-acc-treatment-consolidated-t2-078-20261220-16-0"
+      },
+      "task_id": "t2-078"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 997,
+        "latency_ms": 27.613,
+        "passed": true,
+        "tokens": 957,
+        "workflow_id": "wf-acc-treatment-baseline-t3-008-20261220-17-1"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 242,
+        "latency_ms": 15.033,
+        "passed": true,
+        "tokens": 222,
+        "workflow_id": "wf-acc-treatment-consolidated-t3-008-20261220-17-1"
+      },
+      "task_id": "t3-008"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 997,
+        "latency_ms": 32.159,
+        "passed": true,
+        "tokens": 957,
+        "workflow_id": "wf-acc-treatment-baseline-t3-017-20261220-18-1"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 242,
+        "latency_ms": 12.439,
+        "passed": true,
+        "tokens": 222,
+        "workflow_id": "wf-acc-treatment-consolidated-t3-017-20261220-18-0"
+      },
+      "task_id": "t3-017"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 1024,
+        "latency_ms": 27.823,
+        "passed": true,
+        "tokens": 980,
+        "workflow_id": "wf-acc-treatment-baseline-t3-026-20261220-19-1"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 255,
+        "latency_ms": 14.397,
+        "passed": true,
+        "tokens": 233,
+        "workflow_id": "wf-acc-treatment-consolidated-t3-026-20261220-19-0"
+      },
+      "task_id": "t3-026"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 1023,
+        "latency_ms": 31.74,
+        "passed": true,
+        "tokens": 979,
+        "workflow_id": "wf-acc-treatment-baseline-t3-034-20261220-20-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 255,
+        "latency_ms": 15.535,
+        "passed": true,
+        "tokens": 233,
+        "workflow_id": "wf-acc-treatment-consolidated-t3-034-20261220-20-2"
+      },
+      "task_id": "t3-034"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 955,
+        "latency_ms": 31.848,
+        "passed": true,
+        "tokens": 923,
+        "workflow_id": "wf-acc-treatment-baseline-t3-055-20261220-21-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 222,
+        "latency_ms": 14.708,
+        "passed": true,
+        "tokens": 206,
+        "workflow_id": "wf-acc-treatment-consolidated-t3-055-20261220-21-0"
+      },
+      "task_id": "t3-055"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 1110,
+        "latency_ms": 32.304,
+        "passed": true,
+        "tokens": 1042,
+        "workflow_id": "wf-acc-treatment-baseline-t3-067-20261220-22-0"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 295,
+        "latency_ms": 15.858,
+        "passed": true,
+        "tokens": 261,
+        "workflow_id": "wf-acc-treatment-consolidated-t3-067-20261220-22-0"
+      },
+      "task_id": "t3-067"
+    },
+    {
+      "baseline": {
+        "calls": 4,
+        "cost_micro_usd": 1122,
+        "latency_ms": 29.074,
+        "passed": true,
+        "tokens": 1050,
+        "workflow_id": "wf-acc-treatment-baseline-t3-080-20261220-23-2"
+      },
+      "optimized": {
+        "calls": 2,
+        "cost_micro_usd": 301,
+        "latency_ms": 15.006,
+        "passed": true,
+        "tokens": 265,
+        "workflow_id": "wf-acc-treatment-consolidated-t3-080-20261220-23-4"
+      },
+      "task_id": "t3-080"
+    }
+  ],
+  "seed": 20261220,
+  "tasks": 24,
+  "template": "research_summarize_critique_finalize"
+}

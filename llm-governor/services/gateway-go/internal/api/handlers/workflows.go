@@ -19,6 +19,7 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/governance/pipeline"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/routing"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow"
+	workfloweval "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/evaluation"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/graph"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/ingestion"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/optimization"
@@ -43,6 +44,7 @@ type WorkflowHandlers struct {
 	MaxBodyBytes    int64
 	AnalysisTimeout time.Duration
 	Optimization    *optimization.Service
+	Evaluation      *workfloweval.Service
 }
 
 // NewWorkflowHandlers builds workflow API handlers.
@@ -51,6 +53,7 @@ func NewWorkflowHandlers(service *workflow.Service, analyzer workflow.Analyzer, 
 	return &WorkflowHandlers{
 		Service: service, Analyzer: analyzer, Tenants: tenants, Logger: logger,
 		MaxBodyBytes: maxBody, AnalysisTimeout: defaultAnalysisTimeout, Optimization: optService,
+		Evaluation: workfloweval.NewService(workfloweval.Options{}),
 	}
 }
 
@@ -80,6 +83,13 @@ func (h *WorkflowHandlers) SetSnapshotStore(store optimization.SnapshotStore) {
 func (h *WorkflowHandlers) SetPersistentStore(store optimization.PersistentStore) {
 	if h != nil && h.Optimization != nil {
 		h.Optimization.SetPersistentStore(store)
+	}
+}
+
+// SetEvaluationStore attaches durable evaluation persistence.
+func (h *WorkflowHandlers) SetEvaluationStore(store workfloweval.PersistentStore) {
+	if h != nil && h.Evaluation != nil {
+		h.Evaluation.SetPersistentStore(store)
 	}
 }
 
@@ -480,6 +490,8 @@ func writeWorkflowError(w http.ResponseWriter, err error) {
 		apierror.Write(w, http.StatusConflict, "recommendation is not applied", "invalid_request_error", "recommendation_not_applied")
 	case errors.Is(err, optimization.ErrWorkflowNotAvailable):
 		apierror.Write(w, http.StatusNotFound, "workflow state unavailable", "invalid_request_error", "workflow_not_found")
+	case errors.Is(err, workfloweval.ErrNotFound):
+		apierror.Write(w, http.StatusNotFound, "evaluation not found", "invalid_request_error", "evaluation_not_found")
 	case errors.Is(err, workflow.ErrWorkflowNotFound):
 		apierror.Write(w, http.StatusNotFound, "workflow not found", "invalid_request_error", "workflow_not_found")
 	case errors.Is(err, workflow.ErrWorkflowCapExceeded):
