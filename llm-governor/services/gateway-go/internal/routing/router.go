@@ -2,9 +2,15 @@ package routing
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
 	"math"
 	"math/bits"
 	"sort"
+	"strings"
 	"sync"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/intake/metadata"
@@ -66,10 +72,23 @@ type Router interface {
 	PolicyVersion() string
 }
 
+// PolicySnapshot is the content-addressed policy identity produced when an
+// optimization overlay is applied or rolled back.
+type PolicySnapshot struct {
+	PolicyVersion string `json:"policy_version"`
+	SHA256        string `json:"sha256"`
+	Body          []byte `json:"-"`
+	BaseVersion   string `json:"base_version"`
+}
+
 // DeterministicRouter is a pure policy evaluator. Identical inputs always
-// produce identical decisions.
+// produce identical decisions. Policy overlays replace the policy atomically.
 type DeterministicRouter struct {
-	policy *Policy
+	policyMu      sync.RWMutex
+	policy        *Policy
+	baseCfg       PolicyConfig
+	extraOverlays []WorkflowOverlayConfig
+	baseConfigSHA string
 
 	advisorMu   sync.RWMutex
 	advisor     Advisor
@@ -81,7 +100,232 @@ func NewRouter(policy *Policy) (*DeterministicRouter, error) {
 	if policy == nil {
 		return nil, &NoRouteError{Reason: "nil_policy"}
 	}
-	return &DeterministicRouter{policy: policy}, nil
+	base := policy.Config()
+	baseSHA, err := policyConfigSHA(base)
+	if err != nil {
+		return nil, err
+	}
+	return &DeterministicRouter{
+		policy:        policy,
+		baseCfg:       base,
+		baseConfigSHA: baseSHA,
+	}, nil
+}
+
+// SetBaseConfigSHA records the content-addressed snapshot hash of the base
+// policy file so rollback restores the exact prior identity.
+func (r *DeterministicRouter) SetBaseConfigSHA(sha string) {
+	if r == nil {
+		return
+	}
+	sha = strings.TrimSpace(sha)
+	if sha == "" {
+		return
+	}
+	r.policyMu.Lock()
+	r.baseConfigSHA = sha
+	r.policyMu.Unlock()
+}
+
+func (r *DeterministicRouter) currentPolicy() *Policy {
+	if r == nil {
+		return nil
+	}
+	r.policyMu.RLock()
+	policy := r.policy
+	r.policyMu.RUnlock()
+	return policy
+}
+
+// CurrentPolicy is an alias for Policy.
+func (r *DeterministicRouter) CurrentPolicy() *Policy { return r.currentPolicy() }
+
+// PolicyConfigSHA256 returns the content-addressed snapshot hash of the active
+// policy, including any applied workflow overlay.
+func (r *DeterministicRouter) PolicyConfigSHA256() string {
+	if r == nil {
+		return ""
+	}
+	r.policyMu.RLock()
+	defer r.policyMu.RUnlock()
+	if len(r.extraOverlays) == 0 {
+		return r.baseConfigSHA
+	}
+	sha, _ := r.snapshotLocked()
+	return sha
+}
+
+// BasePolicyVersion returns the underlying non-overlay policy version.
+func (r *DeterministicRouter) BasePolicyVersion() string {
+	if r == nil {
+		return ""
+	}
+	r.policyMu.RLock()
+	defer r.policyMu.RUnlock()
+	return r.baseCfg.Version
+}
+
+func policyConfigSHA(cfg PolicyConfig) (string, error) {
+	body, err := json.Marshal(cfg)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(body)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+func (r *DeterministicRouter) snapshotLocked() (string, []byte) {
+	cfg := r.composeCfgLocked()
+	body, err := json.Marshal(cfg)
+	if err != nil {
+		return "", nil
+	}
+	if len(r.extraOverlays) == 0 {
+		return r.baseConfigSHA, body
+	}
+	sum := sha256.Sum256(body)
+	return hex.EncodeToString(sum[:]), body
+}
+
+func (r *DeterministicRouter) composeCfgLocked() PolicyConfig {
+	cfg := clonePolicyConfig(r.baseCfg)
+	if len(r.extraOverlays) == 0 {
+		cfg.Version = r.baseCfg.Version
+		return cfg
+	}
+	cfg.WorkflowOverlays = append(append([]WorkflowOverlayConfig(nil), r.baseCfg.WorkflowOverlays...), r.extraOverlays...)
+	seed := clonePolicyConfig(cfg)
+	seed.Version = r.baseCfg.Version
+	seedBody, _ := json.Marshal(seed)
+	sum := sha256.Sum256(seedBody)
+	cfg.Version = r.baseCfg.Version + "-wo-" + hex.EncodeToString(sum[:8])
+	return cfg
+}
+
+func clonePolicyConfig(cfg PolicyConfig) PolicyConfig {
+	out := cfg
+	out.StaticMap = make(map[string]string, len(cfg.StaticMap))
+	for k, v := range cfg.StaticMap {
+		out.StaticMap[k] = v
+	}
+	out.FallbackChain = append([]string(nil), cfg.FallbackChain...)
+	out.TenantAllowLists = make(map[string][]string, len(cfg.TenantAllowLists))
+	for k, v := range cfg.TenantAllowLists {
+		out.TenantAllowLists[k] = append([]string(nil), v...)
+	}
+	out.ContextWindows = make(map[string]int, len(cfg.ContextWindows))
+	for k, v := range cfg.ContextWindows {
+		out.ContextWindows[k] = v
+	}
+	out.MLEligible = append([]string(nil), cfg.MLEligible...)
+	out.WorkflowOverlays = append([]WorkflowOverlayConfig(nil), cfg.WorkflowOverlays...)
+	return out
+}
+
+// ApplyWorkflowOverlay adds or replaces a scoped overlay, producing a new
+// deterministic policy_version and content-addressed config body.
+func (r *DeterministicRouter) ApplyWorkflowOverlay(overlay WorkflowOverlayConfig) (PolicySnapshot, error) {
+	if r == nil {
+		return PolicySnapshot{}, &NoRouteError{Reason: "nil_policy"}
+	}
+	overlay.ID = strings.TrimSpace(overlay.ID)
+	overlay.Type = strings.ToLower(strings.TrimSpace(overlay.Type))
+	overlay.TenantID = strings.TrimSpace(overlay.TenantID)
+	overlay.AgentID = strings.TrimSpace(overlay.AgentID)
+	overlay.TaskType = strings.TrimSpace(overlay.TaskType)
+	overlay.Model = strings.TrimSpace(overlay.Model)
+	if overlay.TenantID == "" {
+		return PolicySnapshot{}, fmt.Errorf("routing: overlay tenant_id is required")
+	}
+	if overlay.ID == "" {
+		overlay.ID = overlay.TenantID + ":" + overlay.Type + ":" + overlay.AgentID + ":" + overlay.TaskType
+	}
+	r.policyMu.Lock()
+	defer r.policyMu.Unlock()
+	overlays := make([]WorkflowOverlayConfig, 0, len(r.extraOverlays)+1)
+	replaced := false
+	for _, existing := range r.extraOverlays {
+		if existing.ID == overlay.ID {
+			overlays = append(overlays, overlay)
+			replaced = true
+		} else {
+			overlays = append(overlays, existing)
+		}
+	}
+	if !replaced {
+		overlays = append(overlays, overlay)
+	}
+	sort.SliceStable(overlays, func(i, j int) bool { return overlays[i].ID < overlays[j].ID })
+	previous := r.extraOverlays
+	r.extraOverlays = overlays
+	cfg := r.composeCfgLocked()
+	nextPolicy, err := NewPolicy(cfg)
+	if err != nil {
+		r.extraOverlays = previous
+		return PolicySnapshot{}, err
+	}
+	r.policy = nextPolicy
+	sha, body := r.snapshotLocked()
+	return PolicySnapshot{
+		PolicyVersion: nextPolicy.Version(),
+		SHA256:        sha,
+		Body:          body,
+		BaseVersion:   r.baseCfg.Version,
+	}, nil
+}
+
+// RemoveWorkflowOverlay removes an overlay by id. Removing the last overlay
+// restores the exact base policy version and snapshot identity.
+func (r *DeterministicRouter) RemoveWorkflowOverlay(id string) (PolicySnapshot, error) {
+	if r == nil {
+		return PolicySnapshot{}, &NoRouteError{Reason: "nil_policy"}
+	}
+	id = strings.TrimSpace(id)
+	r.policyMu.Lock()
+	defer r.policyMu.Unlock()
+	overlays := make([]WorkflowOverlayConfig, 0, len(r.extraOverlays))
+	removed := false
+	for _, existing := range r.extraOverlays {
+		if existing.ID == id {
+			removed = true
+			continue
+		}
+		overlays = append(overlays, existing)
+	}
+	if !removed {
+		sha, body := r.snapshotLocked()
+		return PolicySnapshot{PolicyVersion: r.policy.Version(), SHA256: sha, Body: body, BaseVersion: r.baseCfg.Version}, nil
+	}
+	previous := r.extraOverlays
+	r.extraOverlays = overlays
+	cfg := r.composeCfgLocked()
+	nextPolicy, err := NewPolicy(cfg)
+	if err != nil {
+		r.extraOverlays = previous
+		return PolicySnapshot{}, err
+	}
+	r.policy = nextPolicy
+	sha, body := r.snapshotLocked()
+	return PolicySnapshot{
+		PolicyVersion: nextPolicy.Version(),
+		SHA256:        sha,
+		Body:          body,
+		BaseVersion:   r.baseCfg.Version,
+	}, nil
+}
+
+// Holdout reports the deterministic holdout assignment for a workflow id.
+// The fraction is expressed in basis points (10000 = 100%).
+func Holdout(workflowID string, fractionBps int) bool {
+	if fractionBps <= 0 || strings.TrimSpace(workflowID) == "" {
+		return false
+	}
+	if fractionBps >= 10000 {
+		return true
+	}
+	sum := sha256.Sum256([]byte(workflowID))
+	bucket := binary.BigEndian.Uint64(sum[:8]) % 10000
+	return int(bucket) < fractionBps
 }
 
 // LoadRouterFromEnv loads policy from CONFIG_POLICY_PATH and builds a router.
@@ -106,18 +350,20 @@ func LoadRouterFromEnv() (*DeterministicRouter, error) {
 
 // PolicyVersion returns the configured policy version.
 func (r *DeterministicRouter) PolicyVersion() string {
-	if r == nil || r.policy == nil {
+	policy := r.currentPolicy()
+	if policy == nil {
 		return ""
 	}
-	return r.policy.Version()
+	return policy.Version()
 }
 
 // Strategy returns the normalized routing strategy.
 func (r *DeterministicRouter) Strategy() string {
-	if r == nil || r.policy == nil {
+	policy := r.currentPolicy()
+	if policy == nil {
 		return ""
 	}
-	return r.policy.Strategy()
+	return policy.Strategy()
 }
 
 // SetAdvisor attaches the advisory client used by the ml_assisted strategy.
@@ -184,22 +430,20 @@ func (r *DeterministicRouter) getAdvisor() Advisor {
 
 // Policy returns the router's policy.
 func (r *DeterministicRouter) Policy() *Policy {
-	if r == nil {
-		return nil
-	}
-	return r.policy
+	return r.currentPolicy()
 }
 
 // Route evaluates tenant allow-lists, context length, breaker availability,
-// and the configured strategy. It has no mutable state.
+// and the configured strategy.
 func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMeta, candidates Candidates) (Decision, error) {
 	if ctx != nil && ctx.Err() != nil {
 		return Decision{}, ctx.Err()
 	}
-	if r == nil || r.policy == nil {
+	policy := r.currentPolicy()
+	if r == nil || policy == nil {
 		return Decision{}, &NoRouteError{Reason: "nil_policy"}
 	}
-	cfg := r.policy.cfg
+	cfg := policy.cfg
 	if len(candidates) == 0 {
 		return Decision{}, &NoRouteError{Reason: "no_candidates"}
 	}
@@ -240,7 +484,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		}
 		contextWindow := candidate.ContextWindow
 		if contextWindow == 0 {
-			contextWindow = r.policy.ContextWindow(candidate.Model)
+			contextWindow = policy.ContextWindow(candidate.Model)
 		}
 		if contextWindow > 0 && requiredContext > contextWindow {
 			filteredReasons++
@@ -276,6 +520,25 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 	byModel := make(map[string]Candidate, len(working))
 	for _, candidate := range working {
 		byModel[candidate.Model] = candidate
+	}
+
+	if overlay, ok := matchWorkflowOverlay(cfg.WorkflowOverlays, meta); ok {
+		var (
+			primary Candidate
+			reason  = "workflow_overlay"
+		)
+		if overlay.Model != "" {
+			candidate, found := byModel[overlay.Model]
+			if !found {
+				return Decision{}, &NoRouteError{Reason: "overlay_target_not_eligible"}
+			}
+			primary = candidate
+		} else {
+			primary = cheapest(working, meta)
+			reason = "workflow_overlay_cheapest"
+		}
+		decision := buildDecision(cfg, working, primary, reason, meta, false)
+		return decision, nil
 	}
 
 	strategy := cfg.Strategy
@@ -328,7 +591,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		return decision, nil
 	}
 	decision.AdvisorMode = string(mode)
-	decision.FeatureSchemaVersion = r.policy.FeatureSchemaVersion()
+	decision.FeatureSchemaVersion = policy.FeatureSchemaVersion()
 	if mode == AdvisorModeOff {
 		decision.FallbackReason = "advisor_mode_off"
 		return decision, nil
@@ -337,7 +600,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 	advisorCandidates := make([]Candidate, 0, len(working))
 	if budgetFeasible {
 		for _, candidate := range working {
-			if r.policy.MLEligible(candidate.Provider, candidate.Model) || candidate.MLEligible {
+			if policy.MLEligible(candidate.Provider, candidate.Model) || candidate.MLEligible {
 				advisorCandidates = append(advisorCandidates, candidate)
 			}
 		}
@@ -356,7 +619,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 		return decision, nil
 	}
 
-	req := buildRouteRequest(r.policy, meta, advisorCandidates)
+	req := buildRouteRequest(policy, meta, advisorCandidates)
 	resp, err := advisor.RecommendRoute(ctx, req)
 	if err != nil {
 		fallbackReason := fallback.Reason(err)
@@ -378,7 +641,7 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 	decision.AdvisorRecommendedProvider = recommended.Provider
 	decision.AdvisorRecommendedModel = recommended.Model
 	decision.CounterfactualCostMicros = routeCost(recommended, meta)
-	if decision.Confidence < r.policy.MLConfidenceThreshold() {
+	if decision.Confidence < policy.MLConfidenceThreshold() {
 		decision.FallbackReason = "below_threshold"
 		return decision, nil
 	}
@@ -394,6 +657,45 @@ func (r *DeterministicRouter) Route(ctx context.Context, meta metadata.RequestMe
 	return decision, nil
 }
 
+func matchWorkflowOverlay(overlays []WorkflowOverlayConfig, meta metadata.RequestMeta) (WorkflowOverlayConfig, bool) {
+	if strings.TrimSpace(meta.WorkflowID) == "" || len(overlays) == 0 {
+		return WorkflowOverlayConfig{}, false
+	}
+	var best WorkflowOverlayConfig
+	found := false
+	bestScore := -1
+	for _, overlay := range overlays {
+		if overlay.Type != "" && overlay.Type != "model_routing" {
+			continue
+		}
+		if overlay.TenantID != meta.TenantID {
+			continue
+		}
+		if overlay.AgentID != "" && overlay.AgentID != meta.AgentID {
+			continue
+		}
+		if overlay.TaskType != "" && overlay.TaskType != meta.TaskID {
+			continue
+		}
+		if Holdout(meta.WorkflowID, overlay.HoldoutFractionBps) {
+			continue
+		}
+		score := 0
+		if overlay.AgentID != "" {
+			score += 2
+		}
+		if overlay.TaskType != "" {
+			score++
+		}
+		if !found || score > bestScore || (score == bestScore && overlay.ID < best.ID) {
+			best = overlay
+			bestScore = score
+			found = true
+		}
+	}
+	return best, found
+}
+
 func (r *DeterministicRouter) applyShadowRecommendation(
 	ctx context.Context,
 	cfg PolicyConfig,
@@ -405,9 +707,13 @@ func (r *DeterministicRouter) applyShadowRecommendation(
 	if decision == nil || !budgetFeasible {
 		return
 	}
+	policy := r.currentPolicy()
+	if policy == nil {
+		return
+	}
 	advisorCandidates := make([]Candidate, 0, len(working))
 	for _, candidate := range working {
-		if r.policy.MLEligible(candidate.Provider, candidate.Model) || candidate.MLEligible {
+		if policy.MLEligible(candidate.Provider, candidate.Model) || candidate.MLEligible {
 			advisorCandidates = append(advisorCandidates, candidate)
 		}
 	}
@@ -418,7 +724,7 @@ func (r *DeterministicRouter) applyShadowRecommendation(
 	if advisor == nil || len(advisorCandidates) == 0 {
 		return
 	}
-	req := buildRouteRequest(r.policy, meta, advisorCandidates)
+	req := buildRouteRequest(policy, meta, advisorCandidates)
 	resp, err := advisor.RecommendRoute(ctx, req)
 	if err != nil {
 		fallbackReason := fallback.Reason(err)
@@ -452,10 +758,11 @@ func (r *DeterministicRouter) callAdvisorShadow(
 	decision *Decision,
 ) {
 	advisor := r.getAdvisor()
-	if advisor == nil || decision == nil {
+	policy := r.currentPolicy()
+	if advisor == nil || decision == nil || policy == nil {
 		return
 	}
-	req := buildRouteRequest(r.policy, meta, advisorCandidates)
+	req := buildRouteRequest(policy, meta, advisorCandidates)
 	resp, err := advisor.RecommendRoute(ctx, req)
 	if err != nil {
 		fallbackReason := fallback.Reason(err)

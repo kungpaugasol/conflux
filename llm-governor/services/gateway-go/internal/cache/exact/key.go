@@ -30,6 +30,16 @@ type KeyInput struct {
 // BuildKey computes the SHA-256 exact-cache key over canonical JSON. Unknown
 // params are included verbatim in the params hash and are never ignored.
 func BuildKey(input KeyInput) (string, error) {
+	return buildKey(input, "", "")
+}
+
+// BuildScopedKey computes an exact-cache key partitioned by workflow scope.
+// The unscoped key format is unchanged when workflowID and scope are empty.
+func BuildScopedKey(input KeyInput, workflowID, scope string) (string, error) {
+	return buildKey(input, workflowID, scope)
+}
+
+func buildKey(input KeyInput, workflowID, scope string) (string, error) {
 	paramsCanonical, err := canonicalMap(input.Params)
 	if err != nil {
 		return "", fmt.Errorf("cache key params: %w", err)
@@ -46,7 +56,7 @@ func BuildKey(input KeyInput) (string, error) {
 	}
 	systemHash := sha256.Sum256(systemCanonical)
 
-	payload := make(map[string]json.RawMessage, 7)
+	payload := make(map[string]json.RawMessage, 9)
 	payload["tenant_id"] = mustJSONString(input.TenantID)
 	payload["cache_epoch"] = mustJSONString(input.CacheEpoch)
 	payload["requested_model"] = mustJSONString(input.RequestedModel)
@@ -54,6 +64,12 @@ func BuildKey(input KeyInput) (string, error) {
 	payload["params_hash"] = mustJSONString(hex.EncodeToString(paramsHash[:]))
 	payload["system_prompt_hash"] = mustJSONString(hex.EncodeToString(systemHash[:]))
 	payload["messages"] = json.RawMessage(messagesCanonical)
+	if workflowID != "" {
+		payload["workflow_id"] = mustJSONString(workflowID)
+	}
+	if scope != "" {
+		payload["workflow_scope"] = mustJSONString(scope)
+	}
 
 	encodedPayload, err := json.Marshal(payload)
 	if err != nil {
@@ -69,6 +85,16 @@ func BuildKey(input KeyInput) (string, error) {
 
 // BuildKeyFromRequest builds an exact-cache key from a provider request.
 func BuildKeyFromRequest(tenantID, cacheEpoch, requestedModel, policyVersion string, req *interfaces.Request) (string, error) {
+	return BuildKey(requestKeyInput(tenantID, cacheEpoch, requestedModel, policyVersion, req))
+}
+
+// BuildWorkflowKeyFromRequest builds a workflow-scoped exact-cache key. It is
+// used only for approved in-workflow duplicate suppression overlays.
+func BuildWorkflowKeyFromRequest(tenantID, workflowID, scope, cacheEpoch, requestedModel, policyVersion string, req *interfaces.Request) (string, error) {
+	return BuildScopedKey(requestKeyInput(tenantID, cacheEpoch, requestedModel, policyVersion, req), workflowID, scope)
+}
+
+func requestKeyInput(tenantID, cacheEpoch, requestedModel, policyVersion string, req *interfaces.Request) KeyInput {
 	if req == nil {
 		req = &interfaces.Request{}
 	}
@@ -81,25 +107,19 @@ func BuildKeyFromRequest(tenantID, cacheEpoch, requestedModel, policyVersion str
 		params[key] = append(json.RawMessage(nil), value...)
 	}
 	if req.Params.Temperature != nil {
-		encoded, err := json.Marshal(*req.Params.Temperature)
-		if err != nil {
-			return "", err
+		if encoded, err := json.Marshal(*req.Params.Temperature); err == nil {
+			params["temperature"] = encoded
 		}
-		params["temperature"] = encoded
 	}
 	if req.Params.TopP != nil {
-		encoded, err := json.Marshal(*req.Params.TopP)
-		if err != nil {
-			return "", err
+		if encoded, err := json.Marshal(*req.Params.TopP); err == nil {
+			params["top_p"] = encoded
 		}
-		params["top_p"] = encoded
 	}
 	if req.Params.MaxTokens != nil {
-		encoded, err := json.Marshal(*req.Params.MaxTokens)
-		if err != nil {
-			return "", err
+		if encoded, err := json.Marshal(*req.Params.MaxTokens); err == nil {
+			params["max_tokens"] = encoded
 		}
-		params["max_tokens"] = encoded
 	}
 	messages := make([]Message, len(req.Messages))
 	for i, message := range req.Messages {
@@ -116,14 +136,14 @@ func BuildKeyFromRequest(tenantID, cacheEpoch, requestedModel, policyVersion str
 			Extra:   extra,
 		}
 	}
-	return BuildKey(KeyInput{
+	return KeyInput{
 		TenantID:       tenantID,
 		CacheEpoch:     cacheEpoch,
 		RequestedModel: requestedModel,
 		PolicyVersion:  policyVersion,
 		Params:         params,
 		Messages:       messages,
-	})
+	}
 }
 
 // RawParam returns the raw param value for key, preferring typed request fields.

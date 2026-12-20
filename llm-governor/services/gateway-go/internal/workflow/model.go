@@ -139,6 +139,14 @@ type Recommendation struct {
 	AnalyzerVersion              string   `json:"analyzer_version"`
 	RuleSetVersion               string   `json:"rule_set_version"`
 	InputGraphHash               string   `json:"input_graph_hash"`
+
+	Type               string `json:"type,omitempty"`
+	TargetAgentID      string `json:"target_agent_id,omitempty"`
+	TargetTaskType     string `json:"target_task_type,omitempty"`
+	TargetModel        string `json:"target_model,omitempty"`
+	Directive          string `json:"directive,omitempty"`
+	ProposedGraph      *Graph `json:"proposed_graph,omitempty"`
+	AffectedExecutions int64  `json:"affected_executions,omitempty"`
 }
 
 // EvaluationResult is the advisory analysis result.

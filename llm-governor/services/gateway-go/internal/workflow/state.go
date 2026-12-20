@@ -110,6 +110,7 @@ type record struct {
 	lastActivity time.Time
 	touchSeq     uint64
 	events       map[string]Event
+	ingestKeys   map[string]struct{}
 	evicted      bool
 	timedOut     bool
 	dirty        bool
@@ -271,6 +272,7 @@ func (s *Service) newRecordLocked(tenantID, workflowID string, caps Caps) *recor
 		createdAt:          now,
 		lastActivity:       now,
 		events:             make(map[string]Event),
+		ingestKeys:         make(map[string]struct{}),
 		dirty:              true,
 		metricsActive:      true,
 		metricsExecOutcome: make(map[string]string),
@@ -326,6 +328,12 @@ func (s *Service) activeWorkflowsLocked(tenantID string) int {
 
 // IngestBatch validates and ingests explicit workflow events idempotently.
 func (s *Service) IngestBatch(ctx context.Context, tenantID, workflowID string, batch ingestion.Batch) (IngestResult, error) {
+	return s.IngestBatchAs(ctx, tenantID, workflowID, "", batch)
+}
+
+// IngestBatchAs validates and ingests explicit events while recording the
+// authenticated actor key for separation-of-duties enforcement.
+func (s *Service) IngestBatchAs(ctx context.Context, tenantID, workflowID, actor string, batch ingestion.Batch) (IngestResult, error) {
 	_ = ctx
 	tenantID = strings.TrimSpace(tenantID)
 	if tenantID == "" {
@@ -338,12 +346,17 @@ func (s *Service) IngestBatch(ctx context.Context, tenantID, workflowID string, 
 	for _, ev := range batch.Events {
 		events = append(events, eventFromIngestion(ev))
 	}
-	return s.IngestEvents(tenantID, workflowID, events)
+	return s.IngestEventsAs(tenantID, workflowID, actor, events)
 }
 
 // IngestEvents ingests pre-validated events idempotently. It never fails on
 // workflow caps; it truncates instead.
 func (s *Service) IngestEvents(tenantID, workflowID string, events []Event) (IngestResult, error) {
+	return s.IngestEventsAs(tenantID, workflowID, "", events)
+}
+
+// IngestEventsAs ingests pre-validated events and records the actor key.
+func (s *Service) IngestEventsAs(tenantID, workflowID, actor string, events []Event) (IngestResult, error) {
 	tenantID = strings.TrimSpace(tenantID)
 	if tenantID == "" {
 		return IngestResult{}, ErrTenantRequired
@@ -375,6 +388,7 @@ func (s *Service) IngestEvents(tenantID, workflowID string, events []Event) (Ing
 		rec = s.newRecordLocked(tenantID, workflowID, caps)
 	}
 	s.touchLocked(rec)
+	s.addIngestKeyLocked(rec, actor)
 	prevTruncEvents := rec.truncEventCount
 	result := IngestResult{}
 	for _, ev := range events {
@@ -417,6 +431,11 @@ func (s *Service) IngestEvents(tenantID, workflowID string, events []Event) (Ing
 // synchronous state derivation. Caps are still enforced on read/fold and errors
 // are never returned to the LLM request path.
 func (s *Service) IngestInternal(tenantID, workflowID string, events []Event) error {
+	return s.IngestInternalAs(tenantID, workflowID, "", events)
+}
+
+// IngestInternalAs stores pipeline events and records the ingesting key.
+func (s *Service) IngestInternalAs(tenantID, workflowID, actor string, events []Event) error {
 	tenantID = strings.TrimSpace(tenantID)
 	if tenantID == "" {
 		return ErrTenantRequired
@@ -441,6 +460,7 @@ func (s *Service) IngestInternal(tenantID, workflowID string, events []Event) er
 		rec = s.newRecordLocked(tenantID, workflowID, caps)
 	}
 	s.touchLocked(rec)
+	s.addIngestKeyLocked(rec, actor)
 	for _, ev := range events {
 		if _, exists := rec.events[ev.EventID]; exists {
 			continue
@@ -463,6 +483,51 @@ func (s *Service) IngestInternal(tenantID, workflowID string, events []Event) er
 	}
 	s.evictIfNeededLocked()
 	return nil
+}
+
+func (s *Service) addIngestKeyLocked(rec *record, actor string) {
+	actor = strings.TrimSpace(actor)
+	if rec == nil || actor == "" {
+		return
+	}
+	if rec.ingestKeys == nil {
+		rec.ingestKeys = make(map[string]struct{})
+	}
+	rec.ingestKeys[actor] = struct{}{}
+}
+
+// RecordIngestActor associates an authenticated key with a tenant workflow.
+func (s *Service) RecordIngestActor(ctx context.Context, tenantID, workflowID, actor string) {
+	_ = ctx
+	tenantID = strings.TrimSpace(tenantID)
+	actor = strings.TrimSpace(actor)
+	if tenantID == "" || actor == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec := s.lookupLocked(tenantID, workflowID)
+	if rec == nil {
+		return
+	}
+	s.addIngestKeyLocked(rec, actor)
+}
+
+// IngestActorKeys returns the sorted set of keys that created/ingested events
+// for a tenant-scoped workflow.
+func (s *Service) IngestActorKeys(tenantID, workflowID string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rec := s.lookupLocked(strings.TrimSpace(tenantID), workflowID)
+	if rec == nil || len(rec.ingestKeys) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(rec.ingestKeys))
+	for key := range rec.ingestKeys {
+		out = append(out, key)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // GetWorkflow returns a tenant-scoped workflow summary.

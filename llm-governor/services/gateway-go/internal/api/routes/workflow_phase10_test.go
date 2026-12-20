@@ -37,13 +37,16 @@ const (
 	wfKeyA        = "wf-tenant-a-key"
 	wfKeyB        = "wf-tenant-b-key"
 	wfKeyReadOnly = "wf-readonly-key"
+	wfKeyDual     = "wf-dual-key"
+	wfKeyApprove  = "wf-approve-key"
 )
 
 type wfFakeAnalyzer struct {
-	mu        sync.Mutex
-	err       error
-	calls     int
-	lastGraph workflow.Graph
+	mu              sync.Mutex
+	err             error
+	calls           int
+	lastGraph       workflow.Graph
+	recommendations []workflow.Recommendation
 }
 
 func (f *wfFakeAnalyzer) AnalyzeWorkflow(_ context.Context, tenantID string, graph workflow.Graph) (workflow.EvaluationResult, error) {
@@ -54,16 +57,9 @@ func (f *wfFakeAnalyzer) AnalyzeWorkflow(_ context.Context, tenantID string, gra
 	if f.err != nil {
 		return workflow.EvaluationResult{}, f.err
 	}
-	return workflow.EvaluationResult{
-		TenantID:          tenantID,
-		WorkflowID:        graph.Workflow.WorkflowID,
-		EvaluationID:      "eval-fake",
-		InputGraphHash:    graph.InputGraphHash,
-		AnalyzerVersion:   "fake-v1",
-		RuleSetVersion:    "rules-v1",
-		CreatedAt:         time.Unix(100, 0).UTC(),
-		TotalCostMicroUSD: 123,
-		Recommendations: []workflow.Recommendation{{
+	recs := f.recommendations
+	if recs == nil {
+		recs = []workflow.Recommendation{{
 			RecommendationID:             "rec-1",
 			OriginalStrategy:             "retry",
 			ProposedStrategy:             "preflight_validation",
@@ -82,7 +78,18 @@ func (f *wfFakeAnalyzer) AnalyzeWorkflow(_ context.Context, tenantID string, gra
 			AnalyzerVersion:              "fake-v1",
 			RuleSetVersion:               "rules-v1",
 			InputGraphHash:               graph.InputGraphHash,
-		}},
+		}}
+	}
+	return workflow.EvaluationResult{
+		TenantID:          tenantID,
+		WorkflowID:        graph.Workflow.WorkflowID,
+		EvaluationID:      "eval-fake",
+		InputGraphHash:    graph.InputGraphHash,
+		AnalyzerVersion:   "fake-v1",
+		RuleSetVersion:    "rules-v1",
+		CreatedAt:         time.Unix(100, 0).UTC(),
+		TotalCostMicroUSD: 123,
+		Recommendations:   recs,
 	}, nil
 }
 
@@ -116,9 +123,11 @@ func wfTenantsConfig() string {
 				"id": "tenant-a",
 				"keys": [
 					{"id":"key-a","sha256":%q,"scopes":["workflows:read","workflows:write","workflows:analyze"]},
-					{"id":"key-ro","sha256":%q,"scopes":["workflows:read"]}
+					{"id":"key-ro","sha256":%q,"scopes":["workflows:read"]},
+					{"id":"key-dual","sha256":%q,"scopes":["workflows:read","workflows:write","workflows:analyze","workflow:approve"]},
+					{"id":"key-approve","sha256":%q,"scopes":["workflows:read","workflow:approve"]}
 				],
-				"allowed_models": ["fast"],
+				"allowed_models": ["fast", "cheap"],
 				"rate_limit": {"requests_per_second": 1000000, "burst": 1000000, "tokens_per_minute": 1000000000},
 				"budget": {"daily_microdollars": 1000000000, "monthly_microdollars": 5000000000, "per_request_microdollars": 1000000000},
 				"cache_enabled": false
@@ -126,13 +135,13 @@ func wfTenantsConfig() string {
 			{
 				"id": "tenant-b",
 				"key_sha256": %q,
-				"allowed_models": ["fast"],
+				"allowed_models": ["fast", "cheap"],
 				"rate_limit": {"requests_per_second": 1000000, "burst": 1000000, "tokens_per_minute": 1000000000},
 				"budget": {"daily_microdollars": 1000000000, "monthly_microdollars": 5000000000, "per_request_microdollars": 1000000000},
 				"cache_enabled": false
 			}
 		]
-	}`, hash(wfKeyA), hash(wfKeyReadOnly), hash(wfKeyB))
+	}`, hash(wfKeyA), hash(wfKeyReadOnly), hash(wfKeyDual), hash(wfKeyApprove), hash(wfKeyB))
 }
 
 type wfHarness struct {
@@ -141,6 +150,8 @@ type wfHarness struct {
 	analyzer *wfFakeAnalyzer
 	tenants  authorization.TenantStore
 	wfSink   *wfCaptureSink
+	provider *countingProvider
+	wf       *handlers.WorkflowHandlers
 }
 
 type wfCaptureSink struct {
@@ -268,7 +279,7 @@ func newWFHarness(t testing.TB, svcOpts workflow.Options, analyzer *wfFakeAnalyz
 		Logger: logger, MaxBodyBytes: 1 << 20, Registry: reg, Engine: eng,
 		Governance: gov, Workflows: wh,
 	})
-	return &wfHarness{handler: handler, service: service, analyzer: analyzer, tenants: tenantStore, wfSink: capture}
+	return &wfHarness{handler: handler, service: service, analyzer: analyzer, tenants: tenantStore, wfSink: capture, provider: provider, wf: wh}
 }
 
 func wfReq(t *testing.T, handler http.Handler, method, path, apiKey, body string, headers map[string]string) *httptest.ResponseRecorder {
@@ -395,13 +406,16 @@ func TestWorkflowPythonDownOnlyAnalyzeEvaluateReturn503(t *testing.T) {
 	if rec := wfReq(t, h.handler, http.MethodGet, "/api/v1/workflows/wf-python-down/executions", wfKeyA, "", nil); rec.Code != http.StatusOK {
 		t.Fatalf("executions failed: %d", rec.Code)
 	}
-	for _, path := range []string{"/api/v1/workflows/wf-python-down/analyze", "/api/v1/workflows/wf-python-down/evaluate"} {
+	for path, wantCode := range map[string]string{
+		"/api/v1/workflows/wf-python-down/analyze":  "analysis_unavailable",
+		"/api/v1/workflows/wf-python-down/evaluate": "analyzer_unavailable",
+	} {
 		rec := wfReq(t, h.handler, http.MethodPost, path, wfKeyA, "", nil)
 		if rec.Code != http.StatusServiceUnavailable {
 			t.Fatalf("%s status=%d body=%s", path, rec.Code, rec.Body.String())
 		}
-		if code, _ := errorCode(t, rec.Body.Bytes()); code != "analyzer_unavailable" {
-			t.Fatalf("%s code=%s", path, code)
+		if code, _ := errorCode(t, rec.Body.Bytes()); code != wantCode {
+			t.Fatalf("%s code=%s want=%s", path, code, wantCode)
 		}
 	}
 	if rec := wfReq(t, h.handler, http.MethodPost, "/api/v1/workflows/compare", wfKeyA, `{"baseline_workflow_id":"wf-python-down","candidate_workflow_id":"wf-python-down"}`, nil); rec.Code != http.StatusServiceUnavailable {

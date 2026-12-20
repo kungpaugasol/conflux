@@ -343,6 +343,12 @@ func resultFromProto(res *workflowv1.EvaluationResult) EvaluationResult {
 			AnalyzerVersion:           r.AnalyzerVersion,
 			RuleSetVersion:            r.RuleSetVersion,
 			InputGraphHash:            r.InputGraphHash,
+			Type:                      r.Type,
+			TargetAgentID:             r.TargetAgentId,
+			TargetTaskType:            r.TargetTaskType,
+			TargetModel:               r.TargetModel,
+			Directive:                 r.Directive,
+			AffectedExecutions:        r.AffectedExecutions,
 		}
 		if iv := r.ExpectedCostDeltaMicroUsdInterval; iv != nil {
 			rec.ExpectedCostDeltaInterval = Interval{Low: iv.Low, High: iv.High}
@@ -350,9 +356,126 @@ func resultFromProto(res *workflowv1.EvaluationResult) EvaluationResult {
 		if iv := r.ExpectedLatencyDeltaMsInterval; iv != nil {
 			rec.ExpectedLatencyDeltaInterval = Interval{Low: iv.Low, High: iv.High}
 		}
+		if r.ProposedGraph != nil {
+			proposed := graphFromProto(r.ProposedGraph)
+			rec.ProposedGraph = &proposed
+		}
 		out.Recommendations = append(out.Recommendations, rec)
 	}
 	return out
+}
+
+func graphFromProto(in *workflowv1.WorkflowGraph) Graph {
+	out := Graph{InputGraphHash: in.InputGraphHash}
+	if in.Workflow != nil {
+		out.Workflow = Workflow{
+			TenantID: in.Workflow.TenantId, WorkflowID: in.Workflow.WorkflowId,
+			Status: workflowStatusFromProto(in.Workflow.Status), Truncated: in.Workflow.Truncated,
+			CreatedAt: time.UnixMilli(in.Workflow.CreatedAtUnixMs).UTC(),
+			UpdatedAt: time.UnixMilli(in.Workflow.UpdatedAtUnixMs).UTC(),
+		}
+	}
+	for _, exec := range in.Executions {
+		if exec == nil {
+			continue
+		}
+		item := Execution{
+			ExecutionID: exec.ExecutionId, WorkflowID: exec.WorkflowId,
+			AgentID: exec.AgentId, TaskID: exec.TaskId,
+			ParentExecutionID: exec.ParentExecutionId, DependsOn: append([]string(nil), exec.DependsOn...),
+			RetryOf: exec.RetryOf, Model: exec.Model, Provider: exec.Provider,
+			InputTokens: exec.InputTokens, OutputTokens: exec.OutputTokens,
+			CostMicroUSD: exec.CostMicroUsd, LatencyMS: exec.LatencyMs, QueueWaitMS: exec.QueueWaitMs,
+			Status: executionStatusFromProto(exec.Status), InputHash: exec.InputHash, OutputHash: exec.OutputHash,
+			StartedAt: time.UnixMilli(exec.StartedAtUnixMs).UTC(), EndedAt: time.UnixMilli(exec.EndedAtUnixMs).UTC(),
+		}
+		for _, h := range exec.MessageHashes {
+			if h != nil {
+				item.MessageHashes = append(item.MessageHashes, MessageHash{Hash: h.Hash, Tokens: h.Tokens})
+			}
+		}
+		out.Executions = append(out.Executions, item)
+	}
+	for _, edge := range in.Edges {
+		if edge == nil {
+			continue
+		}
+		out.Edges = append(out.Edges, Edge{
+			From: edge.From, To: edge.To, Type: edgeTypeFromProto(edge.Type),
+			Origin: originFromProto(edge.Origin), TransferredTokens: edge.TransferredTokens,
+		})
+	}
+	return out
+}
+
+func workflowStatusFromProto(status workflowv1.WorkflowStatus) WorkflowStatus {
+	switch status {
+	case workflowv1.WorkflowStatus_WORKFLOW_STATUS_CREATED:
+		return WorkflowCreated
+	case workflowv1.WorkflowStatus_WORKFLOW_STATUS_RUNNING:
+		return WorkflowRunning
+	case workflowv1.WorkflowStatus_WORKFLOW_STATUS_COMPLETED:
+		return WorkflowCompleted
+	case workflowv1.WorkflowStatus_WORKFLOW_STATUS_FAILED:
+		return WorkflowFailed
+	case workflowv1.WorkflowStatus_WORKFLOW_STATUS_CANCELLED:
+		return WorkflowCancelled
+	case workflowv1.WorkflowStatus_WORKFLOW_STATUS_TIMED_OUT:
+		return WorkflowTimedOut
+	default:
+		return WorkflowCreated
+	}
+}
+
+func executionStatusFromProto(status workflowv1.ExecutionStatus) ExecutionStatus {
+	switch status {
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_RUNNING:
+		return ExecutionRunning
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_COMPLETED:
+		return ExecutionCompleted
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_FAILED:
+		return ExecutionFailed
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_SKIPPED:
+		return ExecutionSkipped
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_CONDITIONAL:
+		return ExecutionConditional
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_RETRIED:
+		return ExecutionRetried
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_CANCELLED:
+		return ExecutionCancelled
+	case workflowv1.ExecutionStatus_EXECUTION_STATUS_TIMED_OUT:
+		return ExecutionTimedOut
+	default:
+		return ExecutionPending
+	}
+}
+
+func edgeTypeFromProto(t workflowv1.EdgeType) EdgeType {
+	switch t {
+	case workflowv1.EdgeType_EDGE_TYPE_DELEGATION:
+		return EdgeDelegation
+	case workflowv1.EdgeType_EDGE_TYPE_DEPENDENCY:
+		return EdgeDependency
+	case workflowv1.EdgeType_EDGE_TYPE_HANDOFF:
+		return EdgeHandoff
+	case workflowv1.EdgeType_EDGE_TYPE_INFO_TRANSFER:
+		return EdgeInfoTransfer
+	case workflowv1.EdgeType_EDGE_TYPE_RETRY_OF:
+		return EdgeRetryOf
+	case workflowv1.EdgeType_EDGE_TYPE_CONDITIONAL:
+		return EdgeConditional
+	default:
+		return EdgeDependency
+	}
+}
+
+func originFromProto(o workflowv1.EdgeOrigin) EdgeOrigin {
+	switch o {
+	case workflowv1.EdgeOrigin_EDGE_ORIGIN_INFERRED:
+		return OriginInferred
+	default:
+		return OriginDeclared
+	}
 }
 
 func qualityRiskFromProto(risk workflowv1.QualityRisk) string {

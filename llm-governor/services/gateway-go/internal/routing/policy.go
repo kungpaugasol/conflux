@@ -27,20 +27,35 @@ const (
 	DefaultFeatureSchemaVersion uint32 = 1
 )
 
+// WorkflowOverlayConfig is a scoped, content-addressed routing overlay
+// created by an approved workflow optimization. It only narrows the choice
+// among already-eligible candidates; it can never widen tenant authz,
+// budgets, rate limits, or circuit-breaker eligibility.
+type WorkflowOverlayConfig struct {
+	ID                 string `json:"id,omitempty"`
+	Type               string `json:"type,omitempty"`
+	TenantID           string `json:"tenant_id"`
+	AgentID            string `json:"agent_id,omitempty"`
+	TaskType           string `json:"task_type,omitempty"`
+	Model              string `json:"model,omitempty"`
+	HoldoutFractionBps int    `json:"holdout_fraction_bps,omitempty"`
+}
+
 // PolicyConfig is the JSON routing policy document.
 type PolicyConfig struct {
-	Version               string              `json:"version"`
-	Strategy              string              `json:"strategy"`
-	BaseStrategy          string              `json:"base_strategy,omitempty"`
-	StaticMap             map[string]string   `json:"static_map,omitempty"`
-	FallbackChain         []string            `json:"fallback_chain,omitempty"`
-	TenantAllowLists      map[string][]string `json:"tenant_allow_lists,omitempty"`
-	ContextWindows        map[string]int      `json:"context_windows,omitempty"`
-	DefaultContextWindow  int                 `json:"default_context_window,omitempty"`
-	MLEligible            []string            `json:"ml_eligible,omitempty"`
-	MLEligibleAll         bool                `json:"-"`
-	MLConfidenceThreshold float64             `json:"ml_confidence_threshold,omitempty"`
-	FeatureSchemaVersion  uint32              `json:"feature_schema_version,omitempty"`
+	Version               string                  `json:"version"`
+	Strategy              string                  `json:"strategy"`
+	BaseStrategy          string                  `json:"base_strategy,omitempty"`
+	StaticMap             map[string]string       `json:"static_map,omitempty"`
+	FallbackChain         []string                `json:"fallback_chain,omitempty"`
+	TenantAllowLists      map[string][]string     `json:"tenant_allow_lists,omitempty"`
+	ContextWindows        map[string]int          `json:"context_windows,omitempty"`
+	DefaultContextWindow  int                     `json:"default_context_window,omitempty"`
+	MLEligible            []string                `json:"ml_eligible,omitempty"`
+	MLEligibleAll         bool                    `json:"-"`
+	MLConfidenceThreshold float64                 `json:"ml_confidence_threshold,omitempty"`
+	FeatureSchemaVersion  uint32                  `json:"feature_schema_version,omitempty"`
+	WorkflowOverlays      []WorkflowOverlayConfig `json:"workflow_overlays,omitempty"`
 }
 
 // UnmarshalJSON accepts flexible ml_eligible shapes (boolean, model list,
@@ -62,9 +77,10 @@ func (c *PolicyConfig) UnmarshalJSON(data []byte) error {
 		MLEligible            json.RawMessage     `json:"ml_eligible"`
 		MLConfidenceThreshold *float64            `json:"ml_confidence_threshold"`
 		ConfidenceThreshold   *float64            `json:"confidence_threshold"`
-		MLThreshold           *float64            `json:"ml_threshold"`
-		Threshold             *float64            `json:"threshold"`
-		FeatureSchemaVersion  *uint32             `json:"feature_schema_version"`
+		MLThreshold           *float64                `json:"ml_threshold"`
+		Threshold             *float64                `json:"threshold"`
+		FeatureSchemaVersion  *uint32                 `json:"feature_schema_version"`
+		WorkflowOverlays      []WorkflowOverlayConfig `json:"workflow_overlays"`
 	}
 	if err := json.Unmarshal(data, &aux); err != nil {
 		return err
@@ -74,6 +90,7 @@ func (c *PolicyConfig) UnmarshalJSON(data []byte) error {
 		StaticMap: aux.StaticMap, FallbackChain: aux.FallbackChain,
 		TenantAllowLists: aux.TenantAllowLists, ContextWindows: aux.ContextWindows,
 		DefaultContextWindow: aux.DefaultContextWindow,
+		WorkflowOverlays:     aux.WorkflowOverlays,
 	}
 	all, models, err := parseMLEligible(aux.MLEligible)
 	if err != nil {
@@ -150,6 +167,7 @@ func NewPolicy(cfg PolicyConfig) (*Policy, error) {
 		MLEligibleAll:         cfg.MLEligibleAll,
 		MLConfidenceThreshold: cfg.MLConfidenceThreshold,
 		FeatureSchemaVersion:  cfg.FeatureSchemaVersion,
+		WorkflowOverlays:      make([]WorkflowOverlayConfig, 0, len(cfg.WorkflowOverlays)),
 	}
 	if normalized.Version == "" {
 		return nil, fmt.Errorf("routing: policy version must not be empty")
@@ -237,7 +255,46 @@ func NewPolicy(cfg PolicyConfig) (*Policy, error) {
 		}
 		normalized.ContextWindows[model] = window
 	}
+	for _, overlay := range cfg.WorkflowOverlays {
+		clean := WorkflowOverlayConfig{
+			ID:                 strings.TrimSpace(overlay.ID),
+			Type:               strings.ToLower(strings.TrimSpace(overlay.Type)),
+			TenantID:           strings.TrimSpace(overlay.TenantID),
+			AgentID:            strings.TrimSpace(overlay.AgentID),
+			TaskType:           strings.TrimSpace(overlay.TaskType),
+			Model:              strings.TrimSpace(overlay.Model),
+			HoldoutFractionBps: overlay.HoldoutFractionBps,
+		}
+		if clean.TenantID == "" {
+			return nil, fmt.Errorf("routing: workflow overlay tenant_id must not be empty")
+		}
+		if clean.HoldoutFractionBps < 0 || clean.HoldoutFractionBps > 10000 {
+			return nil, fmt.Errorf("routing: workflow overlay holdout_fraction_bps must be in [0,10000]")
+		}
+		for name, value := range map[string]string{
+			"id": clean.ID, "type": clean.Type, "agent_id": clean.AgentID,
+			"task_type": clean.TaskType, "model": clean.Model,
+		} {
+			if len(value) > 128 {
+				return nil, fmt.Errorf("routing: workflow overlay %s exceeds 128 bytes", name)
+			}
+			for i := 0; i < len(value); i++ {
+				if value[i] < 0x20 || value[i] == 0x7f {
+					return nil, fmt.Errorf("routing: workflow overlay %s contains control characters", name)
+				}
+			}
+		}
+		normalized.WorkflowOverlays = append(normalized.WorkflowOverlays, clean)
+	}
 	return &Policy{cfg: normalized}, nil
+}
+
+// WorkflowOverlays returns a defensive copy of the policy's routing overlays.
+func (p *Policy) WorkflowOverlays() []WorkflowOverlayConfig {
+	if p == nil {
+		return nil
+	}
+	return append([]WorkflowOverlayConfig(nil), p.cfg.WorkflowOverlays...)
 }
 
 // Version returns the policy version string.
@@ -268,6 +325,7 @@ func (p *Policy) Config() PolicyConfig {
 		cfg.ContextWindows[k] = v
 	}
 	cfg.MLEligible = append([]string(nil), p.cfg.MLEligible...)
+	cfg.WorkflowOverlays = append([]WorkflowOverlayConfig(nil), p.cfg.WorkflowOverlays...)
 	return cfg
 }
 

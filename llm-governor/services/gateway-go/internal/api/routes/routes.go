@@ -2,9 +2,12 @@
 package routes
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/events"
 
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/apierror"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/api/handlers"
@@ -66,6 +69,17 @@ func New(opts Options) http.Handler {
 	mux.HandleFunc("/v1/chat/completions", methodNotAllowed(http.MethodPost))
 	if opts.Workflows != nil {
 		wf := opts.Workflows
+		if opts.Governance != nil {
+			wf.AttachGovernance(opts.Governance)
+			if emitter, ok := opts.Governance.DecisionSink().(interface{ EmitEvent(events.Event) error }); ok {
+				wf.SetAuditEmitter(emitter)
+			}
+		}
+		if snapshotter, ok := opts.AuditAdmin.(interface {
+			SnapshotConfig(context.Context, string, []byte) (string, error)
+		}); ok {
+			wf.SetSnapshotStore(snapshotter)
+		}
 		mux.HandleFunc("POST /api/v1/workflows", wf.Create)
 		mux.HandleFunc("GET /api/v1/workflows", wf.List)
 		mux.HandleFunc("POST /api/v1/workflows/compare", wf.Compare)
@@ -75,6 +89,21 @@ func New(opts Options) http.Handler {
 		mux.HandleFunc("POST /api/v1/workflows/{id}/events", wf.IngestEvents)
 		mux.HandleFunc("POST /api/v1/workflows/{id}/analyze", wf.Analyze)
 		mux.HandleFunc("POST /api/v1/workflows/{id}/evaluate", wf.Evaluate)
+		mux.HandleFunc("GET /api/v1/workflows/{id}/recommendations", wf.ListRecommendations)
+		mux.HandleFunc("GET /api/v1/workflows/{id}/directives", wf.ListDirectives)
+		mux.HandleFunc("POST /api/v1/workflows/{id}/rollback", wf.RollbackWorkflow)
+		mux.HandleFunc("GET /api/v1/recommendations/{id}", wf.GetRecommendation)
+		mux.HandleFunc("POST /api/v1/recommendations/{id}/approve", wf.ApproveRecommendation)
+		mux.HandleFunc("POST /api/v1/recommendations/{id}/reject", wf.RejectRecommendation)
+		mux.HandleFunc("POST /api/v1/recommendations/{id}/rollback", wf.RollbackRecommendation)
+		mux.HandleFunc("POST /workflows/{id}/analyze", wf.Analyze)
+		mux.HandleFunc("GET /workflows/{id}/recommendations", wf.ListRecommendations)
+		mux.HandleFunc("GET /workflows/{id}/directives", wf.ListDirectives)
+		mux.HandleFunc("POST /workflows/{id}/rollback", wf.RollbackWorkflow)
+		mux.HandleFunc("GET /recommendations/{id}", wf.GetRecommendation)
+		mux.HandleFunc("POST /recommendations/{id}/approve", wf.ApproveRecommendation)
+		mux.HandleFunc("POST /recommendations/{id}/reject", wf.RejectRecommendation)
+		mux.HandleFunc("POST /recommendations/{id}/rollback", wf.RollbackRecommendation)
 		mux.HandleFunc("/api/v1/workflows", allowMethods(http.MethodGet, http.MethodPost))
 	}
 	if opts.Governance != nil {

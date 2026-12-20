@@ -145,7 +145,7 @@ func (p *Publisher) publish(decision pipeline.PolicyDecision) {
 	default:
 		return
 	}
-	if err := p.Service.IngestInternal(decision.TenantID, decision.WorkflowID, events); err != nil && p.Logger != nil {
+	if err := p.Service.IngestInternalAs(decision.TenantID, decision.WorkflowID, decision.KeyID, events); err != nil && p.Logger != nil {
 		p.Logger.Debug("workflow pipeline ingestion skipped", "err", err)
 	}
 }

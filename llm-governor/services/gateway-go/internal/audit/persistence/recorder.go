@@ -73,6 +73,19 @@ func (r *Recorder) RecordAuditGap(requestID, tenantID string) {
 	r.sink.RecordAuditGap(requestID, tenantID)
 }
 
+// EmitEvent enqueues an arbitrary audit-class event into the Phase 7 ledger
+// pipeline (used by workflow recommendation lifecycle events).
+func (r *Recorder) EmitEvent(ev events.Event) error {
+	if r == nil || r.sink == nil {
+		return nil
+	}
+	normalized, err := events.NewEvent(ev)
+	if err != nil {
+		return err
+	}
+	return r.sink.Enqueue(normalized)
+}
+
 func (r *Recorder) toEvent(d pipeline.PolicyDecision) events.Event {
 	eventType := eventTypeForStage(d.Stage)
 	ev := events.Event{

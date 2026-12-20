@@ -183,6 +183,11 @@ func ReplayDecisions(ctx context.Context, store ReplayStore, opts ReplayOptions)
 			EstimatedCompletionTokens: int(ri.Features.CompletionTokensLowerBound),
 			MessageCount:              int(ri.Features.MessageCount),
 			Tags:                      append([]string(nil), ri.Features.TenantTags...),
+			WorkflowID:                ev.WorkflowID,
+			TaskID:                    ev.TaskID,
+			AgentID:                   ev.AgentID,
+			ExecutionID:               ev.ExecutionID,
+			HasWorkflowHeaders:        ev.WorkflowID != "",
 		}
 		if meta.Model == "" {
 			meta.Model = ev.RequestedModel

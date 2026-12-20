@@ -304,25 +304,31 @@ func stageError(stage string, err error) *StageError {
 	return &StageError{Stage: stage, Err: err}
 }
 
+// WorkflowOptimization reports applied workflow-scoped overlays.
+type WorkflowOptimization interface {
+	WorkflowDedupeActive(tenantID, workflowID, agentID, taskID string) bool
+}
+
 // Options configures a Pipeline.
 type Options struct {
-	Tenants        authorization.TenantStore
-	RateLimiter    enforcement.RateLimiter
-	Budgets        budgets.BudgetStore
-	Estimator      tokens.Estimator
-	Pricing        *pricing.Table
-	Router         routing.Router
-	Advisor        routing.Advisor
-	Breaker        enforcement.CircuitBreaker
-	Candidates     routing.Candidates
-	Sink           DecisionSink
-	Logger         *slog.Logger
-	Cache          *exact.Runtime
-	Semantic       *semantic.Runtime
-	Epoch          invalidation.EpochTracker
-	Metrics        metrics.Registry
-	Tracer         *traces.Tracer
-	WorkflowHasher *metadata.Hasher
+	Tenants              authorization.TenantStore
+	RateLimiter          enforcement.RateLimiter
+	Budgets              budgets.BudgetStore
+	Estimator            tokens.Estimator
+	Pricing              *pricing.Table
+	Router               routing.Router
+	Advisor              routing.Advisor
+	Breaker              enforcement.CircuitBreaker
+	Candidates           routing.Candidates
+	Sink                 DecisionSink
+	Logger               *slog.Logger
+	Cache                *exact.Runtime
+	Semantic             *semantic.Runtime
+	Epoch                invalidation.EpochTracker
+	Metrics              metrics.Registry
+	Tracer               *traces.Tracer
+	WorkflowHasher       *metadata.Hasher
+	WorkflowOptimization WorkflowOptimization
 }
 
 // Pipeline implements engine.GovernanceHook and the policy dry-run evaluator.
@@ -351,6 +357,9 @@ type Pipeline struct {
 	routerConfigVersion  string
 	featureSchemaVersion uint32
 	workflowHasher       *metadata.Hasher
+	dedupeCache          *exact.Runtime
+	workflowOptimization WorkflowOptimization
+	optimizationMu       sync.RWMutex
 }
 
 // New validates and builds a governance pipeline.
@@ -398,6 +407,17 @@ func New(opts Options) (*Pipeline, error) {
 	if opts.Cache != nil {
 		closers = append(closers, opts.Cache)
 	}
+	dedupeCache, err := exact.NewRuntime(exact.NewMemoryStore(4096), exact.RuntimeOptions{
+		MaxEntryBytes: 1 << 20,
+		DefaultTTL:    5 * time.Minute,
+		Workers:       1,
+		QueueCapacity: 64,
+		Logger:        opts.Logger,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("pipeline: workflow dedupe cache: %w", err)
+	}
+	closers = append(closers, dedupeCache)
 	if opts.Semantic != nil {
 		closers = append(closers, opts.Semantic)
 	}
@@ -445,9 +465,14 @@ func New(opts Options) (*Pipeline, error) {
 		routerConfigVersion:  "router-" + policyVersion,
 		featureSchemaVersion: featureSchemaVersion,
 		workflowHasher:       opts.WorkflowHasher,
+		dedupeCache:          dedupeCache,
+		workflowOptimization: opts.WorkflowOptimization,
 	}
 	if pipe.workflowHasher == nil {
 		pipe.workflowHasher = metadata.NewHasherFromEnv()
+	}
+	if dr, ok := opts.Router.(*routing.DeterministicRouter); ok {
+		dr.SetBaseConfigSHA(pipe.policyConfigSHA)
 	}
 	if tel, ok := metricsRegistry.(*metrics.Telemetry); ok {
 		pipe.telemetry = tel
@@ -466,6 +491,56 @@ func (p *Pipeline) TenantStore() authorization.TenantStore {
 		return nil
 	}
 	return p.tenants
+}
+
+// DecisionSink exposes the configured policy decision sink.
+func (p *Pipeline) DecisionSink() DecisionSink {
+	if p == nil {
+		return nil
+	}
+	return p.sink
+}
+
+// Router exposes the configured routing implementation.
+func (p *Pipeline) Router() routing.Router {
+	if p == nil {
+		return nil
+	}
+	return p.router
+}
+
+// SetWorkflowOptimization attaches the workflow optimization runtime.
+func (p *Pipeline) SetWorkflowOptimization(opt WorkflowOptimization) {
+	if p == nil {
+		return
+	}
+	p.optimizationMu.Lock()
+	p.workflowOptimization = opt
+	p.optimizationMu.Unlock()
+}
+
+func (p *Pipeline) workflowOptimizer() WorkflowOptimization {
+	if p == nil {
+		return nil
+	}
+	p.optimizationMu.RLock()
+	opt := p.workflowOptimization
+	p.optimizationMu.RUnlock()
+	return opt
+}
+
+func (p *Pipeline) policyConfigSHAForDecision(decision routing.Decision) string {
+	if p != nil {
+		if dr, ok := p.router.(*routing.DeterministicRouter); ok {
+			if sha := dr.PolicyConfigSHA256(); sha != "" && dr.PolicyVersion() == decision.PolicyVersion {
+				return sha
+			}
+		}
+	}
+	if p == nil {
+		return ""
+	}
+	return p.policyConfigSHA
 }
 
 // Close releases optional advisory client and cache resources.
@@ -695,6 +770,9 @@ func BuildFromEnvWithOptions(logger *slog.Logger, buildOpts BuildOptions) (*Pipe
 	pipe.pricingConfigSHA, _ = configFileHashAndVersion(strings.TrimSpace(os.Getenv(pricing.EnvPricingPath)))
 	if pipe.policyConfigSHA == "" {
 		pipe.policyConfigSHA = sha256Text(router.PolicyVersion())
+	}
+	if dr, ok := pipe.router.(*routing.DeterministicRouter); ok {
+		dr.SetBaseConfigSHA(pipe.policyConfigSHA)
 	}
 	if pipe.pricingConfigSHA == "" {
 		pipe.pricingConfigSHA = sha256Text(priceTable.Version())
@@ -1060,6 +1138,7 @@ func (p *Pipeline) buildRoutingInputs(meta metadata.RequestMeta, identity author
 		advisorProvider = decision.AdvisorRecommendedProvider
 		advisorModel = decision.AdvisorRecommendedModel
 	}
+	policyConfigSHA := p.policyConfigSHAForDecision(decision)
 	inputs := &RoutingInputs{
 		RequestedModel: requestedModel,
 		MLEligible:     p.isMLAssisted(),
@@ -1073,8 +1152,8 @@ func (p *Pipeline) buildRoutingInputs(meta metadata.RequestMeta, identity author
 		PolicyVersion:        policyVersion,
 		PricingVersion:       p.pricing.Version(),
 		FeatureSchemaVersion: featureVersion,
-		RouterConfigVersion:  p.routerConfigVersion,
-		PolicyConfigSHA256:   p.policyConfigSHA,
+		RouterConfigVersion:  "router-" + policyVersion,
+		PolicyConfigSHA256:   policyConfigSHA,
 		PricingConfigSHA256:  p.pricingConfigSHA,
 	}
 	if inputs.RouterConfigVersion == "" {
@@ -1161,6 +1240,95 @@ func classifyErrorKind(err error, clientClosed bool) string {
 	return "unknown"
 }
 
+func (p *Pipeline) lookupWorkflowDedupe(
+	ctx context.Context,
+	req *interfaces.Request,
+	meta metadata.RequestMeta,
+	identity authorization.Identity,
+	decision routing.Decision,
+	requestedModel string,
+	env RequestEnvelope,
+	runtime *exact.Runtime,
+) (cacheHit bool, cachedEntry *exact.Entry, cacheKey string, cacheWrite bool, cacheTTL time.Duration, savedCost int64, cacheOutcome, cacheSkipReason string) {
+	header := ""
+	if env.HTTPRequest != nil {
+		header = env.HTTPRequest.Header.Get(exact.CacheHeader)
+	}
+	policy := tenantCachePolicy(identity.Tenant)
+	policy.Enabled = true
+	policy.NonDeterministic = true
+	policy.AllowTools = true
+	cacheDecision := exact.Evaluate(req, policy, header, runtime.DefaultTTL, runtime.MaxEntryBytes)
+	if !cacheDecision.Cacheable {
+		if cacheDecision.Bypass {
+			p.cacheBypass(ctx, identity.TenantID, cacheDecision.Reason)
+			return false, nil, "", false, 0, 0, "bypass", cacheDecision.Reason
+		}
+		p.cacheSkip(ctx, identity.TenantID, cacheDecision.Reason)
+		return false, nil, "", false, 0, 0, "skip", cacheDecision.Reason
+	}
+	epoch := "workflow"
+	if p.epoch != nil {
+		if scoped, ok := p.epoch.(invalidation.ScopedEpochTracker); ok {
+			if value := scoped.EpochFor(ctx, identity.TenantID, requestedModel, decision.PolicyVersion); value != "" {
+				epoch = value
+			}
+		} else if value := p.epoch.Epoch(identity.TenantID); value != "" {
+			epoch = value
+		}
+	}
+	key, keyErr := exact.BuildWorkflowKeyFromRequest(identity.TenantID, meta.WorkflowID, "", epoch, requestedModel, decision.PolicyVersion, req)
+	if keyErr != nil {
+		p.cacheSkip(ctx, identity.TenantID, "key_error")
+		return false, nil, "", false, 0, 0, "skip", "key_error"
+	}
+	cacheTTL = cacheDecision.TTL
+	cacheWrite = cacheDecision.Populate
+	cacheKey = key
+	if cacheDecision.Lookup {
+		entry, ok := runtime.Get(ctx, key)
+		if !ok {
+			p.cacheMiss(ctx, identity.TenantID, "exact", "miss")
+		}
+		if ok {
+			served := servedModelOf(entry)
+			if served != "" {
+				if recheckErr := authorization.AuthorizeModel(identity, served); recheckErr != nil {
+					code := "model_not_allowed"
+					var apiErr *authorization.APIError
+					if errors.As(recheckErr, &apiErr) && apiErr.Code() != "" {
+						code = apiErr.Code()
+					}
+					p.cacheMiss(ctx, identity.TenantID, "exact", "stale_model_not_allowed")
+					p.emit(ctx, PolicyDecision{
+						Stage: "cache_recheck", Allowed: false, RequestID: meta.RequestID,
+						TenantID: identity.TenantID, KeyID: identity.KeyID,
+						Model: served, ErrorCode: code, Reason: "stale_model_not_allowed",
+					})
+				} else {
+					cacheHit = true
+					cachedEntry = entry
+					cacheOutcome = "exact"
+					savedCost = p.savedCostEstimate(served, entry.Usage, 0)
+					p.cacheHit(ctx, identity.TenantID, "exact")
+					p.cacheMetrics.SavedCost(identity.TenantID, savedCost)
+					p.emit(ctx, PolicyDecision{
+						Stage: "cache_hit", Allowed: true, RequestID: meta.RequestID,
+						TenantID: identity.TenantID, KeyID: identity.KeyID,
+						Provider: decision.Provider, Model: served,
+						PolicyVersion: decision.PolicyVersion, PricingVersion: p.pricing.Version(),
+						CostMicros: 0, ActualCostMicros: 0,
+						SavedCostEstimateMicros: savedCost, Reason: "exact_hit", CacheScope: "workflow",
+					})
+				}
+			} else {
+				p.cacheMiss(ctx, identity.TenantID, "exact", "missing_model")
+			}
+		}
+	}
+	return cacheHit, cachedEntry, cacheKey, cacheWrite, cacheTTL, savedCost, cacheOutcome, cacheSkipReason
+}
+
 type prepared struct {
 	meta          metadata.RequestMeta
 	identity      authorization.Identity
@@ -1174,6 +1342,8 @@ type prepared struct {
 	cacheKey          string
 	cacheWrite        bool
 	cacheTTL          time.Duration
+	cacheRuntime      *exact.Runtime
+	workflowDedupe    bool
 	savedCostEstimate int64
 	semanticPopulate  *semantic.PopulateInput
 	cacheOutcome      string
@@ -1428,18 +1598,40 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		cacheKey          string
 		cacheWrite        bool
 		cacheTTL          time.Duration
+		cacheRuntime      *exact.Runtime
 		savedCostEstimate int64
 		semanticPopulate  *semantic.PopulateInput
 		cacheOutcome      string
 		cacheSkipReason   string
 	)
 	cacheSpan := p.startStage(ctx, "stage.cache_lookup")
-	if !dryRun && p.cache == nil {
+	dedupeActive := false
+	workflowDedupe := false
+	if !dryRun && meta.WorkflowID != "" {
+		if opt := p.workflowOptimizer(); opt != nil {
+			dedupeActive = opt.WorkflowDedupeActive(identity.TenantID, meta.WorkflowID, meta.AgentID, meta.TaskID)
+		}
+	}
+	if !dryRun && dedupeActive {
+		workflowDedupe = true
+		cacheRuntime = p.cache
+		if cacheRuntime == nil {
+			cacheRuntime = p.dedupeCache
+		}
+		if cacheRuntime != nil {
+			cacheHit, cachedEntry, cacheKey, cacheWrite, cacheTTL, savedCostEstimate, cacheOutcome, cacheSkipReason =
+				p.lookupWorkflowDedupe(ctx, req, meta, identity, decision, requestedModel, env, cacheRuntime)
+		} else {
+			cacheOutcome = "skip"
+			cacheSkipReason = "cache_disabled"
+		}
+	} else if !dryRun && p.cache == nil {
 		p.cacheSkip(ctx, identity.TenantID, "cache_disabled")
 		cacheOutcome = "skip"
 		cacheSkipReason = "cache_disabled"
 	}
-	if !dryRun && p.cache != nil {
+	if !dryRun && !dedupeActive && p.cache != nil {
+		cacheRuntime = p.cache
 		header := ""
 		if env.HTTPRequest != nil {
 			header = env.HTTPRequest.Header.Get(exact.CacheHeader)
@@ -1656,7 +1848,7 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		}
 	}
 	p.endStage(cacheSpan, nil)
-	if !dryRun && p.cache != nil && cacheOutcome == "" {
+	if !dryRun && cacheRuntime != nil && cacheOutcome == "" {
 		cacheOutcome = "miss"
 	}
 	if cacheHit {
@@ -1665,6 +1857,8 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 			routedEst: routedEst, cost: 0,
 			cacheHit: cacheHit, cachedEntry: cachedEntry,
 			cacheKey: cacheKey, cacheWrite: false, cacheTTL: cacheTTL,
+			cacheRuntime:      cacheRuntime,
+			workflowDedupe:    workflowDedupe,
 			savedCostEstimate: savedCostEstimate,
 			cacheOutcome:      cacheOutcome, cacheSkipReason: cacheSkipReason,
 		}, nil
@@ -1725,6 +1919,8 @@ func (p *Pipeline) prepare(ctx context.Context, req *interfaces.Request, dryRun 
 		meta: meta, identity: identity, decision: decision,
 		routedEst: routedEst, cost: cost, reservationID: reservationID,
 		cacheKey: cacheKey, cacheWrite: cacheWrite, cacheTTL: cacheTTL,
+		cacheRuntime:     cacheRuntime,
+		workflowDedupe:   workflowDedupe,
 		semanticPopulate: semanticPopulate,
 		cacheOutcome:     cacheOutcome, cacheSkipReason: cacheSkipReason,
 	}, nil
@@ -1874,6 +2070,8 @@ func (p *Pipeline) Begin(ctx context.Context, req *interfaces.Request) (engine.A
 		cacheKey:          prep.cacheKey,
 		cacheWrite:        prep.cacheWrite,
 		cacheTTL:          prep.cacheTTL,
+		cacheRuntime:      prep.cacheRuntime,
+		workflowDedupe:    prep.workflowDedupe,
 		savedCostEstimate: prep.savedCostEstimate,
 		semanticPopulate:  prep.semanticPopulate,
 		cacheOutcome:      prep.cacheOutcome,
@@ -1945,6 +2143,8 @@ type attempt struct {
 	cacheKey          string
 	cacheWrite        bool
 	cacheTTL          time.Duration
+	cacheRuntime      *exact.Runtime
+	workflowDedupe    bool
 	savedCostEstimate int64
 	semanticPopulate  *semantic.PopulateInput
 	cacheOutcome      string
@@ -1979,13 +2179,20 @@ func (a *attempt) CachedResponse() (*interfaces.Response, bool) {
 
 // CacheLimitBytes returns the bounded side-buffer limit for stream capture.
 func (a *attempt) CacheLimitBytes() int {
-	if a == nil || a.cacheHit || a.p == nil || a.p.cache == nil {
+	if a == nil || a.cacheHit || a.p == nil {
+		return 0
+	}
+	runtime := a.cacheRuntime
+	if runtime == nil {
+		runtime = a.p.cache
+	}
+	if runtime == nil {
 		return 0
 	}
 	if !a.cacheWrite && a.semanticPopulate == nil {
 		return 0
 	}
-	return a.p.cache.MaxEntryBytes
+	return runtime.MaxEntryBytes
 }
 
 // CompleteCache populates the exact and semantic caches after a complete,
@@ -1999,24 +2206,32 @@ func (a *attempt) CompleteCache(resp *interfaces.Response) {
 	if !a.settled || a.settleFailed {
 		return
 	}
-	exactPopulate := a.p.cache != nil && a.cacheWrite && a.cacheKey != ""
+	runtime := a.cacheRuntime
+	if runtime == nil {
+		runtime = a.p.cache
+	}
+	exactPopulate := runtime != nil && a.cacheWrite && a.cacheKey != ""
 	semanticPopulate := a.p.semantic != nil && a.semanticPopulate != nil
 	if !exactPopulate && !semanticPopulate {
 		return
 	}
 	now := time.Now().UTC()
-	if a.p.cache != nil {
-		now = a.p.cache.Now()
+	if runtime != nil {
+		now = runtime.Now()
 	}
 	entry := exact.NewEntry(resp, a.model, now)
 	if !exact.CacheableFinish(entry.Response.FinishReason) {
 		return
 	}
-	if a.p.cache != nil && a.p.cache.MaxEntryBytes > 0 && len(entry.Response.Content) > a.p.cache.MaxEntryBytes {
+	if runtime != nil && runtime.MaxEntryBytes > 0 && len(entry.Response.Content) > runtime.MaxEntryBytes {
 		return
 	}
 	if exactPopulate {
-		a.p.cache.Enqueue(a.cacheKey, entry, a.cacheTTL)
+		if a.workflowDedupe && runtime.Store != nil {
+			_ = runtime.Store.Set(context.Background(), a.cacheKey, entry, a.cacheTTL)
+		} else {
+			runtime.Enqueue(a.cacheKey, entry, a.cacheTTL)
+		}
 	}
 	if semanticPopulate {
 		plan := *a.semanticPopulate

@@ -1244,8 +1244,22 @@ type Recommendation struct {
 	RuleSetVersion string `protobuf:"bytes,17,opt,name=rule_set_version,json=ruleSetVersion,proto3" json:"rule_set_version,omitempty"`
 	// Input graph hash.
 	InputGraphHash string `protobuf:"bytes,18,opt,name=input_graph_hash,json=inputGraphHash,proto3" json:"input_graph_hash,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Governor capability/type classification for the recommendation.
+	Type string `protobuf:"bytes,19,opt,name=type,proto3" json:"type,omitempty"`
+	// Target agent identifier for scoped overlays.
+	TargetAgentId string `protobuf:"bytes,20,opt,name=target_agent_id,json=targetAgentId,proto3" json:"target_agent_id,omitempty"`
+	// Target task type (or task identifier) for scoped overlays.
+	TargetTaskType string `protobuf:"bytes,21,opt,name=target_task_type,json=targetTaskType,proto3" json:"target_task_type,omitempty"`
+	// Target model for routing overlays (empty selects cheapest eligible).
+	TargetModel string `protobuf:"bytes,22,opt,name=target_model,json=targetModel,proto3" json:"target_model,omitempty"`
+	// Orchestrator directive text published on approval.
+	Directive string `protobuf:"bytes,23,opt,name=directive,proto3" json:"directive,omitempty"`
+	// Optional proposed workflow graph for structural directives.
+	ProposedGraph *WorkflowGraph `protobuf:"bytes,24,opt,name=proposed_graph,json=proposedGraph,proto3" json:"proposed_graph,omitempty"`
+	// Number of executions affected by the recommendation.
+	AffectedExecutions int64 `protobuf:"varint,25,opt,name=affected_executions,json=affectedExecutions,proto3" json:"affected_executions,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Recommendation) Reset() {
@@ -1402,6 +1416,55 @@ func (x *Recommendation) GetInputGraphHash() string {
 		return x.InputGraphHash
 	}
 	return ""
+}
+
+func (x *Recommendation) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *Recommendation) GetTargetAgentId() string {
+	if x != nil {
+		return x.TargetAgentId
+	}
+	return ""
+}
+
+func (x *Recommendation) GetTargetTaskType() string {
+	if x != nil {
+		return x.TargetTaskType
+	}
+	return ""
+}
+
+func (x *Recommendation) GetTargetModel() string {
+	if x != nil {
+		return x.TargetModel
+	}
+	return ""
+}
+
+func (x *Recommendation) GetDirective() string {
+	if x != nil {
+		return x.Directive
+	}
+	return ""
+}
+
+func (x *Recommendation) GetProposedGraph() *WorkflowGraph {
+	if x != nil {
+		return x.ProposedGraph
+	}
+	return nil
+}
+
+func (x *Recommendation) GetAffectedExecutions() int64 {
+	if x != nil {
+		return x.AffectedExecutions
+	}
+	return 0
 }
 
 // EvaluationResult is the advisory analysis result.
@@ -1921,7 +1984,8 @@ const file_workflow_v1_workflow_proto_rawDesc = "" +
 	"executions\x12/\n" +
 	"\x05edges\x18\x03 \x03(\v2\x19.conflux.workflow.v1.EdgeR\x05edges\x128\n" +
 	"\bfindings\x18\x04 \x03(\v2\x1c.conflux.workflow.v1.FindingR\bfindings\x12(\n" +
-	"\x10input_graph_hash\x18\x05 \x01(\tR\x0einputGraphHash\"\xb1\b\n" +
+	"\x10input_graph_hash\x18\x05 \x01(\tR\x0einputGraphHash\"\xd4\n" +
+	"\n" +
 	"\x0eRecommendation\x12+\n" +
 	"\x11recommendation_id\x18\x01 \x01(\tR\x10recommendationId\x12+\n" +
 	"\x11original_strategy\x18\x02 \x01(\tR\x10originalStrategy\x12+\n" +
@@ -1943,7 +2007,14 @@ const file_workflow_v1_workflow_proto_rawDesc = "" +
 	"\x0eexecution_mode\x18\x0f \x01(\x0e2\".conflux.workflow.v1.ExecutionModeR\rexecutionMode\x12)\n" +
 	"\x10analyzer_version\x18\x10 \x01(\tR\x0fanalyzerVersion\x12(\n" +
 	"\x10rule_set_version\x18\x11 \x01(\tR\x0eruleSetVersion\x12(\n" +
-	"\x10input_graph_hash\x18\x12 \x01(\tR\x0einputGraphHash\"\x85\x04\n" +
+	"\x10input_graph_hash\x18\x12 \x01(\tR\x0einputGraphHash\x12\x12\n" +
+	"\x04type\x18\x13 \x01(\tR\x04type\x12&\n" +
+	"\x0ftarget_agent_id\x18\x14 \x01(\tR\rtargetAgentId\x12(\n" +
+	"\x10target_task_type\x18\x15 \x01(\tR\x0etargetTaskType\x12!\n" +
+	"\ftarget_model\x18\x16 \x01(\tR\vtargetModel\x12\x1c\n" +
+	"\tdirective\x18\x17 \x01(\tR\tdirective\x12I\n" +
+	"\x0eproposed_graph\x18\x18 \x01(\v2\".conflux.workflow.v1.WorkflowGraphR\rproposedGraph\x12/\n" +
+	"\x13affected_executions\x18\x19 \x01(\x03R\x12affectedExecutions\"\x85\x04\n" +
 	"\x10EvaluationResult\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x1f\n" +
 	"\vworkflow_id\x18\x02 \x01(\tR\n" +
@@ -2086,26 +2157,27 @@ var file_workflow_v1_workflow_proto_depIdxs = []int32{
 	5,  // 12: conflux.workflow.v1.Recommendation.confidence_kind:type_name -> conflux.workflow.v1.ConfidenceKind
 	6,  // 13: conflux.workflow.v1.Recommendation.approval_level:type_name -> conflux.workflow.v1.ApprovalLevel
 	7,  // 14: conflux.workflow.v1.Recommendation.execution_mode:type_name -> conflux.workflow.v1.ExecutionMode
-	15, // 15: conflux.workflow.v1.EvaluationResult.recommendations:type_name -> conflux.workflow.v1.Recommendation
-	13, // 16: conflux.workflow.v1.EvaluationResult.findings:type_name -> conflux.workflow.v1.Finding
-	23, // 17: conflux.workflow.v1.AnalyzeWorkflowRequest.ctx:type_name -> conflux.common.v1.CorrelationContext
-	14, // 18: conflux.workflow.v1.AnalyzeWorkflowRequest.graph:type_name -> conflux.workflow.v1.WorkflowGraph
-	16, // 19: conflux.workflow.v1.AnalyzeWorkflowResponse.result:type_name -> conflux.workflow.v1.EvaluationResult
-	23, // 20: conflux.workflow.v1.CompareRunsRequest.ctx:type_name -> conflux.common.v1.CorrelationContext
-	14, // 21: conflux.workflow.v1.CompareRunsRequest.baseline:type_name -> conflux.workflow.v1.WorkflowGraph
-	14, // 22: conflux.workflow.v1.CompareRunsRequest.candidate:type_name -> conflux.workflow.v1.WorkflowGraph
-	16, // 23: conflux.workflow.v1.CompareRunsResponse.result:type_name -> conflux.workflow.v1.EvaluationResult
-	17, // 24: conflux.workflow.v1.WorkflowService.AnalyzeWorkflow:input_type -> conflux.workflow.v1.AnalyzeWorkflowRequest
-	19, // 25: conflux.workflow.v1.WorkflowService.CompareRuns:input_type -> conflux.workflow.v1.CompareRunsRequest
-	21, // 26: conflux.workflow.v1.WorkflowService.Health:input_type -> conflux.workflow.v1.WorkflowHealthRequest
-	18, // 27: conflux.workflow.v1.WorkflowService.AnalyzeWorkflow:output_type -> conflux.workflow.v1.AnalyzeWorkflowResponse
-	20, // 28: conflux.workflow.v1.WorkflowService.CompareRuns:output_type -> conflux.workflow.v1.CompareRunsResponse
-	22, // 29: conflux.workflow.v1.WorkflowService.Health:output_type -> conflux.workflow.v1.WorkflowHealthResponse
-	27, // [27:30] is the sub-list for method output_type
-	24, // [24:27] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	14, // 15: conflux.workflow.v1.Recommendation.proposed_graph:type_name -> conflux.workflow.v1.WorkflowGraph
+	15, // 16: conflux.workflow.v1.EvaluationResult.recommendations:type_name -> conflux.workflow.v1.Recommendation
+	13, // 17: conflux.workflow.v1.EvaluationResult.findings:type_name -> conflux.workflow.v1.Finding
+	23, // 18: conflux.workflow.v1.AnalyzeWorkflowRequest.ctx:type_name -> conflux.common.v1.CorrelationContext
+	14, // 19: conflux.workflow.v1.AnalyzeWorkflowRequest.graph:type_name -> conflux.workflow.v1.WorkflowGraph
+	16, // 20: conflux.workflow.v1.AnalyzeWorkflowResponse.result:type_name -> conflux.workflow.v1.EvaluationResult
+	23, // 21: conflux.workflow.v1.CompareRunsRequest.ctx:type_name -> conflux.common.v1.CorrelationContext
+	14, // 22: conflux.workflow.v1.CompareRunsRequest.baseline:type_name -> conflux.workflow.v1.WorkflowGraph
+	14, // 23: conflux.workflow.v1.CompareRunsRequest.candidate:type_name -> conflux.workflow.v1.WorkflowGraph
+	16, // 24: conflux.workflow.v1.CompareRunsResponse.result:type_name -> conflux.workflow.v1.EvaluationResult
+	17, // 25: conflux.workflow.v1.WorkflowService.AnalyzeWorkflow:input_type -> conflux.workflow.v1.AnalyzeWorkflowRequest
+	19, // 26: conflux.workflow.v1.WorkflowService.CompareRuns:input_type -> conflux.workflow.v1.CompareRunsRequest
+	21, // 27: conflux.workflow.v1.WorkflowService.Health:input_type -> conflux.workflow.v1.WorkflowHealthRequest
+	18, // 28: conflux.workflow.v1.WorkflowService.AnalyzeWorkflow:output_type -> conflux.workflow.v1.AnalyzeWorkflowResponse
+	20, // 29: conflux.workflow.v1.WorkflowService.CompareRuns:output_type -> conflux.workflow.v1.CompareRunsResponse
+	22, // 30: conflux.workflow.v1.WorkflowService.Health:output_type -> conflux.workflow.v1.WorkflowHealthResponse
+	28, // [28:31] is the sub-list for method output_type
+	25, // [25:28] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_workflow_v1_workflow_proto_init() }

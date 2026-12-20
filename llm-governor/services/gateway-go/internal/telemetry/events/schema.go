@@ -43,6 +43,12 @@ const (
 	EventTypeAdminRetention  = "admin.retention"
 	EventTypeAuditGap        = "audit.gap"
 	EventTypeTelemetry       = "telemetry.metric"
+
+	EventTypeWorkflowRecommendationCreated  = "workflow.recommendation.created"
+	EventTypeWorkflowRecommendationApproved = "workflow.recommendation.approved"
+	EventTypeWorkflowRecommendationRejected = "workflow.recommendation.rejected"
+	EventTypeWorkflowRecommendationApplied  = "workflow.recommendation.applied"
+	EventTypeWorkflowRecommendationRollback = "workflow.recommendation.rolled_back"
 )
 
 // Cache outcome values.
@@ -224,6 +230,17 @@ type Event struct {
 	ExecutionID       string        `json:"execution_id,omitempty"`
 	ParentExecutionID string        `json:"parent_execution_id,omitempty"`
 	MessageHashes     []MessageHash `json:"message_hashes,omitempty"`
+
+	RecommendationID string `json:"recommendation_id,omitempty"`
+	DirectiveID      string `json:"directive_id,omitempty"`
+	Decision         string `json:"decision,omitempty"`
+	Actor            string `json:"actor,omitempty"`
+	Reason           string `json:"reason,omitempty"`
+	AnalyzerVersion  string `json:"analyzer_version,omitempty"`
+	RuleSetVersion   string `json:"rule_set_version,omitempty"`
+	InputGraphHash   string `json:"input_graph_hash,omitempty"`
+	PolicySnapshot   string `json:"policy_snapshot_sha256,omitempty"`
+	Holdout          bool   `json:"holdout,omitempty"`
 }
 
 // Classify returns the audit/telemetry class for an event type.

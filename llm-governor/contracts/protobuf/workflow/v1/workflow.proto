@@ -296,6 +296,20 @@ message Recommendation {
   string rule_set_version = 17;
   // Input graph hash.
   string input_graph_hash = 18;
+  // Governor capability/type classification for the recommendation.
+  string type = 19;
+  // Target agent identifier for scoped overlays.
+  string target_agent_id = 20;
+  // Target task type (or task identifier) for scoped overlays.
+  string target_task_type = 21;
+  // Target model for routing overlays (empty selects cheapest eligible).
+  string target_model = 22;
+  // Orchestrator directive text published on approval.
+  string directive = 23;
+  // Optional proposed workflow graph for structural directives.
+  WorkflowGraph proposed_graph = 24;
+  // Number of executions affected by the recommendation.
+  int64 affected_executions = 25;
 }
 
 // EvaluationResult is the advisory analysis result.

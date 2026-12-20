@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"log/slog"
 	"net"
 	"net/http"
@@ -33,6 +34,7 @@ import (
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/metrics"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/telemetry/traces"
 	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow"
+	"github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/optimization"
 	workflowtelemetry "github.com/kungpaugasol/conflux/llm-governor/services/gateway-go/internal/workflow/telemetry"
 )
 
@@ -119,6 +121,20 @@ func newServer(cfg config.Config, logger *slog.Logger, sink pipeline.DecisionSin
 	}
 	adminAuth := middleware.NewAdminAuthenticator(cfg.Admin.KeyHashes)
 	workflowHandlers := handlers.NewWorkflowHandlers(workflowService, workflowAnalyzer, workflowTenants, logger, cfg.MaxBodyBytes)
+	if emitter, ok := sink.(interface{ EmitEvent(events.Event) error }); ok {
+		workflowHandlers.SetAuditEmitter(emitter)
+	}
+	if snapshotter, ok := auditAdmin.(interface {
+		SnapshotConfig(context.Context, string, []byte) (string, error)
+	}); ok {
+		workflowHandlers.SetSnapshotStore(snapshotter)
+	}
+	if poolProvider, ok := workflowEvictor.(interface{ Pool() *pgxpool.Pool }); ok {
+		if store := optimization.NewPostgresStore(poolProvider.Pool()); store != nil {
+			workflowHandlers.SetPersistentStore(store)
+			workflowHandlers.SetSnapshotStore(store)
+		}
+	}
 	srv := &http.Server{
 		Addr:         cfg.Addr,
 		Handler:      routes.New(routes.Options{Logger: logger, MaxBodyBytes: cfg.MaxBodyBytes, Registry: reg, Engine: eng, Governance: gov, AuditAdmin: auditAdmin, AdminAuth: adminAuth, Telemetry: telemetry, Tracer: tracer, Workflows: workflowHandlers}),
@@ -161,6 +177,10 @@ type runtimeObservability struct {
 
 type auditAdminAdapter struct {
 	store *persistence.PostgresStore
+}
+
+func (a auditAdminAdapter) SnapshotConfig(ctx context.Context, kind string, body []byte) (string, error) {
+	return a.store.SnapshotConfig(ctx, kind, body)
 }
 
 func (a auditAdminAdapter) AuditStatus(ctx context.Context, tenant string) (handlers.AuditStatusResponse, error) {

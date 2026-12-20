@@ -37,6 +37,14 @@ func (p *PostgresEvictor) Close() {
 	}
 }
 
+// Pool exposes the underlying connection pool for optional persistence adapters.
+func (p *PostgresEvictor) Pool() *pgxpool.Pool {
+	if p == nil {
+		return nil
+	}
+	return p.pool
+}
+
 // PersistWorkflow upserts a workflow snapshot within one transaction.
 func (p *PostgresEvictor) PersistWorkflow(ctx context.Context, snap Snapshot) error {
 	if p == nil || p.pool == nil {
