@@ -24,6 +24,8 @@ dist/
 # Generated protobuf stubs
 services/intelligence-python/*/v1/*_pb2.py
 services/intelligence-python/*/v1/*_pb2_grpc.py
+services/workflow-intelligence/*/v1/*_pb2.py
+services/workflow-intelligence/*/v1/*_pb2_grpc.py
 
 # Env, local, and working artifacts
 .env

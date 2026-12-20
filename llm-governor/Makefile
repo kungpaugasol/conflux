@@ -2,6 +2,7 @@ SHELL := /usr/bin/env bash
 
 GO_DIR    := services/gateway-go
 PY_DIR    := services/intelligence-python
+WFI_DIR   := services/workflow-intelligence
 PROTO_DIR := contracts/protobuf
 PROTO_BASELINE := contracts/protobuf-baseline
 TOOL_BIN  := $(CURDIR)/.tools/bin
@@ -19,7 +20,7 @@ PROTOC_GEN_GO     ?= $(TOOL_BIN)/protoc-gen-go
 PROTOC_GEN_GO_GRPC?= $(TOOL_BIN)/protoc-gen-go-grpc
 GO_MODULE         := github.com/kungpaugasol/conflux/llm-governor/services/gateway-go
 
-.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger bench-phase10 bench-phase10-graph metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config quality-regen claims-check reports-check repro perf-quick
+.PHONY: help proto proto-go proto-py proto-tools proto-check uv-lock build test lint check go-check py-check docs-check audit-verify replay bench bench-phase5 bench-phase7 bench-phase7-ledger bench-phase10 bench-phase10-graph bench-phase10-detectors metrics-lint fmt up down bench-perf bench-quick bench-results-check bench-config quality-regen claims-check reports-check repro perf-quick
 
 help:
 	@echo "targets: proto proto-check uv-lock build test lint check bench fmt up down"
@@ -51,6 +52,12 @@ proto-py:
 		intelligence/v1/intelligence.proto \
 		common/v1/common.proto \
 		workflow/v1/workflow.proto
+	@mkdir -p $(WFI_DIR)/common/v1 $(WFI_DIR)/workflow/v1
+	cd $(WFI_DIR) && uv run --extra dev --with grpcio-tools==$(GRPCIO_TOOLS_VERSION) python -m grpc_tools.protoc \
+		-I ../../$(PROTO_DIR) \
+		--python_out=. --grpc_python_out=. \
+		common/v1/common.proto \
+		workflow/v1/workflow.proto
 
 proto-check: proto-tools
 	cd $(PROTO_DIR) && $(BUF) lint
@@ -59,25 +66,31 @@ proto-check: proto-tools
 # Refresh the committed lockfile after editing pyproject.toml.
 uv-lock:
 	cd $(PY_DIR) && uv lock
+	cd $(WFI_DIR) && uv lock
 
 build: proto-py
 	cd $(GO_DIR) && go build ./...
 	cd $(PY_DIR) && uv run python -m compileall -q \
 		app embeddings routing optimization training evaluation common intelligence
+	cd $(WFI_DIR) && uv run python -m compileall -q \
+		app api analysis optimization rules common workflow
 
 test: proto-py
 	cd $(GO_DIR) && go test ./...
 	cd $(PY_DIR) && uv run --extra dev pytest -q
+	cd $(WFI_DIR) && uv run --extra dev pytest -q
 
 lint:
 	cd $(GO_DIR) && go vet ./...
 	cd $(PY_DIR) && uv run --extra dev ruff check .
+	cd $(WFI_DIR) && uv run --extra dev ruff check .
 
 go-check:
 	cd $(GO_DIR) && go vet ./... && go build ./... && go test -race ./...
 
 py-check: proto-py
 	cd $(PY_DIR) && uv run --extra dev ruff check . && uv run --extra dev pytest -q
+	cd $(WFI_DIR) && uv run --extra dev ruff check . && uv run --extra dev pytest -q
 
 # Acceptance gate: must pass before any change is dispatched.
 check: proto-check docs-check go-check py-check
@@ -108,6 +121,9 @@ bench-phase10:
 
 bench-phase10-graph:
 	cd $(GO_DIR) && WRITE_PHASE10_GRAPH_BENCH=1 go test -run '^TestPhase10GraphBenchmark$$' -count=1 -v ./internal/workflow/graph
+
+bench-phase10-detectors:
+	cd $(WFI_DIR) && uv run --extra dev python ../../benchmarks/workflow/evaluate_detectors.py --out-dir ../../benchmarks/workflow/results
 
 bench-phase7-ledger:
 	cd $(GO_DIR) && WRITE_PHASE7_LEDGER_BENCH=1 go test -run '^TestPhase7LedgerBenchmarkReport$$' -count=1 -v ./internal/audit/persistence

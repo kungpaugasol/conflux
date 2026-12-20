@@ -1,0 +1,10 @@
+Phase 10 workflow detector targets (stated before running the fixed evaluation seed)
+
+Evaluation seed: 20261220 (fixed; separate from tuning seeds 1337/2024)
+Suite size: 600 workflows (100 clean + 100 each of duplicate_call, redundant_handoff, excess_context, unnecessary_sequencing, bottleneck)
+
+Proposed targets:
+- Recall >= 0.95 per injected inefficiency type
+- Clean-workflow false-positive rate <= 0.05
+
+Thresholds are not tuned on the evaluation seed.

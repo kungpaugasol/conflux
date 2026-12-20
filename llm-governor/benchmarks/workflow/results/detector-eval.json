@@ -1,0 +1,126 @@
+{
+  "clean_workflows": {
+    "count": 100,
+    "false_positive_rate": 0.0,
+    "workflows_with_any_finding": 0
+  },
+  "injected_types": {
+    "bottleneck": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    },
+    "duplicate_call": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    },
+    "excess_context": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    },
+    "redundant_handoff": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    },
+    "unnecessary_sequencing": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    }
+  },
+  "rules": {
+    "bottlenecks": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    },
+    "dependencies": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    },
+    "duplication": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 200,
+      "precision": 1.0,
+      "predicted": 200,
+      "recall": 1.0,
+      "tp": 200
+    },
+    "handoffs": {
+      "clean_fp": 0,
+      "clean_fp_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "positives": 100,
+      "precision": 1.0,
+      "predicted": 100,
+      "recall": 1.0,
+      "tp": 100
+    }
+  },
+  "suite": {
+    "clean_count": 100,
+    "generator_version": "workflow-generator-v1",
+    "seed": 20261220,
+    "synthetic_noise": true,
+    "workflow_count": 600
+  },
+  "target_check": {
+    "clean_fp_rate_pass": true,
+    "recall_all_types_pass": true
+  },
+  "targets": {
+    "clean_workflow_fp_rate": 0.05,
+    "recall_per_injected_type": 0.95
+  },
+  "total_findings": 600
+}
